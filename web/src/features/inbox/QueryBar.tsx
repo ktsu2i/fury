@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Chip } from "../../components/ui";
 
 const HELP =
-  "repo:blog status:inbox,todo priority:high type:bug created:7d is:unseen is:updated is:stalled -type:deps \"語句\"";
+  "repo:blog status:inbox,todo priority:high type:bug created:7d is:unseen is:updated is:stalled -type:deps \"phrase\"";
 
 function hasTerm(q: string, term: string) {
   return q.split(/\s+/).includes(term);
@@ -21,7 +21,7 @@ export function QueryBar({ value, defaultQuery, onSubmit }: { value: string; def
   return (
     <div className="flex h-11 flex-none items-center gap-2.5 border-b border-line px-5">
       <label htmlFor="query" className="text-xs whitespace-nowrap text-mute">
-        クエリ
+        Query
       </label>
       <input
         id="query"

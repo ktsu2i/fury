@@ -42,7 +42,7 @@ function rowNote(t: Task) {
         Stalled
       </Chip>
     );
-  if (t.status === "in-progress" && t.run?.state === "running") return <Chip>{t.run.agent} · 実行中</Chip>;
+  if (t.status === "in-progress" && t.run?.state === "running") return <Chip>{t.run.agent} · running</Chip>;
   if (t.status === "in-review") {
     const g = t.pull_requests?.find((p) => p.state === "open")?.group;
     if (g && groupStyle[g]) return <Chip color={groupStyle[g]!.color} border={groupStyle[g]!.border}>{groupStyle[g]!.label}</Chip>;
@@ -137,22 +137,22 @@ function Tasks() {
   const isPending = open.isPending;
   return (
     <>
-      <section aria-label="Tasksの一覧" className="flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
+      <section aria-label="Tasks" className="flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
         <PaneHeader>
           <h1 className="m-0 text-sm font-semibold text-ink-strong">Tasks</h1>
           <span className="flex-1" />
-          <Button onClick={() => toggleClosed("done")}>{showDone ? "Doneを隠す" : "Doneを表示"}</Button>
-          <Button onClick={() => toggleClosed("dismissed")}>{showDismissed ? "Dismissedを隠す" : "Dismissedを表示"}</Button>
+          <Button onClick={() => toggleClosed("done")}>{showDone ? "Hide Done" : "Show Done"}</Button>
+          <Button onClick={() => toggleClosed("dismissed")}>{showDismissed ? "Hide Dismissed" : "Show Dismissed"}</Button>
         </PaneHeader>
         {open.error ? (
           <Empty>{open.error.message}</Empty>
         ) : (
           <GroupedList
-            label="タスク"
+            label="Tasks"
             groups={groups}
             getId={(t) => t.id}
             focusedId={s.focused}
-            empty={<Empty>{isPending ? "読み込み中…" : "タスクはありません"}</Empty>}
+            empty={<Empty>{isPending ? "Loading…" : "No tasks"}</Empty>}
             renderRow={(t) => (
               <TaskRow task={t} levels={levels} focused={t.id === s.focused} onClick={() => setSel(t.id)} extra={rowNote(t)} />
             )}
@@ -167,8 +167,8 @@ function Tasks() {
             t.stalled ? (
               <div className="rounded-lg border border-[#4D1F21] bg-[#1A0F10] px-3.5 py-3 text-[13px] leading-[1.65] text-[#F0C4C6]">
                 {t.run?.state === "running"
-                  ? `Runのlease（${clock(t.run.lease_expires_at)}まで）が切れ、PRも作られていません。セッションが途中で止まった可能性があります。`
-                  : "Runは終わりましたが、PRが見つかりません。PRの本文に Task-ID を書き忘れた場合は fury pr link で紐付けてください。"}
+                  ? `The Run's lease (until ${clock(t.run.lease_expires_at)}) has expired and no pull request was opened. The session may have stopped partway.`
+                  : "The Run finished but no pull request was found. If the PR body lacks a Task-ID line, link it with fury pr link."}
               </div>
             ) : null
           }
@@ -176,12 +176,12 @@ function Tasks() {
             <>
               {canRequeue(focusedTask) && (
                 <Button kind="primary" onClick={requeue}>
-                  Todoに戻す <Kbd inverted>R</Kbd>
+                  Back to Todo <Kbd inverted>R</Kbd>
                 </Button>
               )}
               {canDismiss(focusedTask) && (
                 <Button onClick={() => setDismissFor([focusedTask.id])}>
-                  却下 <Kbd>X</Kbd>
+                  Dismiss <Kbd>X</Kbd>
                 </Button>
               )}
               <PriorityMenu
@@ -192,7 +192,7 @@ function Tasks() {
                 onPick={(priority) => act.update.mutate({ id: focusedTask.id, priority })}
               >
                 <Button onClick={() => setMenu("priority")}>
-                  優先度 <Kbd>P</Kbd>
+                  Priority <Kbd>P</Kbd>
                 </Button>
               </PriorityMenu>
               <LabelMenu
@@ -205,13 +205,13 @@ function Tasks() {
                 }
               >
                 <Button onClick={() => setMenu("labels")}>
-                  ラベル <Kbd>L</Kbd>
+                  Labels <Kbd>L</Kbd>
                 </Button>
               </LabelMenu>
               <span className="flex-1" />
               <span className="flex items-center gap-1.5 text-xs text-mute">
                 <Kbd>J</Kbd>
-                <Kbd>K</Kbd>移動
+                <Kbd>K</Kbd>Move
               </span>
             </>
           }

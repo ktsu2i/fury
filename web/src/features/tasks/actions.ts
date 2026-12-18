@@ -10,27 +10,27 @@ export function useTaskActions() {
 
   const undo = useMutation({
     mutationFn: api.undo,
-    onSuccess: (r) => toast(`${r.tasks.length}件を元に戻しました`),
-    onError: (e) => toast(e.message === "nothing to undo" ? "元に戻す操作はありません" : e.message, { error: true }),
+    onSuccess: (r) => toast(`Undid ${r.tasks.length} task(s)`),
+    onError: (e) => toast(e.message === "nothing to undo" ? "Nothing to undo" : e.message, { error: true }),
     onSettled: done,
   });
-  const undoAction = { label: "元に戻す", run: () => undo.mutate() };
+  const undoAction = { label: "Undo", run: () => undo.mutate() };
 
   const approve = useMutation({
     mutationFn: (ids: string[]) => api.approve(ids),
-    onSuccess: (ts) => toast(ts.length === 1 ? `${ts[0]!.id} を採用しました` : `${ts.length}件を採用しました`, { action: undoAction }),
+    onSuccess: (ts) => toast(ts.length === 1 ? `Approved ${ts[0]!.id}` : `Approved ${ts.length} tasks`, { action: undoAction }),
     onError: fail,
     onSettled: done,
   });
   const dismiss = useMutation({
     mutationFn: ({ ids, note }: { ids: string[]; note: string }) => api.dismiss(ids, note),
-    onSuccess: (ts) => toast(ts.length === 1 ? `${ts[0]!.id} を却下しました` : `${ts.length}件を却下しました`, { action: undoAction }),
+    onSuccess: (ts) => toast(ts.length === 1 ? `Dismissed ${ts[0]!.id}` : `Dismissed ${ts.length} tasks`, { action: undoAction }),
     onError: fail,
     onSettled: done,
   });
   const requeue = useMutation({
     mutationFn: (ids: string[]) => api.requeue(ids),
-    onSuccess: (ts) => toast(`${ts.map((t) => t.id).join(", ")} をTodoに戻しました`, { action: undoAction }),
+    onSuccess: (ts) => toast(`Moved ${ts.map((t) => t.id).join(", ")} back to Todo`, { action: undoAction }),
     onError: fail,
     onSettled: done,
   });

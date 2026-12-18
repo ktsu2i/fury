@@ -72,15 +72,15 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
   if (!t) return <aside aria-busy className="max-w-[520px] min-w-0 flex-[1_1_460px]" />;
 
   return (
-    <aside aria-label={`${t.id}の詳細`} className="flex max-w-[520px] min-w-0 flex-[1_1_460px] flex-col bg-bg">
+    <aside aria-label={`${t.id} details`} className="flex max-w-[520px] min-w-0 flex-[1_1_460px] flex-col bg-bg">
       <div className="flex h-12 flex-none items-center gap-2 border-b border-line px-6 text-[12.5px] text-mute">
         <span className="font-mono">{t.id}</span>
         <span>·</span>
         <span>{shortRepo(t.repository)}</span>
         <span className="flex-1" />
         <span>
-          起票 {ago(t.created_at)}
-          {t.unseen ? " · 未読" : ""}
+          Filed {ago(t.created_at)}
+          {t.unseen ? " · Unseen" : ""}
         </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-6 pt-[22px] pb-6">
@@ -103,7 +103,7 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
             <PriorityBars priority={t.priority} levels={levels} />
             {t.priority}
           </Prop>
-          <Prop name="Labels">{t.labels.length ? t.labels.map((l) => <LabelChip key={l} label={l} />) : <span className="text-mute">なし</span>}</Prop>
+          <Prop name="Labels">{t.labels.length ? t.labels.map((l) => <LabelChip key={l} label={l} />) : <span className="text-mute">None</span>}</Prop>
           <Prop name="Repository">{t.repository}</Prop>
           {(t.status === "in-progress" || t.status === "in-review" || t.status === "done" || (t.pull_requests?.length ?? 0) > 0) && (
             <Prop name="PR">
@@ -119,7 +119,7 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
                   </a>
                 ))
               ) : (
-                <span className="text-mute">まだない</span>
+                <span className="text-mute">None yet</span>
               )}
             </Prop>
           )}
@@ -138,12 +138,12 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
                 />
                 <span className="w-[76px] flex-none font-mono text-xs text-ink-soft">#{t.run.id}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-body">
-                  {t.run.agent} · 開始 {ago(t.run.started_at)} · {t.run.state}
-                  {t.run.expired ? "（lease切れ）" : ""}
+                  {t.run.agent} · started {ago(t.run.started_at)} · {t.run.state}
+                  {t.run.expired ? " (lease expired)" : ""}
                 </span>
                 {t.run.session_url && (
                   <a href={t.run.session_url} target="_blank" rel="noreferrer" className="text-xs no-underline">
-                    セッション
+                    Session
                   </a>
                 )}
               </div>

@@ -1,19 +1,19 @@
-/** "10分前", "昨日", "3日前"… for a stored UTC time. */
+/** "10m ago", "yesterday", "3d ago"… for a stored UTC time. */
 export function ago(iso: string, now = Date.now()): string {
   if (!iso) return "";
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return "";
   const s = Math.max(0, Math.round((now - t) / 1000));
-  if (s < 60) return "今";
+  if (s < 60) return "now";
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}分前`;
+  if (m < 60) return `${m}m ago`;
   const h = Math.round(m / 60);
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
-  if (t >= today.getTime()) return `${h}時間前`;
-  if (t >= today.getTime() - 86_400_000) return "昨日";
+  if (t >= today.getTime()) return `${h}h ago`;
+  if (t >= today.getTime() - 86_400_000) return "yesterday";
   const d = Math.ceil((today.getTime() - t) / 86_400_000);
-  if (d < 30) return `${d}日前`;
+  if (d < 30) return `${d}d ago`;
   const dt = new Date(t);
   return `${dt.getFullYear()}/${dt.getMonth() + 1}/${dt.getDate()}`;
 }

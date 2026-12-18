@@ -28,9 +28,9 @@ export const Route = createFileRoute("/inbox")({
 });
 
 const sorts = [
-  { v: undefined, label: "新しい順" },
-  { v: "priority", label: "priority順" },
-  { v: "updated", label: "更新順" },
+  { v: undefined, label: "Newest" },
+  { v: "priority", label: "Priority" },
+  { v: "updated", label: "Updated" },
 ] as const;
 
 function Inbox() {
@@ -55,7 +55,7 @@ function Inbox() {
   const levels = cfg?.priorities.values ?? ["high", "medium", "low"];
 
   const groups = useMemo((): Group<Task>[] => {
-    if (search.sort) return [{ key: "all", label: search.sort === "priority" ? "priority順" : "更新順", items: tasks }];
+    if (search.sort) return [{ key: "all", label: search.sort === "priority" ? "By priority" : "By update", items: tasks }];
     const order: DateGroup[] = ["Today", "Yesterday", "This week", "Older"];
     const by = new Map<DateGroup, Task[]>(order.map((g) => [g, []]));
     for (const t of tasks) by.get(dateGroup(t.created_at))!.push(t);
@@ -116,7 +116,7 @@ function Inbox() {
 
   return (
     <>
-      <section aria-label="Inboxの一覧" className="relative flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
+      <section aria-label="Inbox" className="relative flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
         <PaneHeader>
           <h1 className="m-0 text-sm font-semibold text-ink-strong">Inbox</h1>
           <span className="text-[13px] text-mute">{tasks.length}</span>
@@ -127,7 +127,7 @@ function Inbox() {
               void navigate({ search: (x) => ({ ...x, sort: next.v }) });
             }}
           >
-            並び順: {sorts[sortIdx]!.label}
+            Sort: {sorts[sortIdx]!.label}
           </Button>
         </PaneHeader>
         <QueryBar
@@ -139,11 +139,11 @@ function Inbox() {
           <Empty>{error.message}</Empty>
         ) : (
           <GroupedList
-            label="タスク"
+            label="Tasks"
             groups={groups}
             getId={(t) => t.id}
             focusedId={s.focused}
-            empty={<Empty>{isPending ? "読み込み中…" : "Inboxは空です"}</Empty>}
+            empty={<Empty>{isPending ? "Loading…" : "Inbox zero"}</Empty>}
             renderRow={(t) => (
               <TaskRow
                 task={t}
@@ -159,16 +159,16 @@ function Inbox() {
         )}
         {s.checked.size > 0 && (
           <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[10px] border border-edge bg-raised py-1.5 pr-1.5 pl-3.5 text-[13px] whitespace-nowrap shadow-[0_8px_24px_rgba(0,0,0,.45)]">
-            <span>{s.checked.size}件を選択中</span>
+            <span>{s.checked.size} selected</span>
             <span className="mx-1 h-[18px] w-px bg-edge" />
             <Button kind="primary" onClick={approve}>
-              採用 <Kbd inverted>A</Kbd>
+              Approve <Kbd inverted>A</Kbd>
             </Button>
             <Button onClick={() => setDismissFor(s.targets())}>
-              却下 <Kbd>X</Kbd>
+              Dismiss <Kbd>X</Kbd>
             </Button>
             <Button kind="ghost" onClick={s.clear}>
-              解除 <Kbd>Esc</Kbd>
+              Clear <Kbd>Esc</Kbd>
             </Button>
           </div>
         )}
@@ -181,12 +181,12 @@ function Inbox() {
             <>
               {focusedTask.status === "inbox" || focusedTask.status === "dismissed" ? (
                 <Button kind="primary" onClick={approve}>
-                  採用 <Kbd inverted>A</Kbd>
+                  Approve <Kbd inverted>A</Kbd>
                 </Button>
               ) : null}
               {focusedTask.status === "inbox" || focusedTask.status === "todo" ? (
                 <Button onClick={() => setDismissFor(s.targets())}>
-                  却下 <Kbd>X</Kbd>
+                  Dismiss <Kbd>X</Kbd>
                 </Button>
               ) : null}
               <PriorityMenu
@@ -197,7 +197,7 @@ function Inbox() {
                 onPick={(priority) => act.update.mutate({ id: focusedTask.id, priority })}
               >
                 <Button onClick={() => setMenu("priority")}>
-                  優先度 <Kbd>P</Kbd>
+                  Priority <Kbd>P</Kbd>
                 </Button>
               </PriorityMenu>
               <LabelMenu
@@ -210,13 +210,13 @@ function Inbox() {
                 }
               >
                 <Button onClick={() => setMenu("labels")}>
-                  ラベル <Kbd>L</Kbd>
+                  Labels <Kbd>L</Kbd>
                 </Button>
               </LabelMenu>
               <span className="flex-1" />
               <span className="flex items-center gap-1.5 text-xs text-mute">
                 <Kbd>J</Kbd>
-                <Kbd>K</Kbd>移動
+                <Kbd>K</Kbd>Move
               </span>
             </>
           }

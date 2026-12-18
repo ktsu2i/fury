@@ -3,7 +3,7 @@ import { labelColor } from "../lib/format";
 
 export function Logo({ size = 24 }: { size?: number }) {
   return (
-    <svg viewBox="100 100 824 824" width={size} height={size} role="img" aria-label="furyのロゴ" className="block flex-none">
+    <svg viewBox="100 100 824 824" width={size} height={size} role="img" aria-label="fury logo" className="block flex-none">
       <defs>
         <linearGradient id="fury-logo-g" x1="300" y1="240" x2="724" y2="800" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#F4F4F5" />

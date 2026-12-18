@@ -8,7 +8,7 @@ import { GroupedList, type Group } from "../components/GroupedList";
 import { Button, Chip, Empty, Icon, icons, Kbd, PaneHeader } from "../components/ui";
 import { toast } from "../components/Toast";
 import { groupStyle } from "../features/tasks/TaskDetail";
-import { CIIcon, ciInfo } from "../features/prs/ci";
+import { CIIcon } from "../features/prs/ci";
 
 type Search = { repo?: string; sel?: string };
 
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/prs")({
 });
 
 const order = ["ready_to_merge", "needs_my_review", "needs_fixes", "waiting_for_ci", "draft"];
-const notes: Record<string, string> = { needs_fixes: "· CI失敗、変更要求、コンフリクト" };
+const notes: Record<string, string> = { needs_fixes: "· CI failed, changes requested or conflicts" };
 const prKey = (p: PullRequest) => `${p.repository}#${p.number}`;
 
 function PullRequests() {
@@ -47,7 +47,7 @@ function PullRequests() {
 
   const sync = useMutation({
     mutationFn: () => api.sync(search.repo),
-    onSuccess: (rs) => toast(`${rs.reduce((n, r) => n + r.prs, 0)}件のPRを同期しました`),
+    onSuccess: (rs) => toast(`Synced ${rs.reduce((n, r) => n + r.prs, 0)} pull request(s)`),
     onError: (e) => toast(e.message, { error: true }),
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.all }),
   });
@@ -68,14 +68,14 @@ function PullRequests() {
 
   return (
     <>
-      <section aria-label="Pull Requestsの一覧" className="flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
+      <section aria-label="Pull requests" className="flex min-w-0 flex-[999_1_520px] flex-col border-r border-line">
         <PaneHeader>
           <h1 className="m-0 text-sm font-semibold text-ink-strong">Pull Requests</h1>
           <span className="text-[13px] text-mute">{prs.length}</span>
           <span className="flex-1" />
-          <Button onClick={() => sync.mutate()} disabled={sync.isPending} title="GitHubと今すぐ同期する">
+          <Button onClick={() => sync.mutate()} disabled={sync.isPending} title="Sync with GitHub now">
             <Icon d={icons.sync} size={14} className={sync.isPending ? "animate-spin" : undefined} />
-            {sync.isPending ? "同期中…" : "同期"} <Kbd>R</Kbd>
+            {sync.isPending ? "Syncing…" : "Sync"} <Kbd>R</Kbd>
           </Button>
         </PaneHeader>
         {error ? (
@@ -86,7 +86,7 @@ function PullRequests() {
             groups={groups}
             getId={prKey}
             focusedId={focused && prKey(focused)}
-            empty={<Empty>{isPending ? "読み込み中…" : "openのPRはありません。Rで同期できます"}</Empty>}
+            empty={<Empty>{isPending ? "Loading…" : "No open pull requests. Press R to sync."}</Empty>}
             renderRow={(p) => (
               <div
                 onClick={() => setSel(p)}
@@ -113,17 +113,17 @@ function PullRequests() {
 }
 
 const reviewText: Record<string, string> = {
-  approved: "承認済み",
-  changes_requested: "変更を要求されている",
-  review_required: "未レビュー",
+  approved: "Approved",
+  changes_requested: "Changes requested",
+  review_required: "Not reviewed",
 };
 
 /** Why a PR is in Needs fixes, from what GitHub reports. */
 function fixReasons(p: PullRequest): string[] {
   const r: string[] = [];
-  if (p.ci_state === "failure") r.push("CIが失敗しています。");
-  if (p.review_decision === "changes_requested") r.push("レビューで変更を要求されています。");
-  if (p.mergeable === "conflicting") r.push("ベースブランチとコンフリクトしています。");
+  if (p.ci_state === "failure") r.push("CI is failing.");
+  if (p.review_decision === "changes_requested") r.push("A review requested changes.");
+  if (p.mergeable === "conflicting") r.push("It conflicts with the base branch.");
   return r;
 }
 
@@ -133,13 +133,13 @@ function PRDetail({ pr, onOpenTask }: { pr: PullRequest; onOpenTask: () => void 
   const { data: task } = useQuery({ queryKey: keys.task(taskId ?? ""), queryFn: () => api.task(taskId!), enabled: !!taskId });
   const reasons = pr.group === "needs_fixes" ? fixReasons(pr) : [];
   return (
-    <aside aria-label={`#${pr.number}の詳細`} className="flex max-w-[520px] min-w-0 flex-[1_1_460px] flex-col bg-bg">
+    <aside aria-label={`#${pr.number} details`} className="flex max-w-[520px] min-w-0 flex-[1_1_460px] flex-col bg-bg">
       <div className="flex h-12 flex-none items-center gap-2 border-b border-line px-6 text-[12.5px] text-mute">
         <span className="font-mono">#{pr.number}</span>
         <span>·</span>
         <span>{shortRepo(pr.repository)}</span>
         <span className="flex-1" />
-        <span>更新 {ago(pr.updated_at)}</span>
+        <span>Updated {ago(pr.updated_at)}</span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-6 pt-[22px] pb-6">
         <div className="flex flex-col gap-2.5">
@@ -162,18 +162,18 @@ function PRDetail({ pr, onOpenTask }: { pr: PullRequest; onOpenTask: () => void 
                 <span className="font-mono text-ink-soft">{pr.tasks.join(", ")}</span> {task?.title}
               </>
             ) : (
-              <span className="text-mute">紐付いていない（fury pr link で紐付けられます）</span>
+              <span className="text-mute">Not linked (link it with fury pr link)</span>
             )}
           </span>
           <span className="text-mute">CI</span>
           <span className="flex items-center gap-1.5">
             <CIIcon state={pr.ci_state} decorative />
-            {ciInfo(pr.ci_state).label.replace("CI ", "")}
+            {{ success: "Passed", failure: "Failed", pending: "Running", none: "None" }[pr.ci_state] ?? pr.ci_state}
           </span>
           <span className="text-mute">Review</span>
-          <span>{reviewText[pr.review_decision ?? ""] ?? "レビュー不要"}</span>
+          <span>{reviewText[pr.review_decision ?? ""] ?? "No review required"}</span>
           <span className="text-mute">Mergeable</span>
-          <span>{{ mergeable: "マージできる", conflicting: "コンフリクトあり", unknown: "確認中" }[pr.mergeable] ?? pr.mergeable}</span>
+          <span>{{ mergeable: "Mergeable", conflicting: "Conflicts", unknown: "Checking" }[pr.mergeable] ?? pr.mergeable}</span>
           <span className="text-mute">Changes</span>
           <span>
             <span className="text-ok">+{pr.additions}</span> <span className="text-bad">−{pr.deletions}</span>
@@ -183,7 +183,7 @@ function PRDetail({ pr, onOpenTask }: { pr: PullRequest; onOpenTask: () => void 
           <div className="rounded-lg border border-[#4D3A14] bg-[#1A150C] px-3.5 py-3 text-[13px] leading-[1.65] text-[#E6D3AE]">{reasons.join(" ")}</div>
         )}
         <div className="h-px bg-line" />
-        <div className="text-xs text-mute">最終同期 {ago(pr.synced_at)} · 差分やCIの詳細はGitHubで確認してください</div>
+        <div className="text-xs text-mute">Last synced {ago(pr.synced_at)} · See GitHub for the diff and CI details</div>
       </div>
       <div className="flex flex-none flex-wrap items-center gap-2 border-t border-line px-6 py-3">
         <a
@@ -192,15 +192,15 @@ function PRDetail({ pr, onOpenTask }: { pr: PullRequest; onOpenTask: () => void 
           rel="noreferrer"
           className="inline-flex h-8 items-center gap-2 rounded-[7px] bg-accent px-3 text-[13px] font-medium text-bg no-underline hover:bg-white"
         >
-          GitHubで開く <Kbd inverted>O</Kbd>
+          Open on GitHub <Kbd inverted>O</Kbd>
         </a>
         <Button onClick={onOpenTask} disabled={!taskId}>
-          タスクを開く <Kbd>T</Kbd>
+          Open task <Kbd>T</Kbd>
         </Button>
         <span className="flex-1" />
         <span className="flex items-center gap-1.5 text-xs text-mute">
           <Kbd>J</Kbd>
-          <Kbd>K</Kbd>移動
+          <Kbd>K</Kbd>Move
         </span>
       </div>
     </aside>

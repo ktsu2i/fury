@@ -30,7 +30,7 @@ export function TaskRow(p: {
           type="button"
           role="checkbox"
           aria-checked={!!p.checked}
-          aria-label={`${t.id}を選択`}
+          aria-label={`Select ${t.id}`}
           onClick={(e) => {
             e.stopPropagation();
             p.onCheck!();
@@ -47,7 +47,7 @@ export function TaskRow(p: {
           )}
         </button>
       )}
-      {p.showUnread && <span aria-label={unseen ? "未読" : undefined} className="size-1.5 flex-none rounded-full" style={{ background: unseen ? "#E4E4E7" : "transparent" }} />}
+      {p.showUnread && <span aria-label={unseen ? "Unseen" : undefined} className="size-1.5 flex-none rounded-full" style={{ background: unseen ? "#E4E4E7" : "transparent" }} />}
       <PriorityBars priority={t.priority} levels={p.levels} />
       <span className="w-[68px] flex-none font-mono text-xs text-mute">{t.id}</span>
       <span className="min-w-0 flex-1 truncate" style={{ fontWeight: unseen ? 500 : 400 }}>

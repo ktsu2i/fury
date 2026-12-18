@@ -59,7 +59,7 @@ export function PriorityMenu(p: {
             >
               <PriorityBars priority={l} levels={p.levels} />
               <span className="flex-1">{l}</span>
-              {l === p.current && <span className="text-mute">現在</span>}
+              {l === p.current && <span className="text-mute">Current</span>}
               <Kbd>{i + 1}</Kbd>
             </Item>
           ))}
@@ -83,7 +83,7 @@ export function LabelMenu(p: {
       <Popover.Trigger asChild>{p.children}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Content side="top" align="start" sideOffset={6} className={menuCls + " max-h-[360px] overflow-y-auto"} role="menu" aria-label="Labels">
-          {p.groups.length === 0 && <div className="px-2.5 py-2 text-mute">fury.yaml にlabelが定義されていません</div>}
+          {p.groups.length === 0 && <div className="px-2.5 py-2 text-mute">No labels defined in fury.yaml</div>}
           {p.groups.map((g) => (
             <div key={g.name}>
               <div className="px-2.5 pt-2 pb-1 text-[11.5px] font-medium text-mute">{g.name}</div>
@@ -121,10 +121,10 @@ export function DismissDialog(p: { open: boolean; count: number; onOpenChange: (
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50" />
         <Dialog.Content className="fixed top-[30%] left-1/2 z-50 w-[440px] max-w-[calc(100vw-32px)] -translate-x-1/2 rounded-xl border border-edge bg-raised p-5 text-ink shadow-[0_8px_24px_rgba(0,0,0,.45)]">
-          <Dialog.Title className="m-0 text-[15px] font-semibold">{p.count > 1 ? `${p.count}件を却下` : "タスクを却下"}</Dialog.Title>
-          <Dialog.Description className="mt-1 mb-3 text-[13px] text-mute">理由はタスクのnotesに残り、Scoutが同じものを起票し直すのを防ぎます。</Dialog.Description>
+          <Dialog.Title className="m-0 text-[15px] font-semibold">{p.count > 1 ? `Dismiss ${p.count} tasks` : "Dismiss task"}</Dialog.Title>
+          <Dialog.Description className="mt-1 mb-3 text-[13px] text-mute">The reason is kept in the task's notes and keeps Scouts from filing it again.</Dialog.Description>
           <label htmlFor="dismiss-note" className="mb-1.5 block text-xs text-mute">
-            理由（省略可）
+            Reason (optional)
           </label>
           <textarea
             id="dismiss-note"
@@ -142,10 +142,10 @@ export function DismissDialog(p: { open: boolean; count: number; onOpenChange: (
           />
           <div className="mt-4 flex justify-end gap-2">
             <Button kind="ghost" onClick={() => p.onOpenChange(false)}>
-              キャンセル <Kbd>Esc</Kbd>
+              Cancel <Kbd>Esc</Kbd>
             </Button>
             <Button kind="primary" onClick={submit}>
-              却下 <Kbd inverted>↵</Kbd>
+              Dismiss <Kbd inverted>↵</Kbd>
             </Button>
           </div>
         </Dialog.Content>

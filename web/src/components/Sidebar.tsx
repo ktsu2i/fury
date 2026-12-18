@@ -53,7 +53,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         className="mb-3.5 flex h-8 cursor-pointer items-center gap-2 rounded-[7px] border border-[#232427] bg-panel px-3 text-[13px] text-mute"
       >
         <Icon d={icons.search} size={14} />
-        <span className="flex-1 text-left">検索</span>
+        <span className="flex-1 text-left">Search</span>
         <Kbd>/</Kbd>
       </button>
 
@@ -67,7 +67,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
 
       {data && data.views.length > 0 && (
         <>
-          <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">保存ビュー</div>
+          <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">Views</div>
           {data.views.map((v) => (
             <NavLink key={v.name + v.query} to="/inbox" search={{ repo, q: v.query }} active={path === "/inbox" && q === v.query}>
               <Icon d={icons.filter} />
@@ -78,7 +78,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         </>
       )}
 
-      <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">リポジトリ</div>
+      <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">Repositories</div>
       <RepoLink path={path} q={q} active={!repo} label="All" color="#8A8F98" count={data?.repositories.reduce((n, r) => n + r.open, 0)} />
       {data?.repositories.map((r) => (
         <RepoLink key={r.id} path={path} q={q} repo={r.full_name} active={repo === r.full_name} label={r.name} color={repoColor(r.name)} count={r.open} />
@@ -111,7 +111,7 @@ function RepoLink(p: { path: string; q?: string; repo?: string; active: boolean;
 
 function SyncStatus({ syncing, error, last }: { syncing: boolean; error?: string; last: string }) {
   const color = error ? "#E5484D" : syncing ? "#F5A524" : last ? "#3FB950" : "#5B5F66";
-  const text = syncing ? "GitHubと同期中…" : error ? "GitHub同期に失敗" : last ? `GitHub同期 ${ago(last)}` : "GitHub未同期";
+  const text = syncing ? "Syncing with GitHub…" : error ? "GitHub sync failed" : last ? `Synced with GitHub ${ago(last)}` : "Not synced with GitHub";
   return (
     <div className="flex items-center gap-1.5" title={error}>
       <span aria-hidden className="size-1.5 rounded-full" style={{ background: color }} />
