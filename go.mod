@@ -1,6 +1,6 @@
 module github.com/ktsu2i/fury
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/fsnotify/fsnotify v1.9.0
