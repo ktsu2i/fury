@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"bytes"
@@ -10,10 +10,13 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
+
+	"github.com/ktsu2i/fury/internal/cli"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,24 +44,22 @@ func (l *lockedBuffer) String() string {
 func stubBrowser(t *testing.T, err error) chan string {
 	t.Helper()
 	opened := make(chan string, 4)
-	orig := openBrowser
-	openBrowser = func(u string) error { opened <- u; return err }
-	t.Cleanup(func() { openBrowser = orig })
+	orig := *cli.OpenBrowser
+	*cli.OpenBrowser = func(_ context.Context, u string) error { opened <- u; return err }
+	t.Cleanup(func() { *cli.OpenBrowser = orig })
 	return opened
 }
 
 func stubUI(t *testing.T, static fs.FS, ok bool) {
-	orig := webUI
-	webUI = func() (fs.FS, bool) { return static, ok }
-	t.Cleanup(func() { webUI = orig })
+	orig := *cli.WebUI
+	*cli.WebUI = func() (fs.FS, bool) { return static, ok }
+	t.Cleanup(func() { *cli.WebUI = orig })
 }
 
 // runBrowser runs fury browser with args in dir until stop is called.
 func runBrowser(e *testEnv, dir string, args ...string) (out *lockedBuffer, stop func() error) {
 	out = &lockedBuffer{}
-	a := newApp(out, out)
-	a.dir, a.gh, a.stdin = dir, e.gh, strings.NewReader("")
-	cmd := newRootCmd(a)
+	cmd, _ := cli.NewTestRootCmd(cli.TestApp{Out: out, Dir: dir, Stdin: strings.NewReader(""), GitHub: e.gh})
 	cmd.SetArgs(append([]string{"browser"}, args...))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -68,7 +69,8 @@ func runBrowser(e *testEnv, dir string, args ...string) (out *lockedBuffer, stop
 
 func freePort(t *testing.T) (net.Listener, int) {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
 	return ln, ln.Addr().(*net.TCPAddr).Port
@@ -82,10 +84,12 @@ func TestBrowserServes(t *testing.T) {
 
 	ln, port := freePort(t)
 	_ = ln.Close() // free it for the command
-	out, stop := runBrowser(e, e.repo, "--port", fmt.Sprint(port))
+	out, stop := runBrowser(e, e.repo, "--port", strconv.Itoa(port))
 	u := <-opened
 	assert.Contains(t, u, "/?repo=ktsu2i%2Fblog", "opened")
-	res, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/", port))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/", port), http.NoBody)
+	require.NoError(t, err)
+	res, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 	b, _ := io.ReadAll(res.Body)
 	_ = res.Body.Close()
@@ -100,7 +104,7 @@ func TestBrowserWithoutUI(t *testing.T) {
 	opened := stubBrowser(t, nil)
 	ln, port := freePort(t)
 	_ = ln.Close()
-	out, stop := runBrowser(e, t.TempDir(), "--port", fmt.Sprint(port))
+	out, stop := runBrowser(e, t.TempDir(), "--port", strconv.Itoa(port))
 	u := <-opened
 	assert.True(t, strings.HasSuffix(u, "/"), "opened %q", u)
 	require.NoError(t, stop())
@@ -119,17 +123,18 @@ func TestBrowserPortTaken(t *testing.T) {
 	otherPort := other.Listener.Addr().(*net.TCPAddr).Port
 
 	opened := stubBrowser(t, nil)
-	out, err := e.runIn(t.TempDir(), "", "browser", "--port", fmt.Sprint(furyPort))
+	out, err := e.runIn(t.TempDir(), "", "browser", "--port", strconv.Itoa(furyPort))
 	require.NoError(t, err, "fury on the port: %v %s", err, out)
 	assert.Contains(t, out, "already running", "fury on the port: %v", err)
 	u := <-opened
-	assert.Contains(t, u, fmt.Sprint(furyPort), "opened")
-	_, err = e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", fmt.Sprint(furyPort))
+	assert.Contains(t, u, strconv.Itoa(furyPort), "opened")
+	_, err = e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", strconv.Itoa(furyPort))
 	assert.NoError(t, err, "fury on the port, --no-open")
-	_, err = e.runIn(t.TempDir(), "", "browser", "--port", fmt.Sprint(otherPort))
+	_, err = e.runIn(t.TempDir(), "", "browser", "--port", strconv.Itoa(otherPort))
 	require.Error(t, err, "another program on the port")
 	assert.Contains(t, err.Error(), "another program", "another program on the port: %v", err)
-	assert.False(t, isFury("http://127.0.0.1:1"), "nothing listens on port 1")
+	assert.False(t, cli.IsFury(t.Context(), "http://127.0.0.1:1"), "nothing listens on port 1")
+	assert.False(t, cli.IsFury(t.Context(), "http://bad\x7f"), "a malformed URL is not fury")
 }
 
 // failingListener fails Accept, so Serve returns at once.
@@ -139,11 +144,12 @@ func (failingListener) Accept() (net.Conn, error) { return nil, errors.New("acce
 
 func TestBrowserServeError(t *testing.T) {
 	e := newTestEnv(t)
-	listen = func(network, addr string) (net.Listener, error) {
-		ln, err := net.Listen(network, "127.0.0.1:0")
+	*cli.Listen = func(network, _ string) (net.Listener, error) {
+		var lc net.ListenConfig
+		ln, err := lc.Listen(t.Context(), network, "127.0.0.1:0")
 		return failingListener{ln}, err
 	}
-	t.Cleanup(func() { listen = net.Listen })
+	t.Cleanup(func() { *cli.Listen = net.Listen })
 	_, err := e.runIn(t.TempDir(), "", "browser", "--no-open")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "accept failed", "got %v", err)
@@ -160,14 +166,14 @@ func TestBrowserDatabaseError(t *testing.T) {
 
 func TestBrowserLaunchers(t *testing.T) {
 	for goos, want := range map[string]string{"darwin": "open", "windows": "rundll32", "linux": "xdg-open"} {
-		got := browserCmd(goos, "http://x").Args[0]
+		got := cli.BrowserCmd(t.Context(), goos, "http://x").Args[0]
 		assert.Equal(t, want, got, "%s", goos)
 	}
 	// The real launcher, with no browser on PATH.
 	t.Setenv("PATH", t.TempDir())
-	launch := openBrowser
-	err := launch("http://x")
+	launch := *cli.OpenBrowser
+	err := launch(t.Context(), "http://x")
 	assert.Error(t, err, "no launcher on PATH should fail")
-	static, _ := webUI()
+	static, _ := (*cli.WebUI)()
 	assert.NotNil(t, static, "webUI returned no file system")
 }

@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"errors"
@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/ktsu2i/fury/internal/cli"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -93,9 +95,9 @@ func TestEditor(t *testing.T) {
 	t.Run("temp file not writable", func(t *testing.T) {
 		ro := filepath.Join(t.TempDir(), "ro.md")
 		require.NoError(t, os.WriteFile(ro, nil, 0o644))
-		createTemp = func(string, string) (*os.File, error) { return os.Open(ro) }
-		t.Cleanup(func() { createTemp = os.CreateTemp })
-		_, err := editInEditor(&app{stdin: strings.NewReader("")}, "x")
+		*cli.CreateTemp = func(string, string) (*os.File, error) { return os.Open(ro) }
+		t.Cleanup(func() { *cli.CreateTemp = os.CreateTemp })
+		_, err := cli.EditInEditor(t.Context(), strings.NewReader(""), "x")
 		assert.Error(t, err, "a temp file that cannot be written should fail")
 	})
 }

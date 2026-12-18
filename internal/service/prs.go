@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/domain"
@@ -116,7 +117,7 @@ func (s *Service) attachPRTasks(ctx context.Context, prs []PullRequest) error {
 	ids := make([]string, len(prs))
 	for i, p := range prs {
 		idx[p.ID] = i
-		ids[i] = fmt.Sprint(p.ID)
+		ids[i] = strconv.FormatInt(p.ID, 10)
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT pr_id, task_id FROM task_pull_requests WHERE pr_id IN (SELECT value FROM json_each(?)) ORDER BY task_id`,
 		"["+strings.Join(ids, ",")+"]")

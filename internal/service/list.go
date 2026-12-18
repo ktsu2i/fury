@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/domain"
@@ -131,7 +132,7 @@ func (s *Service) attachLabels(ctx context.Context, ts []Task) error {
 	ids := make([]string, len(ts))
 	for i, t := range ts {
 		idx[t.Number] = i
-		ids[i] = fmt.Sprint(t.Number)
+		ids[i] = strconv.FormatInt(t.Number, 10)
 	}
 	type label struct {
 		task int64

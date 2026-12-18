@@ -5,10 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/store"
-	"github.com/ktsu2i/fury/internal/store/sqlc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/store"
+	"github.com/ktsu2i/fury/internal/store/sqlc"
 )
 
 func TestTaskQueries(t *testing.T) {

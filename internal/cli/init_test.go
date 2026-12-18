@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"os"
@@ -6,9 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/config"
 )
 
 func TestInit(t *testing.T) {
@@ -39,7 +40,7 @@ func TestInitErrors(t *testing.T) {
 		{name: "init unwritable", args: []string{"init", "--force"}, err: "write fury.yaml", before: func(t *testing.T, e *testEnv) {
 			dir := t.TempDir()
 			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/k/x"}} {
-				out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+				out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
 				require.NoError(t, err, "%v %s", err, out)
 			}
 			require.NoError(t, os.Mkdir(filepath.Join(dir, config.FileName), 0o755))

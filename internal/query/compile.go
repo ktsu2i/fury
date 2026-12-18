@@ -1,6 +1,7 @@
 package query
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -242,7 +243,7 @@ func parsePoint(s string, now time.Time) (time.Time, error) {
 	}
 	t, err := time.ParseInLocation("2006-01-02", s, now.Location())
 	if err != nil {
-		return time.Time{}, fmt.Errorf("want today, yesterday, 7d or YYYY-MM-DD")
+		return time.Time{}, errors.New("want today, yesterday, 7d or YYYY-MM-DD")
 	}
 	return t, nil
 }

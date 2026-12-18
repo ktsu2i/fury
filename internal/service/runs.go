@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -140,7 +141,7 @@ func (s *Service) attachRuns(ctx context.Context, ts []*Task) error {
 	ids := make([]string, 0, len(ts))
 	for _, t := range ts {
 		idx[t.Number] = t
-		ids = append(ids, fmt.Sprint(t.Number))
+		ids = append(ids, strconv.FormatInt(t.Number, 10))
 	}
 	rows, err := s.db.QueryContext(ctx, `
 SELECT id, task_id, agent, branch, session_url, state, lease_expires_at, started_at, ended_at FROM runs
@@ -188,7 +189,7 @@ func (s *Service) ResolveRun(ctx context.Context, ref string) (Run, error) {
 		if err != nil {
 			return Run{}, notFound(err, "run of %s", ref)
 		}
-		ref = fmt.Sprint(rid)
+		ref = strconv.FormatInt(rid, 10)
 	}
 	var id int64
 	if _, err := fmt.Sscan(strings.TrimPrefix(ref, "#"), &id); err != nil {

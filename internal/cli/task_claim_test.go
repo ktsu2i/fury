@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"encoding/json"
@@ -6,9 +6,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/cli"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestTaskClaim(t *testing.T) {
@@ -30,9 +33,9 @@ func TestTaskClaim(t *testing.T) {
 
 	e.mustRun("task", "claim", "--next")
 	out, err := e.run("task", "claim", "--next", "--json")
-	var ee *exitError
+	var ee *cli.ExitError
 	require.ErrorAs(t, err, &ee, "empty queue: %q", out)
-	require.Equal(t, exitNothingToClaim, ee.code, "empty queue: %v %q", err, out)
+	require.Equal(t, cli.ExitNothingToClaim, ee.Code(), "empty queue: %v %q", err, out)
 	assert.Equal(t, `{"task":null,"run":null}`, strings.TrimSpace(out), "empty queue: %v %q", err, out)
 	_, err = e.run("task", "claim", "TASK-3")
 	assert.Error(t, err, "claiming an inbox task should fail")
@@ -43,16 +46,14 @@ func TestTaskClaim(t *testing.T) {
 func TestClaimConcurrent(t *testing.T) {
 	e := newTestEnv(t)
 	e.mustRun("init")
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		e.mustRun("task", "create", "todo", "-s", "todo")
 	}
 	var mu sync.Mutex
 	got := map[string]int{}
 	var wg sync.WaitGroup
-	for i := 0; i < 8; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range 8 {
+		wg.Go(func() {
 			out, err := e.run("task", "claim", "--next", "--json")
 			if err != nil {
 				return
@@ -63,7 +64,7 @@ func TestClaimConcurrent(t *testing.T) {
 				got[c.Task.ID]++
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	assert.Len(t, got, 5, "want 5 distinct claims")

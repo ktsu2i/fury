@@ -4,9 +4,10 @@ import (
 	"database/sql"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/query"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/query"
 )
 
 func TestParse(t *testing.T) {
@@ -36,7 +37,7 @@ func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
 	if c.Where != "" {
 		q += " WHERE " + c.Where
 	}
-	rows, err := db.Query(q+" ORDER BY t.id", c.Args...)
+	rows, err := db.QueryContext(t.Context(), q+" ORDER BY t.id", c.Args...)
 	require.NoError(t, err, "%s", q)
 	defer rows.Close()
 	var out []int64
@@ -45,6 +46,7 @@ func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
 		require.NoError(t, rows.Scan(&id))
 		out = append(out, id)
 	}
+	require.NoError(t, rows.Err())
 	return out
 }
 
@@ -54,7 +56,7 @@ func TestQueryHelpers(t *testing.T) {
 	assert.True(t, q.FiltersStatus(), "terms: %+v", q.Terms)
 	q, _ = query.Parse(`is:seen`)
 	require.False(t, q.FiltersStatus(), "is:seen: no status filter, no sort, only the is key")
-	require.Equal(t, "", q.Sort(), "is:seen: no status filter, no sort, only the is key")
+	require.Empty(t, q.Sort(), "is:seen: no status filter, no sort, only the is key")
 	require.True(t, q.HasKey("is"), "is:seen: no status filter, no sort, only the is key")
 	assert.False(t, q.HasKey("repo"), "is:seen: no status filter, no sort, only the is key")
 }

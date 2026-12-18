@@ -1,7 +1,6 @@
 package dbtest
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -11,7 +10,7 @@ import (
 )
 
 func TestInjector(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db, inj := Open(t)
 	inj.Arm(0)
 	_, err := db.ExecContext(ctx, `SELECT 1`)
@@ -22,15 +21,22 @@ func TestInjector(t *testing.T) {
 	_, err = db.ExecContext(ctx, `SELECT 1`)
 	assert.ErrorIs(t, err, ErrInjected, "exec")
 	inj.Arm(1)
-	_, err = db.QueryContext(ctx, `SELECT 1`)
+	rows, err := db.QueryContext(ctx, `SELECT 1`)
 	assert.ErrorIs(t, err, ErrInjected, "query")
+	if err == nil {
+		defer rows.Close()
+		assert.NoError(t, rows.Err())
+	}
 	inj.Arm(1)
-	_, err = db.PrepareContext(ctx, `SELECT 1`)
+	bad, err := db.PrepareContext(ctx, `SELECT 1`)
 	assert.ErrorIs(t, err, ErrInjected, "prepare")
+	if err == nil {
+		defer bad.Close()
+	}
 	inj.Arm(0)
 	st, err := db.PrepareContext(ctx, `SELECT 1`)
 	require.NoError(t, err)
-	_ = st.Close()
+	defer st.Close()
 	inj.Arm(1)
 	_, err = db.BeginTx(ctx, nil)
 	assert.ErrorIs(t, err, ErrInjected, "begin")
@@ -70,14 +76,14 @@ func TestInjector(t *testing.T) {
 
 func mustInner(t *testing.T) innerConn {
 	t.Helper()
-	c, err := (&connector{dsn: ":memory:", inj: &Injector{}}).Connect(context.Background())
+	c, err := (&connector{dsn: ":memory:", inj: &Injector{}}).Connect(t.Context())
 	require.NoError(t, err)
 	return c.(*conn).inner
 }
 
 func TestConnectError(t *testing.T) {
 	c := &connector{dsn: "file:" + filepath.Join(t.TempDir(), "x") + "?_pragma=bogus(", inj: &Injector{}}
-	_, err := c.Connect(context.Background())
+	_, err := c.Connect(t.Context())
 	assert.Error(t, err, "bad DSN should fail")
 }
 
@@ -103,7 +109,7 @@ func (f *fatalT) FailNow()              { f.failed = true; panic("fatal") }
 func (f *fatalT) Errorf(string, ...any) { f.errored = true }
 
 func TestExhaust(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	Exhaust(t, func(t testing.TB) (*Injector, func() error) {
 		db, inj := Open(t)
 		return inj, func() error {
@@ -117,7 +123,7 @@ func TestExhaust(t *testing.T) {
 }
 
 func TestExhaustReportsProblems(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	ft := &fatalT{TB: t}
 	func() {
 		defer func() { _ = recover() }()

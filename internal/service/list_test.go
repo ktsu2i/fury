@@ -3,9 +3,10 @@ package service_test
 import (
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestListDatabaseFailures(t *testing.T) {
@@ -23,7 +24,7 @@ func TestListOptions(t *testing.T) {
 	empty, err := f.svc.ListTasks(f.ctx, service.ListOptions{})
 	require.NoError(t, err, "empty list: %#v", empty)
 	require.NotNil(t, empty, "empty list: %#v %v", empty, err)
-	assert.Len(t, empty, 0, "empty list: %#v %v", empty, err)
+	assert.Empty(t, empty, "empty list: %#v %v", empty, err)
 	a := f.task("a", "inbox")
 	f.task("b", "inbox")
 	got, err := f.svc.ListTasks(f.ctx, service.ListOptions{RepositoryID: f.repo.ID, Query: "repo:k/r", Sort: service.SortUpdated, Limit: 1})

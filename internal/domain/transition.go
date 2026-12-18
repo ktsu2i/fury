@@ -1,6 +1,9 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Trigger says why a status changes. People only triage; the rest is driven
 // by fury itself (claim, PR detection, merge).
@@ -37,10 +40,8 @@ var transitions = map[Trigger]map[Status][]Status{
 
 // Transition checks that trigger may move a task from one status to another.
 func Transition(from, to Status, by Trigger) error {
-	for _, allowed := range transitions[by][from] {
-		if allowed == to {
-			return nil
-		}
+	if slices.Contains(transitions[by][from], to) {
+		return nil
 	}
 	return fmt.Errorf("cannot %s a task that is %s", by, from.Display())
 }

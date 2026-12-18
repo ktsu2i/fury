@@ -58,13 +58,13 @@ func New() *Client {
 var (
 	tokenOnce sync.Once
 	token     string
-	tokenErr  error
+	errToken  error
 )
 
 // GHToken returns GH_TOKEN, GITHUB_TOKEN, or the output of `gh auth token`.
 func GHToken(ctx context.Context) (string, error) {
-	tokenOnce.Do(func() { token, tokenErr = lookupToken(ctx) })
-	return token, tokenErr
+	tokenOnce.Do(func() { token, errToken = lookupToken(ctx) })
+	return token, errToken
 }
 
 // ghTokenCmd prints the gh CLI's token (tests replace it).

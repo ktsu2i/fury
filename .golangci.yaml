@@ -4,24 +4,110 @@ run:
 linters:
   default: standard
   enable:
+    - bodyclose
+    - copyloopvar
+    - depguard
+    - errname
     - errorlint
+    - forbidigo
     - gocritic
+    - intrange
     - misspell
+    - modernize
+    - noctx
+    - nolintlint
+    - perfsprint
     - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - testifylint
+    - testpackage
     - unconvert
+    - unparam
+    - usestdlibvars
+    - usetesting
+    - wastedassign
   settings:
+    depguard:
+      # Dependency direction: cmd/fury -> internal/cli -> server / service / ...
+      # -> query, store -> domain. Leaves import no other internal package.
+      rules:
+        cli-entry:
+          list-mode: lax
+          files:
+            - "**/internal/**"
+            - "!**/internal/cli/**"
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal/cli
+              desc: only cmd/fury may import internal/cli
+        leaf-domain:
+          list-mode: lax
+          files:
+            - "**/internal/domain/**"
+          allow:
+            - github.com/ktsu2i/fury/internal/domain
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal
+              desc: internal/domain is a leaf and must not import other internal packages
+        leaf-github:
+          list-mode: lax
+          files:
+            - "**/internal/github/**"
+          allow:
+            - github.com/ktsu2i/fury/internal/github
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal
+              desc: internal/github is a leaf and must not import other internal packages
+        store:
+          list-mode: lax
+          files:
+            - "**/internal/store/**"
+          allow:
+            - github.com/ktsu2i/fury/internal/store
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal
+              desc: internal/store may only import its own subpackages
+        dbtest-in-tests:
+          list-mode: lax
+          files:
+            - "$all"
+            - "!$test"
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal/dbtest
+              desc: internal/dbtest is only for tests
     errcheck:
       exclude-functions:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
         - (*database/sql.Rows).Close
+    forbidigo:
+      forbid:
+        - pattern: ^(t|b|tb)\.(Error|Errorf|Fatal|Fatalf|Fail|FailNow)$
+          msg: use testify assert / require instead
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     revive:
       rules:
         - name: exported
           disabled: true
         - name: package-comments
           disabled: true
+    staticcheck:
+      checks:
+        - all
+        - -ST1000
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        - -S1016
+    testifylint:
+      disable:
+        - require-error
+    usetesting:
+      context-background: true
+      context-todo: true
   exclusions:
     generated: lax
     rules:
@@ -29,7 +115,14 @@ linters:
         linters: [errcheck]
     paths:
       - internal/store/sqlc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 formatters:
   enable:
     - gofmt
     - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/ktsu2i/fury

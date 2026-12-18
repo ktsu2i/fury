@@ -23,7 +23,7 @@ type SearchOptions struct {
 func (s *Service) SearchTasks(ctx context.Context, opts SearchOptions) ([]Task, error) {
 	var long, short []string
 	for _, w := range opts.Words {
-		for _, f := range strings.Fields(w) {
+		for f := range strings.FieldsSeq(w) {
 			if utf8.RuneCountInString(f) >= 3 {
 				long = append(long, f)
 			} else {

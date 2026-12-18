@@ -4,9 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestEditDatabaseFailures(t *testing.T) {
@@ -14,7 +15,7 @@ func TestEditDatabaseFailures(t *testing.T) {
 		f := newFx(t)
 		tk := f.task("x", "inbox")
 		return f, func() error {
-			_, err := f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Title: ptr("y"), AddLabels: []string{"area:ui"}}, "me")
+			_, err := f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Title: new("y"), AddLabels: []string{"area:ui"}}, "me")
 			return err
 		}
 	})
@@ -30,9 +31,9 @@ func TestUpdateTaskValidation(t *testing.T) {
 	f := newFx(t)
 	tk := f.task("x", "inbox")
 	var err error
-	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Title: ptr(" ")}, "me")
+	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Title: new(" ")}, "me")
 	assert.ErrorContains(t, err, "must not be empty", "empty title")
-	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Priority: ptr("urgent")}, "me")
+	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{Priority: new("urgent")}, "me")
 	assert.ErrorContains(t, err, "unknown priority", "bad priority")
 	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{RemoveLabels: []string{"bad"}}, "me")
 	assert.ErrorContains(t, err, "invalid label", "bad remove")

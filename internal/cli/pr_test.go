@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"errors"
@@ -6,9 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ktsu2i/fury/internal/github"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/github"
 )
 
 func TestPRSync(t *testing.T) {

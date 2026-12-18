@@ -61,7 +61,7 @@ func Parse(s string) (*Query, error) {
 					errs = append(errs, fmt.Errorf("%s: value is missing", t.Key))
 					continue
 				}
-				for _, part := range strings.Split(v, ",") {
+				for part := range strings.SplitSeq(v, ",") {
 					if part = strings.TrimSpace(part); part != "" {
 						t.Values = append(t.Values, part)
 					}

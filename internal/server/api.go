@@ -323,7 +323,7 @@ func (s *Server) handleChecklist(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, t)
 }
 
-func (s *Server) batch(w http.ResponseWriter, r *http.Request, raw []string, fn func([]int64) ([]service.Task, error)) {
+func (s *Server) batch(w http.ResponseWriter, raw []string, fn func([]int64) ([]service.Task, error)) {
 	ids, err := service.ParseIDs(raw)
 	if err != nil {
 		s.fail(w, err)
@@ -344,7 +344,7 @@ func (s *Server) handleApprove(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.batch(w, r, req.IDs, func(ids []int64) ([]service.Task, error) { return s.svc.Approve(r.Context(), ids, s.actor) })
+	s.batch(w, req.IDs, func(ids []int64) ([]service.Task, error) { return s.svc.Approve(r.Context(), ids, s.actor) })
 }
 
 func (s *Server) handleDismiss(w http.ResponseWriter, r *http.Request) {
@@ -353,7 +353,7 @@ func (s *Server) handleDismiss(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.batch(w, r, req.IDs, func(ids []int64) ([]service.Task, error) {
+	s.batch(w, req.IDs, func(ids []int64) ([]service.Task, error) {
 		return s.svc.Dismiss(r.Context(), ids, req.Note, s.actor)
 	})
 }
@@ -364,7 +364,7 @@ func (s *Server) handleRequeue(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	s.batch(w, r, req.IDs, func(ids []int64) ([]service.Task, error) { return s.svc.Requeue(r.Context(), ids, s.actor) })
+	s.batch(w, req.IDs, func(ids []int64) ([]service.Task, error) { return s.svc.Requeue(r.Context(), ids, s.actor) })
 }
 
 func (s *Server) handleSeen(w http.ResponseWriter, r *http.Request) {
