@@ -27,8 +27,8 @@ import {
 const days = ["Today", "Yesterday", "This week", "Earlier"];
 const pages = [
   ["Inbox", icons.inbox],
-  ["Pull Requests", icons.pr],
   ["Tasks", icons.tasks],
+  ["Pull Requests", icons.pr],
 ] as const;
 
 function useData<T>(path: string, enabled = true) {
