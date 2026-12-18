@@ -8,6 +8,7 @@ workflows:
         - 'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5'
         - 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         - 'jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01'
+        - 'k1low/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278'
         - 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
     '.github/workflows/lint-actions.yaml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -26,6 +27,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3':
+        ref: 'v9.0.0'
+        commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
+        owner_id: 44036562
+        repo_id: 205262760
     'actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5':
         ref: 'v7.1.0'
         commit: 'sha1-d8cbb8045d7f43706b9177cceb36c1f91a6644d5'
@@ -51,6 +57,19 @@ dependencies:
         commit: 'sha1-409a78585f16b1cb5a75497118d8054c35839b01'
         owner_id: 216188
         repo_id: 738284564
+    'k1low/gh-setup@5fb38d34ea857e5a942b6fe10f1723e55055f6c0':
+        ref: 'v1.11.9'
+        commit: 'sha1-5fb38d34ea857e5a942b6fe10f1723e55055f6c0'
+        owner_id: 57114
+        repo_id: 600697415
+    'k1low/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278':
+        ref: 'v1.5.2'
+        commit: 'sha1-a167dc0dee441b7ffc45e1b862ab55ec0d87f278'
+        owner_id: 57114
+        repo_id: 364387194
+        uses:
+            - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
+            - 'k1low/gh-setup@5fb38d34ea857e5a942b6fe10f1723e55055f6c0'
     'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115':
         ref: 'v6.1.1'
         commit: 'sha1-73e46992e05b19abd31f2f3c20e0e7370d762115'
