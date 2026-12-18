@@ -1,7 +1,7 @@
 package main
 
-import "fmt"
+import "github.com/ktsu2i/fury/internal/cli"
 
 func main() {
-	fmt.Println("fury")
+	cli.Execute()
 }
