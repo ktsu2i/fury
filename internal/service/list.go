@@ -89,6 +89,12 @@ LEFT JOIN priorities p ON p.repository_id = t.repository_id AND p.value = t.prio
 	if opts.Limit > 0 {
 		q += fmt.Sprintf("\nLIMIT %d", opts.Limit)
 	}
+	return s.queryTasks(ctx, q, args...)
+}
+
+// queryTasks runs a SELECT of taskColumns plus the repository full name and
+// attaches labels, runs and PRs.
+func (s *Service) queryTasks(ctx context.Context, q string, args ...any) ([]Task, error) {
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list tasks: %w", err)

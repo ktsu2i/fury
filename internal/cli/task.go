@@ -21,6 +21,7 @@ func newTaskCmd(a *app) *cobra.Command {
 		newTaskApproveCmd(a),
 		newTaskDismissCmd(a),
 		newTaskSeenCmd(a),
+		newTaskSearchCmd(a),
 	)
 	return cmd
 }
