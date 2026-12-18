@@ -2,14 +2,10 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
-
-	"github.com/gofrs/flock"
+	"sync"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/domain"
@@ -31,81 +27,96 @@ type PR struct {
 	Group     domain.PRGroup `json:"group"`
 }
 
-func cache() (string, []byte, []PR, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", nil, nil, err
+// PRRepos returns the repositories whose PRs are shown: the GitHub
+// repositories in fury.yaml, then extra if it names another one. Repositories
+// on other hosts are left out.
+func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
+	repos := slices.Clone(s.Config.Repos)
+	if extra != "" {
+		r, err := config.ParseRepoRef(extra)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(repos, func(o config.Repo) bool { return o.Host == r.Host && o.FullName() == r.FullName() }) {
+			repos = append(repos, r)
+		}
 	}
-	path := filepath.Join(home, ".fury", "cache", "prs.json")
-	b, err := os.ReadFile(path)
-	rows := []PR{}
-	if errors.Is(err, os.ErrNotExist) {
-		err = nil
-	} else if err == nil {
-		err = json.Unmarshal(b, &rows)
+	repos = slices.DeleteFunc(repos, func(r config.Repo) bool { return r.Host != "github.com" })
+	if len(repos) == 0 {
+		return nil, errors.New("set GitHub repositories in fury.yaml's repos to see their pull requests")
 	}
-	return path, b, rows, err
+	return repos, nil
 }
 
-func PRs(repo, group string, limit int) ([]PR, error) {
-	_, _, rows, err := cache()
+// PRSource fetches open PRs from GitHub. It keeps each repository's for a
+// while, so that pages refetching on every change do not reach GitHub each
+// time.
+type PRSource struct {
+	client PRFetcher
+	keep   time.Duration
+	mu     sync.Mutex
+	kept   map[string]fetched
+}
+
+type fetched struct {
+	at   time.Time
+	rows []PR
+}
+
+// NewPRSource returns a source that keeps fetched PRs for keep.
+func NewPRSource(client PRFetcher, keep time.Duration) *PRSource {
+	return &PRSource{client: client, keep: keep, kept: map[string]fetched{}}
+}
+
+// List returns the open PRs of repos in their order, each repository's most
+// recently updated first. Repositories not fetched within keep are fetched
+// in parallel; if any fetch fails, List fails.
+func (p *PRSource) List(ctx context.Context, repos []config.Repo) ([]PR, error) {
+	parts := make([][]PR, len(repos))
+	errs := make([]error, len(repos))
+	var wg sync.WaitGroup
+	for i, r := range repos {
+		name := r.FullName()
+		p.mu.Lock()
+		f, ok := p.kept[name]
+		p.mu.Unlock()
+		if ok && time.Since(f.at) < p.keep {
+			parts[i] = f.rows
+			continue
+		}
+		wg.Go(func() {
+			at := time.Now()
+			parts[i], errs[i] = p.fetch(ctx, r)
+			if errs[i] == nil {
+				p.mu.Lock()
+				p.kept[name] = fetched{at, parts[i]}
+				p.mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	return slices.Concat(parts...), nil
+}
+
+// Forget drops every kept result, so that the next List fetches anew.
+func (p *PRSource) Forget() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	clear(p.kept)
+}
+
+func (p *PRSource) fetch(ctx context.Context, r config.Repo) ([]PR, error) {
+	prs, _, err := p.client.FetchPRs(ctx, r.Owner, r.Name, github.FetchOptions{})
 	if err != nil {
 		return nil, err
 	}
-	group = strings.ReplaceAll(group, "-", "_")
-	rows = slices.DeleteFunc(rows, func(p PR) bool { return repo != "" && p.Repo != repo || group != "" && group != string(p.Group) })
-	if limit > 0 && len(rows) > limit {
-		rows = rows[:limit]
+	rows := make([]PR, 0, len(prs))
+	for _, g := range prs {
+		group := domain.GroupOf(domain.PRFacts{Queued: g.InMergeQueue, Draft: g.IsDraft, CI: g.CIState, Review: g.ReviewDecision, Mergeable: g.Mergeable})
+		rows = append(rows, PR{r.FullName(), g.Number, g.Title, g.URL, g.CIState, g.ReviewDecision, g.Mergeable, group})
 	}
 	return rows, nil
-}
-
-func (s *Service) Sync(ctx context.Context, client PRFetcher, repo string) ([]PR, error) {
-	repos := s.Config.Repos
-	if repo != "" {
-		r, err := config.ParseRepoRef(repo)
-		if err != nil {
-			return nil, err
-		}
-		repos = []config.Repo{r}
-	}
-	if len(repos) == 0 {
-		return nil, errors.New("set repos in fury.yaml or specify --repo")
-	}
-	updated := []PR{}
-	for _, r := range repos {
-		if r.Host != "github.com" {
-			return nil, errors.New("PR sync requires a GitHub repository")
-		}
-		prs, _, err := client.FetchPRs(ctx, r.Owner, r.Name, github.FetchOptions{})
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range prs {
-			group := domain.GroupOf(domain.PRFacts{State: p.State, Draft: p.IsDraft, CI: p.CIState, Review: p.ReviewDecision, ReviewRequested: p.ReviewRequested, Mergeable: p.Mergeable})
-			updated = append(updated, PR{r.FullName(), p.Number, p.Title, p.URL, p.CIState, p.ReviewDecision, p.Mergeable, group})
-		}
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return nil, err
-	}
-	dir := filepath.Join(home, ".fury", "cache")
-	if err = os.MkdirAll(dir, 0700); err != nil {
-		return nil, err
-	}
-	lock := flock.New(filepath.Join(dir, "prs.lock"))
-	if err = lock.Lock(); err != nil {
-		return nil, err
-	}
-	defer func() { _ = lock.Unlock() }()
-	path, old, rows, err := cache()
-	if err != nil {
-		return nil, err
-	}
-	rows = slices.DeleteFunc(rows, func(p PR) bool {
-		return slices.ContainsFunc(repos, func(r config.Repo) bool { return r.FullName() == p.Repo })
-	})
-	data, _ := json.Marshal(append(updated, rows...)) // PR contains only strings and a number
-	return updated, save(path, old, data)
 }

@@ -40,7 +40,7 @@ Binaries for each OS are also on [Releases](https://github.com/ktsu2i/fury/relea
 
 `go install github.com/ktsu2i/fury/cmd/fury@latest` works too, but that build has no Web UI (`fury browser` serves the API only and says so).
 
-Syncing pull requests needs GitHub authentication. fury takes the token from `gh auth token`, so run `gh auth login` first.
+Showing pull requests needs GitHub authentication. fury takes the token from `gh auth token`, so run `gh auth login` first.
 
 ## Usage
 
@@ -77,7 +77,7 @@ Active tasks live in `tasks/`. Completed and dismissed tasks move to `done/` and
 
 ### Pull requests
 
-Run `fury pr sync --repo owner/app` or `fury pr sync --all-repos` for the projects listed in `repos`. View the results with `fury pr list`. The cache at `~/.fury/cache/prs.json` holds up to 200 recently updated PRs per repository.
+The Web UI's Pull Requests page lists the open pull requests (drafts and those queued to merge included) of the GitHub repositories in `repos`, grouped by what they need next. `fury browser` fetches them from GitHub when the page opens and every few minutes while it stays open; results are reused for a minute, and **Refresh from GitHub** fetches anew. Nothing is stored on disk. The CLI has no pull request commands: use `gh pr list` or `gh pr status`.
 
 ## Development
 

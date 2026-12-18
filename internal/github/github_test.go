@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/ktsu2i/fury/internal/github"
 
@@ -18,7 +17,7 @@ import (
 const page1 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests":{
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"},
  "nodes":[{"number":31,"title":"Fix token","url":"https://github.com/k/b/pull/31","body":"Task-ID: TASK-142",
-  "author":{"login":"claude"},"headRefName":"fury/TASK-142-fix","headRefOid":"abc","state":"OPEN","isDraft":false,
+  "author":{"login":"claude"},"headRefName":"fury/TASK-142-fix","headRefOid":"abc","state":"OPEN","isDraft":false,"isInMergeQueue":true,
   "reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE","additions":10,"deletions":2,
   "createdAt":"2026-12-18T01:00:00Z","updatedAt":"2026-12-18T03:00:00Z",
   "reviewRequests":{"nodes":[{"requestedReviewer":{"login":"ktsu2i"}}]},
@@ -27,7 +26,7 @@ const page1 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests"
 const page2 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests":{
  "pageInfo":{"hasNextPage":false,"endCursor":"c2"},
  "nodes":[{"number":30,"title":"Old","url":"u","body":"","author":null,"headRefName":"x","headRefOid":"d",
-  "state":"MERGED","isDraft":false,"reviewDecision":null,"mergeable":"UNKNOWN","additions":1,"deletions":1,
+  "state":"OPEN","isDraft":true,"reviewDecision":null,"mergeable":"UNKNOWN","additions":1,"deletions":1,
   "createdAt":"2026-12-01T01:00:00Z","updatedAt":"2026-12-02T03:00:00Z",
   "reviewRequests":{"nodes":[]},"commits":{"nodes":[]}}]}}}}`
 
@@ -36,8 +35,12 @@ func TestFetchPRs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "bearer tok", r.Header.Get("Authorization"), "auth header")
 		b, _ := io.ReadAll(r.Body)
-		var req struct{ Variables map[string]any }
+		var req struct {
+			Query     string
+			Variables map[string]any
+		}
 		_ = json.Unmarshal(b, &req)
+		assert.Contains(t, req.Query, "states: OPEN", "only open PRs are asked for")
 		calls++
 		if req.Variables["cursor"] == "c1" {
 			_, _ = io.WriteString(w, page2)
@@ -58,17 +61,13 @@ func TestFetchPRs(t *testing.T) {
 	require.Equal(t, "failure", p.CIState, "converted: %+v", p)
 	require.Equal(t, "review_required", p.ReviewDecision, "converted: %+v", p)
 	require.True(t, p.ReviewRequested, "converted: %+v", p)
+	require.True(t, p.InMergeQueue, "converted: %+v", p)
 	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
 	require.Equal(t, "claude", p.Author, "converted: %+v", p)
-	require.Equal(t, "merged", prs[1].State, "second: %+v", prs[1])
+	require.True(t, prs[1].IsDraft, "second: %+v", prs[1])
+	require.False(t, prs[1].InMergeQueue, "second: %+v", prs[1])
 	require.Equal(t, "none", prs[1].CIState, "second: %+v", prs[1])
 	assert.Empty(t, prs[1].ReviewDecision, "second: %+v", prs[1])
-
-	calls = 0
-	prs, _, err = c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{Since: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
-	require.NoError(t, err, "since: %d PRs, %d calls,", len(prs), calls)
-	require.Len(t, prs, 1, "since: %d PRs, %d calls, %v", len(prs), calls, err)
-	assert.Equal(t, 2, calls, "since: %d PRs, %d calls, %v", len(prs), calls, err)
 }
 
 func TestFetchErrors(t *testing.T) {

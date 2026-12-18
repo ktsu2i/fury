@@ -191,7 +191,7 @@ export function mockApi(): Plugin {
       data = last;
       return {};
     },
-    sync: () => ({ synced: 0 }),
+    refresh: () => ({}),
   };
 
   async function handle(req: IncomingMessage, res: ServerResponse) {

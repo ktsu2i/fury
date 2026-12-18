@@ -48,13 +48,13 @@ const pr = {
   group: "needs_my_review",
   review: "",
 };
-const merged = {
+const queued = {
   ...pr,
   number: 2,
   title: "Hotfix",
   url: "https://github.com/org/app/pull/2",
-  ci: "none",
-  group: "merged",
+  ci: "pending",
+  group: "queued_to_merge",
   review: "approved",
 };
 
@@ -70,7 +70,7 @@ function mount() {
   Element.prototype.scrollIntoView = vi.fn();
   const state = {
     tasks: [task, another],
-    prs: [pr, merged],
+    prs: [pr, queued],
     fail: false as boolean | "text" | "empty",
   };
   const post = vi.fn();
@@ -87,7 +87,7 @@ function mount() {
     return Response.json(
       path === "/api/config"
         ? config
-        : path === "/api/prs"
+        : path.startsWith("/api/prs")
           ? state.prs
           : state.tasks,
     );
@@ -234,19 +234,36 @@ it("creates, edits and annotates tasks", async () => {
     expect.objectContaining({ note: "note" }),
   );
 });
-it("shows PRs with an empty task tree and refreshes only on request", async () => {
-  const { state, user, post } = mount();
+it("shows PRs with an empty task tree and refreshes on request", async () => {
+  const { state, user, post, fetch } = mount();
   state.tasks = [];
   await user.click(button(/Pull Requests/));
   await screen.findByRole("heading", { name: "Release" });
   expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
   expect(post).not.toHaveBeenCalled();
+  // Only the page's own repository is passed, and none was in the URL.
+  expect(fetch).toHaveBeenCalledWith("/api/prs", undefined);
   await user.click(button(/Release/));
   await user.selectOptions(screen.getByLabelText("Repository"), "org/app");
   state.prs = [];
   await user.click(button(/Refresh from GitHub/));
-  await screen.findByText(/No pull requests cached/);
-  expect(post).toHaveBeenCalledWith("/api/sync", { repo: "org/app" });
+  await screen.findByText("No open pull requests");
+  expect(post).toHaveBeenCalledWith("/api/refresh", {});
+});
+it("asks for the PRs of the repository the page was opened on", async () => {
+  history.replaceState(null, "", "/?repo=org/elsewhere");
+  try {
+    const { user, fetch, state } = mount();
+    state.prs = [{ ...pr, repo: "org/elsewhere", title: "Elsewhere" }];
+    await user.click(button(/Pull Requests/));
+    await screen.findByRole("heading", { name: "Elsewhere" });
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/prs?repo=org%2Felsewhere",
+      undefined,
+    );
+  } finally {
+    history.replaceState(null, "", "/");
+  }
 });
 it("accepts and dismisses from the selection bar, the detail pane and keys", async () => {
   const { user, post } = mount();
@@ -425,8 +442,8 @@ it("filters each list by repository from above it, not the sidebar", async () =>
   await screen.findByRole("heading", { level: 2, name: "Release" });
   expect(choices()).toEqual(["All repositories", "org/app", "org/cli"]);
 });
-it("orders PR groups and folds merged and closed ones", async () => {
-  const { user, state, events } = mount();
+it("orders PR groups and counts every open PR", async () => {
+  const { user, state } = mount();
   const at = (n: number, group: string) => ({
     ...pr,
     number: n,
@@ -435,9 +452,8 @@ it("orders PR groups and folds merged and closed ones", async () => {
     group,
   });
   state.prs = [
-    at(5, "merged"),
-    { ...at(6, "queued"), ci: "none" },
-    at(7, "closed"),
+    at(5, "queued_to_merge"),
+    { ...at(6, "unknown"), ci: "none" },
     at(8, "draft"),
     at(9, "ready_to_merge"),
   ];
@@ -447,28 +463,20 @@ it("orders PR groups and folds merged and closed ones", async () => {
   await waitFor(() =>
     expect(bands()).toEqual([
       "Ready to merge1",
+      "Queued to merge1",
       "Draft1",
-      "Merged1",
-      "Closed1",
-      "Queued1",
+      "Unknown1",
     ]),
   );
-  // Only open PRs are counted, and the first open one is shown.
-  expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("3");
+  // Every PR is counted, and the first one is shown.
+  expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
+  expect(
+    screen.getByRole("button", { name: /^Pull Requests/ }),
+  ).toHaveTextContent("4");
   expect(screen.getByRole("heading", { level: 2, name: "PR 9" })).toBeVisible();
-  expect(screen.queryByText("PR 5")).toBeNull();
-  const merged = screen
-    .getAllByRole("button", { name: /Merged/ })
-    .find((b) => b.hasAttribute("aria-expanded"))!;
-  await user.click(merged);
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
-  await user.click(merged);
-  expect(screen.queryByRole("button", { name: /PR 5/ })).toBeNull();
-  // With only finished PRs there is nothing to fold them under.
-  state.prs = [at(5, "merged")];
-  events.dispatchEvent(new Event("change"));
-  await screen.findByRole("button", { name: /PR 5/ });
+  expect(screen.getByText("Queued to merge", { selector: "span" })).toBeVisible();
 });
 it("narrows tasks with filter dropdowns and searches plain words", async () => {
   const { user, fetch, state, post } = mount();

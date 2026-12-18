@@ -51,7 +51,6 @@ func TestCLI(t *testing.T) {
 	run(0, "task", "edit", "1", "--status", "done")
 	assert.NotContains(t, run(0, "task", "list"), "TASK-1")
 	assert.Contains(t, run(0, "task", "list", "--status", "done"), "TASK-1")
-	run(0, "pr", "list", "--json", "--all-repos")
 	assert.Contains(t, run(0, "doctor"), "2 tasks")
 	for _, old := range []string{"is:seen", "is:unseen", "is:updated", "is:stalled"} {
 		run(1, "task", "list", "-q", old)
@@ -61,7 +60,8 @@ func TestCLI(t *testing.T) {
 	}
 	run(1, "run")
 	run(1, "sync")
-	run(1, "pr", "link")
+	run(1, "pr", "list")
+	run(1, "pr", "sync")
 	t.Setenv("FURY_DIR", "~/tasks")
 	run(0, "doctor")
 	require.NoError(t, os.WriteFile("tasks/broken.md", []byte("---\na: [\n---\n"), 0600))
@@ -105,18 +105,13 @@ func TestInputs(t *testing.T) {
 		{"task", "view", "invalid"}, {"task", "view", "99"}, {"task", "create", "x", "--stdin"},
 		{"task", "edit", "1", "--body-file", "missing"}, {"task", "create", "--file", "missing"},
 		{"task", "create", "--body-file", "missing"}, {"task", "list", "--repo", "a/b", "--all-repos"},
-		{"task", "list", "--sort", "bad"}, {"label", "list", "--repo", "bad"}, {"pr", "sync", "--all-repos"},
-		{"pr", "list", "--repo", "bad"}, {"task", "create", "x", "--repo", "bad"},
+		{"task", "list", "--sort", "bad"}, {"label", "list", "--repo", "bad"},
+		{"task", "create", "x", "--repo", "bad"},
 	} {
 		run(false, "", args...)
 	}
-	require.NoError(t, os.MkdirAll(filepath.Join(os.Getenv("HOME"), ".fury", "cache"), 0700))
-	cache := filepath.Join(os.Getenv("HOME"), ".fury", "cache", "prs.json")
-	require.NoError(t, os.WriteFile(cache, []byte(`[{"repo":"a/b","group":"merged"},{"repo":"c/d"}]`), 0600))
-	run(true, "", "pr", "list", "--md", "--limit", "1")
-	run(true, "", "pr", "list", "--compact", "--group", "merged")
 	t.Setenv("FURY_DIR", t.TempDir())
-	for _, args := range [][]string{{"task", "edit", "1"}, {"task", "list"}, {"task", "view", "1"}, {"pr", "list"}, {"agent-guide"}, {"label", "list"}, {"init"}} {
+	for _, args := range [][]string{{"task", "edit", "1"}, {"task", "list"}, {"task", "view", "1"}, {"agent-guide"}, {"label", "list"}, {"init"}} {
 		run(false, "", args...)
 	}
 }

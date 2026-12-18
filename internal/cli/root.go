@@ -40,7 +40,6 @@ func newRootCmd(a *app) *cobra.Command {
 	root.AddGroup(
 		&cobra.Group{ID: groupSetup, Title: "Setup:"},
 		&cobra.Group{ID: groupTask, Title: "Tasks:"},
-		&cobra.Group{ID: groupPR, Title: "Pull Request:"},
 	)
 	root.PersistentFlags().StringVar(&a.repoFlag, "repo", "", "repository to act on (owner/name); defaults to the one in the current directory")
 
@@ -51,7 +50,6 @@ func newRootCmd(a *app) *cobra.Command {
 		newTaskCmd(a),
 		newLabelCmd(a),
 		newDoctorCmd(a),
-		newPRCmd(a),
 	)
 	for _, group := range root.Commands() {
 		if group.HasSubCommands() {
@@ -67,8 +65,6 @@ func showHelp(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 const (
 	groupSetup = "setup"
 	groupTask  = "task"
-
-	groupPR = "pr"
 )
 
 // Main runs the CLI with args and returns the process exit code.

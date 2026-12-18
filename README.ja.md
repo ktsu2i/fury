@@ -40,7 +40,7 @@ brew install ktsu2i/tap/fury
 
 `go install github.com/ktsu2i/fury/cmd/fury@latest` でも入りますが、このビルドには Web UI が含まれません（`fury browser` は API だけを提供し、その旨を表示します）。
 
-プルリクエストの同期には GitHub の認証が必要です。fury はトークンを `gh auth token` から取るので、先に `gh auth login` を実行してください。
+プルリクエストの表示には GitHub の認証が必要です。fury はトークンを `gh auth token` から取るので、先に `gh auth login` を実行してください。
 
 ## 使い方
 
@@ -77,7 +77,7 @@ fury browser --no-open
 
 ### プルリクエスト
 
-`fury pr sync --repo owner/app` または `fury pr sync --all-repos` で GitHub から手動取得し、`fury pr list` で確認します。全件指定の対象は `repos` に登録したリポジトリです。直近に更新された各リポジトリ最大 200 件を `~/.fury/cache/prs.json` に保存します。
+Web UI の Pull Requests ページに、`repos` に登録した GitHub リポジトリの open なプルリクエスト（draft とマージキュー中のものを含む）を、次に必要な対応ごとに分けて表示します。`fury browser` はページを開いたときと、開いている間は数分おきに GitHub から取得します。取得結果は 1 分間使い回し、**Refresh from GitHub** で取り直します。ディスクには保存しません。CLI にプルリクエストのコマンドはありません。`gh pr list` や `gh pr status` を使ってください。
 
 ## 開発
 
