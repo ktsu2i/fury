@@ -19,11 +19,15 @@ import (
 // broker fans change notifications out to SSE clients. A notification
 // carries no payload: clients refetch what they show.
 type broker struct {
-	mu   sync.Mutex
-	subs map[chan struct{}]struct{}
+	mu     sync.Mutex
+	subs   map[chan struct{}]struct{}
+	closed chan struct{} // closed when streams must end
+	once   sync.Once
 }
 
-func newBroker() *broker { return &broker{subs: map[chan struct{}]struct{}{}} }
+func newBroker() *broker {
+	return &broker{subs: map[chan struct{}]struct{}{}, closed: make(chan struct{})}
+}
 
 func (b *broker) subscribe() chan struct{} {
 	ch := make(chan struct{}, 1)
@@ -50,6 +54,12 @@ func (b *broker) publish() {
 	}
 }
 
+// CloseStreams ends every open event stream, now and later. http.Server.Shutdown
+// waits for handlers to return but does not cancel their requests, so an open
+// stream would hold shutdown until its timeout: register this with
+// RegisterOnShutdown.
+func (s *Server) CloseStreams() { s.events.once.Do(func() { close(s.events.closed) }) }
+
 // changed tells clients that data changed.
 func (s *Server) changed() { s.events.publish() }
 
@@ -75,6 +85,8 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-r.Context().Done():
+			return
+		case <-s.events.closed:
 			return
 		case <-ch:
 			fmt.Fprint(w, "event: change\ndata: {}\n\n")
