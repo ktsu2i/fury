@@ -16,6 +16,7 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/cli"
 
@@ -98,7 +99,15 @@ func TestBrowserServes(t *testing.T) {
 	b, _ := io.ReadAll(res.Body)
 	_ = res.Body.Close()
 	assert.Equal(t, "app", string(b), "served %q", b)
+	// An open event stream must not hold shutdown until its timeout.
+	req, err = http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/api/events", port), http.NoBody)
+	require.NoError(t, err)
+	res, err = http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	start := time.Now()
 	require.NoError(t, stop())
+	assert.Less(t, time.Since(start), time.Second, "shutdown time")
 	assert.Contains(t, out.String(), "Could not open the browser: no display", "output")
 }
 

@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -70,6 +71,29 @@ func TestSSEOnExternalWrite(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "test.tmp"), nil, 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "TASK-1.md"), []byte("changed"), 0600))
 	waitFor("event: change")
+}
+
+func TestCloseStreams(t *testing.T) {
+	s := server.New(&service.Service{Dir: t.TempDir()}, server.Options{})
+	srv := httptest.NewServer(s)
+	defer srv.Close()
+
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/events", nil)
+	req.Host = strings.Replace(srv.Listener.Addr().String(), "127.0.0.1", "localhost", 1)
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+	ended := make(chan error, 1)
+	go func() { _, err := io.Copy(io.Discard, res.Body); ended <- err }()
+
+	s.CloseStreams()
+	s.CloseStreams() // a second call is harmless
+	select {
+	case err := <-ended:
+		require.NoError(t, err)
+	case <-time.After(3 * time.Second):
+		require.Fail(t, "the stream stayed open")
+	}
 }
 
 type noFlush struct{ http.ResponseWriter }

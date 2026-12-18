@@ -82,6 +82,7 @@ Pull requests refresh on demand.`,
 			go func() { srv.Run(runCtx); close(ran) }()
 			defer func() { stop(); <-ran }()
 			hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second}
+			hs.RegisterOnShutdown(srv.CloseStreams)
 			errc := make(chan error, 1)
 			go func() { errc <- hs.Serve(ln) }()
 
