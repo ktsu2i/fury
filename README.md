@@ -92,12 +92,15 @@ Go, Node.js, pnpm and the linters are managed with [mise](https://mise.jdx.dev),
 
 ```sh
 mise install
+gh extension install github/gh-actions-lock
 hk install
 mise run build      # build web/ and bin/fury
 mise run test
 mise run lint
 mise run generate   # regenerate sqlc code and TypeScript types
 ```
+
+GitHub Actions are pinned by `.github/workflows/actions.lock`, so workflows name full version tags (`actions/checkout@v7.0.1`), not SHAs. After changing a `uses:` line, run `gh actions-lock` to update the lock file; `arbitre update --apply` updates actions and relocks in one step.
 
 To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
 

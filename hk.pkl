@@ -5,12 +5,18 @@ local linters = new Mapping<String, Step> {
   ["golangci-lint"] = Builtins.golangci_lint
   // Lints the GitHub Actions workflows (actionlint checks plus zizmor-style security audits).
   ["arbitre"] {
-    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/dependabot.y*ml")
+    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock", ".github/dependabot.y*ml")
     batch = true
     diagnostic_format = "sarif"
     check = "arbitre --format sarif {{files}}"
     check_diff = "hk util sarif-diff -- arbitre --format sarif {{files}}"
     fix = "arbitre --fix {{files}}"
+  }
+  // Checks offline that .github/workflows/actions.lock covers every action. CI runs the online --verify.
+  ["actions-lock"] {
+    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock")
+    check = "gh actions-lock --verify-local"
+    fix = "gh actions-lock --no-interactive"
   }
 }
 
