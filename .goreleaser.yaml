@@ -1,5 +1,5 @@
 # Release builds: one binary per OS/arch with the Web UI embedded.
-# Run by .github/workflows/release.yml when a v* tag is pushed.
+# Run by the assets job in .github/workflows/tagpr.yml after tagpr tags a release.
 version: 2
 
 before:
@@ -37,3 +37,6 @@ changelog:
   filters:
     exclude: ["^docs:", "^test:"]
 
+release:
+  # tagpr creates the release as a draft; upload to it instead of making another.
+  use_existing_draft: true

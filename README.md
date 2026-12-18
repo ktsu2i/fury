@@ -101,4 +101,4 @@ mise run generate   # regenerate sqlc code and TypeScript types
 
 To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
 
-Releases run on GitHub Actions when a `v*` tag is pushed. The Homebrew formula lives in [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap), which picks up new GitHub Releases on its own, so fury needs no token for it.
+Releases use [tagpr](https://github.com/Songmu/tagpr): every push to main updates a release pull request. Merging it tags the version, and GoReleaser uploads the binaries to a draft GitHub Release, which you then publish. Label the pull request `tagpr:minor` or `tagpr:major` to bump more than the patch version. The Homebrew formula lives in [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap), which picks up new GitHub Releases on its own, so fury needs no token for it.

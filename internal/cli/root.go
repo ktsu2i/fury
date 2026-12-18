@@ -11,9 +11,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Version is set at build time with -ldflags.
-var Version = "dev"
-
 // exitError carries an exit code without printing usage.
 type exitError struct {
 	code  int
