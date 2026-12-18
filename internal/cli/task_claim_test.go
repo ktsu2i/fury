@@ -91,3 +91,17 @@ func TestBranchName(t *testing.T) {
 		}
 	}
 }
+
+func TestTaskClaimDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"task", "claim", "--next"}},
+		{args: []string{"task", "claim", "TASK-2"}},
+	})
+}
+
+func TestTaskClaimCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "claim bad id", args: []string{"task", "claim", "x"}, err: "invalid task id"},
+		{name: "claim md", args: []string{"task", "claim", "TASK-2", "--md"}, out: "- Branch: fury/TASK-2-b"},
+	})
+}

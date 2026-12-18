@@ -46,3 +46,22 @@ func TestTriage(t *testing.T) {
 		t.Errorf("seen: %s", out)
 	}
 }
+
+func TestTriageDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"task", "approve", "TASK-1"}},
+		{args: []string{"task", "dismiss", "TASK-1", "-m", "no"}},
+		{args: []string{"task", "seen", "-q", "status:inbox"}},
+	})
+}
+
+func TestTriageCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "approve json", args: []string{"task", "approve", "TASK-1", "--json"}, out: `"status": "todo"`},
+		{name: "approve bad id", args: []string{"task", "approve", "x"}, err: "invalid task id"},
+		{name: "dismiss bad id", args: []string{"task", "dismiss", "x"}, err: "invalid task id"},
+		{name: "seen nothing", args: []string{"task", "seen"}, err: "pass task ids or -q"},
+		{name: "seen bad id", args: []string{"task", "seen", "x"}, err: "invalid task id"},
+		{name: "unseen", args: []string{"task", "seen", "TASK-1", "--unseen"}, out: "as unseen"},
+	})
+}

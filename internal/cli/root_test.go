@@ -36,3 +36,9 @@ func TestMainExitCodes(t *testing.T) {
 		t.Errorf("nothing to claim: %d %q", code, errOut.String())
 	}
 }
+
+func TestRootHelp(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "root help", args: []string{}, out: "Usage:"},
+	})
+}

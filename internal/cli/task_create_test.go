@@ -2,10 +2,12 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/ktsu2i/fury/internal/service"
 )
@@ -55,4 +57,44 @@ func TestTaskCreate(t *testing.T) {
 			t.Errorf("%s: expected error", name)
 		}
 	}
+}
+
+func TestTaskCreateDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"task", "create", "X", "--label", "type:bug"}},
+		{args: []string{"task", "create", "--stdin"}, stdin: `[{"title":"P"},{"title":"Q"}]`},
+	})
+}
+
+func TestTaskCreateInputs(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	body := write("body.md", "the body\n")
+	unclosed := write("unclosed.md", "---\ntitle: x\n")
+	badFront := write("bad.md", "---\ncolour: red\n---\n")
+	blank := write("blank.md", "\n\n# Heading title\n\ntext\n")
+	missing := filepath.Join(dir, "missing.md")
+	fail := iotest.ErrReader(errors.New("read failed"))
+	runCases(t, []cliCase{
+		{name: "stdin and file", args: []string{"task", "create", "--stdin", "--file", body}, err: "cannot be used together"},
+		{name: "stdin read", args: []string{"task", "create", "--stdin"}, stdin: fail, err: "read failed"},
+		{name: "bad array", args: []string{"task", "create", "--stdin"}, stdin: strings.NewReader(`[{"x":1}]`), err: "parse JSON"},
+		{name: "empty array", args: []string{"task", "create", "--stdin"}, stdin: strings.NewReader(`[]`), err: "empty array"},
+		{name: "bad object", args: []string{"task", "create", "--stdin"}, stdin: strings.NewReader(`{`), err: "parse JSON"},
+		{name: "one object", args: []string{"task", "create", "--stdin", "Title from args"}, stdin: strings.NewReader(`{"body":"b"}`), out: "Title from args"},
+		{name: "array fails midway", args: []string{"task", "create", "--stdin"}, stdin: strings.NewReader(`[{"title":"ok"},{"title":""}]`), err: "created 1 of 2"},
+		{name: "missing file", args: []string{"task", "create", "--file", missing}, err: "no such file"},
+		{name: "unclosed front matter", args: []string{"task", "create", "--file", unclosed}, err: "not closed"},
+		{name: "bad front matter", args: []string{"task", "create", "--file", badFront}, err: "front matter"},
+		{name: "heading after blank lines", args: []string{"task", "create", "--file", blank}, out: "Heading title"},
+		{name: "body file", args: []string{"task", "create", "T", "--body-file", body, "--json"}, out: "the body"},
+		{name: "body from stdin", args: []string{"task", "create", "T", "--body-file", "-", "--json"}, stdin: strings.NewReader("piped"), out: "piped"},
+		{name: "body file missing", args: []string{"task", "create", "T", "--body-file", missing}, err: "no such file"},
+	})
 }

@@ -86,3 +86,18 @@ func TestTaskListQuery(t *testing.T) {
 		t.Errorf("seen -q: %q", out)
 	}
 }
+
+func TestTaskViewDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"task", "view", "TASK-3"}},
+		{args: []string{"task", "list", "-q", "is:open", "--status", "inbox,todo"}},
+	})
+}
+
+func TestTaskViewCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "view bad id", args: []string{"task", "view", "x"}, err: "invalid task id"},
+		{name: "list bad sort", args: []string{"task", "list", "--sort", "x"}, err: "unknown --sort"},
+		{name: "list bad status", args: []string{"task", "list", "--status", "x"}, err: "unknown status"},
+	})
+}
