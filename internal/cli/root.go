@@ -66,6 +66,7 @@ CLIはAgentと人間の両方が使い、Web UI（fury browser）は人間が俯
 	root.AddCommand(
 		newInitCmd(a),
 		newTaskCmd(a),
+		newLabelCmd(a),
 	)
 	return root
 }
