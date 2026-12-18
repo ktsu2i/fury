@@ -18,12 +18,6 @@ import (
 // FileName is the per-repository config file at the repository root.
 const FileName = "fury.yaml"
 
-const (
-	DefaultPRSyncInterval = 3 * time.Minute
-	MinPRSyncInterval     = 2 * time.Minute
-	MaxPRSyncInterval     = 5 * time.Minute
-)
-
 // Config is the content of fury.yaml.
 type Config struct {
 	Labels     []LabelGroup `yaml:"-"`

@@ -82,9 +82,9 @@ export interface ViewCount {
  * RepoConfig is the part of fury.yaml the Web UI uses.
  */
 export interface RepoConfig {
-  labels: any /* config.LabelGroup */[];
-  priorities: any /* config.Priorities */;
-  views: any /* config.View */[];
+  labels: config.LabelGroup[];
+  priorities: config.Priorities;
+  views: config.View[];
 }
 /**
  * HealthResponse identifies a running fury browser, so a second invocation

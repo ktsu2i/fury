@@ -9,11 +9,14 @@ packages:
   - path: github.com/ktsu2i/fury/internal/service
     output_path: web/src/api/types.gen.ts
     include_files: [tasks.go, repos.go, prs.go, prsync.go, runs.go, undo.go]
-    frontmatter: |
-      import type * as config from "./config.gen";
   - path: github.com/ktsu2i/fury/internal/server
     output_path: web/src/api/server.gen.ts
     include_files: [api.go]
     frontmatter: |
       import type * as config from "./config.gen";
       import type * as service from "./types.gen";
+    type_mappings:
+      config.LabelGroup: "config.LabelGroup"
+      config.Priorities: "config.Priorities"
+      config.View: "config.View"
+      service.Repository: "service.Repository"

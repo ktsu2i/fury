@@ -10,9 +10,6 @@ Package config loads and validates fury.yaml and detects the repository.
  * FileName is the per-repository config file at the repository root.
  */
 export const FileName = "fury.yaml";
-export const DefaultPRSyncInterval = 3 * any /* time.Minute */;
-export const MinPRSyncInterval = 2 * any /* time.Minute */;
-export const MaxPRSyncInterval = 5 * any /* time.Minute */;
 /**
  * Config is the content of fury.yaml.
  */

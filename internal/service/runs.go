@@ -13,10 +13,6 @@ import (
 	"github.com/ktsu2i/fury/internal/store/sqlc"
 )
 
-// DefaultLease is how long a claim holds a task before it counts as stalled
-// unless the Agent extends it (fury run update --extend).
-const DefaultLease = time.Hour
-
 // ErrNothingToClaim means there is no todo task to claim.
 var ErrNothingToClaim = errors.New("no todo task to claim")
 
