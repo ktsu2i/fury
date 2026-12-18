@@ -139,7 +139,8 @@ export const statusColor: Record<string, string> = {
   in_progress: "#f5a524",
   in_review: "#3e9bf2",
   done: "#3fb950",
-  dismissed: "#8a8f98",
+  // GitHub's red for closed issues and PRs.
+  dismissed: "#f85149",
 };
 const tint = (color: string, amount: number) =>
   `color-mix(in srgb, ${color} ${amount}%, var(--color-panel))`;

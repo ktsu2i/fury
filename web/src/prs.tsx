@@ -9,7 +9,8 @@ const groups: Record<string, [string, string]> = {
   waiting_for_ci: ["Waiting for CI", "#8a8f98"],
   draft: ["Draft", "#5b5f66"],
   merged: ["Merged", "#a78bfa"],
-  closed: ["Closed", "#8a8f98"],
+  // GitHub's red for closed PRs.
+  closed: ["Closed", "#f85149"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 /** Groups in this order; any the server adds later go last. */
