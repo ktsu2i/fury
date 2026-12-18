@@ -15,7 +15,7 @@ func TestTaskClaim(t *testing.T) {
 	e.mustRun("init")
 	e.mustRun("task", "create", "Low priority", "-s", "todo", "-p", "low")
 	e.mustRun("task", "create", "Fix refresh token", "-s", "todo", "-p", "high")
-	e.mustRun("task", "create", "まだinbox")
+	e.mustRun("task", "create", "still in inbox")
 
 	out := e.mustRun("task", "claim", "--next", "--agent", "claude", "--json")
 	var c service.Claimed
@@ -83,8 +83,8 @@ func TestClaimConcurrent(t *testing.T) {
 func TestBranchName(t *testing.T) {
 	for title, want := range map[string]string{
 		"Fix refresh token":     "fury/TASK-1-fix-refresh-token",
-		"Refresh Tokenの検証を改善する": "fury/TASK-1-refresh-token",
-		"日本語だけ":                 "fury/TASK-1",
+		"Refresh Tokenの検証を改善する": "fury/TASK-1-refresh-token", // CJK is dropped
+		"日本語だけ":                 "fury/TASK-1",               // no ASCII words
 	} {
 		if got := service.BranchName(1, title); got != want {
 			t.Errorf("%q: %s, want %s", title, got, want)

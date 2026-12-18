@@ -15,8 +15,8 @@ import (
 func newRunCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "run",
-		Short:   "Agentの実行（Run）を記録する",
-		Long:    `claimで作られたRunを更新します。<run> にはRunの番号か、タスクのID（TASK-142。そのタスクの実行中のRun）を渡せます。`,
+		Short:   "Record an Agent's work (Runs)",
+		Long:    `Updates Runs created by claim. <run> is a Run number, or a task id (TASK-142) for that task's active Run.`,
 		GroupID: groupRun,
 	}
 	cmd.AddCommand(newRunUpdateCmd(a), newRunEndCmd(a, "finish"), newRunEndCmd(a, "release"), newRunListCmd(a))
@@ -31,7 +31,7 @@ func printRun(a *app, f output.Format, r service.Run) error {
 		fmt.Fprintf(a.stdout, "run=%d %s %s %s lease=%s\n", r.ID, r.TaskID, r.State, r.Branch, r.LeaseExpiresAt)
 		return nil
 	}
-	fmt.Fprintf(a.stdout, "Run #%d (%s) %s · lease %s まで\n", r.ID, r.TaskID, r.State, output.LocalTime(r.LeaseExpiresAt))
+	fmt.Fprintf(a.stdout, "Run #%d (%s) %s · lease until %s\n", r.ID, r.TaskID, r.State, output.LocalTime(r.LeaseExpiresAt))
 	return nil
 }
 
@@ -43,7 +43,7 @@ func newRunUpdateCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "update <run>",
-		Short: "セッションURLを記録し、leaseを延ばす",
+		Short: "Record the session URL and extend the lease",
 		Example: `  fury run update TASK-142 --session-url https://claude.ai/code/session_abc
   fury run update 12 --extend 1h`,
 		Args: cobra.ExactArgs(1),
@@ -72,8 +72,8 @@ func newRunUpdateCmd(a *app) *cobra.Command {
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().StringVar(&sessionURL, "session-url", "", "クラウドセッションのURL")
-	cmd.Flags().DurationVar(&extend, "extend", 0, "leaseを今からこの長さに延ばす（例: 1h）")
+	cmd.Flags().StringVar(&sessionURL, "session-url", "", "URL of the cloud session")
+	cmd.Flags().DurationVar(&extend, "extend", 0, "extend the lease to this long from now (e.g. 1h)")
 	return cmd
 }
 
@@ -85,16 +85,16 @@ func newRunEndCmd(a *app, kind string) *cobra.Command {
 	cmd := &cobra.Command{Args: cobra.ExactArgs(1)}
 	if kind == "finish" {
 		cmd.Use = "finish <run>"
-		cmd.Short = "Runを完了にする"
-		cmd.Long = `作業を終えたRunを完了にします。タスクはPRが見つかるまでin-progressのままで、PRが出ないままならStalledとして人間に見えます。
-PRを出したら、本文かコミットに「Task-ID: TASK-142」を書いてください。`
+		cmd.Short = "Mark a Run finished"
+		cmd.Long = `Marks a Run finished. The task stays in progress until its PR is found; without a PR it shows as Stalled.
+Put a "Task-ID: TASK-142" line in the PR body or a commit.`
 		cmd.Example = `  fury run finish TASK-142
-  fury run finish 12 --note "PR #31 を出した"`
+  fury run finish 12 --note "opened PR #31"`
 	} else {
 		cmd.Use = "release <run>"
-		cmd.Short = "実行権を手放し、タスクをtodoに戻す"
-		cmd.Long = "作業を続けられないときに実行権を手放します。タスクはtodoに戻り、次のclaimで再び取り出されます。--note で理由を残してください。"
-		cmd.Example = `  fury run release TASK-142 --note "依存ライブラリの更新が先に必要"`
+		cmd.Short = "Give up a Run and return the task to todo"
+		cmd.Long = "Gives up the task when the work cannot go on. The task returns to todo for the next claim. Leave the reason with --note."
+		cmd.Example = `  fury run release TASK-142 --note "needs a dependency upgrade first"`
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
@@ -117,7 +117,7 @@ PRを出したら、本文かコミットに「Task-ID: TASK-142」を書いて�
 		return printRun(a, format(), r)
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().StringVarP(&note, "note", "m", "", "タスクのnotesに残すメモ")
+	cmd.Flags().StringVarP(&note, "note", "m", "", "note to add to the task")
 	return cmd
 }
 
@@ -130,7 +130,7 @@ func newRunListCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "Runを一覧する",
+		Short: "List Runs",
 		Example: `  fury run list --active
   fury run list --all-repos --json`,
 		Args: cobra.NoArgs,
@@ -168,7 +168,7 @@ func newRunListCmd(a *app) *cobra.Command {
 				return nil
 			}
 			if len(runs) == 0 {
-				fmt.Fprintln(a.stdout, "Runはありません")
+				fmt.Fprintln(a.stdout, "No Runs")
 				return nil
 			}
 			tw := tabwriter.NewWriter(a.stdout, 0, 0, 2, ' ', 0)
@@ -176,7 +176,7 @@ func newRunListCmd(a *app) *cobra.Command {
 			for _, r := range runs {
 				lease := output.LocalTime(r.LeaseExpiresAt)
 				if r.Expired {
-					lease += " (期限切れ)"
+					lease += " (expired)"
 				}
 				if r.State != "running" {
 					lease = "-"
@@ -187,8 +187,8 @@ func newRunListCmd(a *app) *cobra.Command {
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().BoolVar(&active, "active", false, "実行中のRunだけを出す")
-	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
-	cmd.Flags().IntVarP(&limit, "limit", "n", 50, "最大件数（0は無制限）")
+	cmd.Flags().BoolVar(&active, "active", false, "only running Runs")
+	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "list all repositories")
+	cmd.Flags().IntVarP(&limit, "limit", "n", 50, "maximum number of Runs (0 = no limit)")
 	return cmd
 }

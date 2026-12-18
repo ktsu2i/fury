@@ -15,11 +15,11 @@ func newInitCmd(a *app) *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "リポジトリに fury.yaml を作り、DBに登録する",
-		Long: `現在のgitリポジトリのルートに fury.yaml を作り、リポジトリを ~/.fury/fury.db に登録します。
-fury.yaml がすでにあれば書き換えず、内容を検証して登録だけを行います。`,
+		Short: "Create fury.yaml and register the repository",
+		Long: `Writes fury.yaml at the root of the current git repository and registers the
+repository in ~/.fury/fury.db. An existing fury.yaml is kept; it is only validated.`,
 		Example: `  fury init
-  fury init --force   # fury.yaml を雛形で上書きする`,
+  fury init --force   # overwrite fury.yaml with the template`,
 		Args:    cobra.NoArgs,
 		GroupID: groupSetup,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -53,14 +53,14 @@ fury.yaml がすでにあれば書き換えず、内容を検証して登録だ�
 			}
 			switch {
 			case exists && !force:
-				fmt.Fprintf(a.stdout, "%s はすでにあります。内容を検証しました\n", path)
+				fmt.Fprintf(a.stdout, "%s already exists; validated it\n", path)
 			default:
-				fmt.Fprintf(a.stdout, "%s を作りました\n", path)
+				fmt.Fprintf(a.stdout, "Created %s\n", path)
 			}
-			fmt.Fprintf(a.stdout, "%s を登録しました\n", r.FullName)
+			fmt.Fprintf(a.stdout, "Registered %s\n", r.FullName)
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "既存の fury.yaml を雛形で上書きする")
+	cmd.Flags().BoolVar(&force, "force", false, "overwrite an existing fury.yaml with the template")
 	return cmd
 }

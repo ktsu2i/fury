@@ -24,9 +24,10 @@ func newTaskApproveCmd(a *app) *cobra.Command {
 	var format func() output.Format
 	cmd := &cobra.Command{
 		Use:   "approve <id>...",
-		Short: "タスクを採用してtodoにする",
-		Long: `inboxのタスクを採用してtodoにします。todoになったタスクはDispatchがclaimで取り出します。
-IDは複数指定でき、1つでも採用できないものがあれば何も変えません。却下したタスクを採用し直すこともできます。`,
+		Short: "Approve tasks (move them to todo)",
+		Long: `Approves inbox tasks, moving them to todo, where Dispatch claims them.
+Several ids may be given; if any of them cannot be approved, nothing changes.
+A dismissed task can be approved again.`,
 		Example: `  fury task approve TASK-142
   fury task approve TASK-142 TASK-143 TASK-150
   fury task approve 142,143`,
@@ -58,11 +59,11 @@ func newTaskDismissCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "dismiss <id>...",
-		Short: "タスクを却下してdismissedにする",
-		Long: `inboxかtodoのタスクを却下します。--note で理由を書くと、タスクのnotesに残ります。
-却下したタスクも類似検索の対象に残るので、Scoutが同じものを起票し直すのを防げます。`,
+		Short: "Dismiss tasks",
+		Long: `Dismisses inbox or todo tasks. A reason given with --note is kept in the task's notes.
+Dismissed tasks stay searchable, which keeps Scouts from filing them again.`,
 		Example: `  fury task dismiss TASK-150
-  fury task dismiss TASK-150 TASK-151 --note "仕様どおりの挙動"`,
+  fury task dismiss TASK-150 TASK-151 --note "works as intended"`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ids, err := service.ParseIDs(args)
@@ -81,7 +82,7 @@ func newTaskDismissCmd(a *app) *cobra.Command {
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().StringVarP(&note, "note", "m", "", "却下の理由（notesに残る）")
+	cmd.Flags().StringVarP(&note, "note", "m", "", "reason for dismissing (kept in the notes)")
 	return cmd
 }
 
@@ -93,9 +94,9 @@ func newTaskSeenCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "seen [id]...",
-		Short: "タスクを既読にする",
-		Long: `タスクを既読にします。--unseen で未読に戻します。
--q を渡すと、クエリに一致するタスクをまとめて既読にします（現在のリポジトリが対象。--all-repos で全体）。`,
+		Short: "Mark tasks as seen",
+		Long: `Marks tasks as seen; --unseen marks them unseen again.
+With -q, every task matching the query is marked (in the current repository, or all with --all-repos).`,
 		Example: `  fury task seen TASK-142 TASK-143
   fury task seen -q "status:inbox is:unseen"
   fury task seen TASK-142 --unseen`,
@@ -135,16 +136,16 @@ func newTaskSeenCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			state := "既読"
+			state := "seen"
 			if unseen {
-				state = "未読"
+				state = "unseen"
 			}
-			fmt.Fprintf(a.stdout, "%d件を%sにしました\n", n, state)
+			fmt.Fprintf(a.stdout, "Marked %d task(s) as %s\n", n, state)
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&unseen, "unseen", false, "未読に戻す")
-	cmd.Flags().StringVarP(&q, "query", "q", "", "クエリに一致するタスクを対象にする")
-	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "-q をすべてのリポジトリに適用する")
+	cmd.Flags().BoolVar(&unseen, "unseen", false, "mark as unseen instead")
+	cmd.Flags().StringVarP(&q, "query", "q", "", "mark every task matching this query")
+	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "apply -q to all repositories")
 	return cmd
 }

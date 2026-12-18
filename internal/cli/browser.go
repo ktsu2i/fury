@@ -32,12 +32,12 @@ func newBrowserCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "browser",
-		Short: "Web UIをlocalhostで起動して開く",
-		Long: `127.0.0.1 でWeb UIのサーバーを起動し、既定のブラウザで開きます。止めるときは Ctrl+C です。
+		Short: "Start the Web UI on localhost and open it",
+		Long: `Starts the Web UI server on 127.0.0.1 and opens it in the default browser. Stop it with Ctrl+C.
 
-リポジトリの中で実行するとそのリポジトリの画面を、外で実行するとすべてのリポジトリの画面を開きます。
-ポートがfury自身に使われていればそのURLを開くだけにし、別のプログラムに使われていればエラーにします。
-起動中は fury.yaml の pr_sync.interval（既定3分）ごとにGitHubとPRを同期します。`,
+Inside a repository it opens that repository; elsewhere it opens all repositories.
+If fury already serves the port, it just opens that URL; if another program holds it, it fails.
+While running, it syncs pull requests with GitHub every pr_sync.interval of fury.yaml (default 3m).`,
 		Example: `  fury browser
   fury browser --port 4848 --no-open`,
 		Args:    cobra.NoArgs,
@@ -58,7 +58,7 @@ func newBrowserCmd(a *app) *cobra.Command {
 			ln, err := net.Listen("tcp", addr)
 			if err != nil {
 				if isFury(base) {
-					fmt.Fprintf(a.stdout, "fury browser はすでに %s で動いています\n", base)
+					fmt.Fprintf(a.stdout, "fury browser is already running at %s\n", base)
 					if !noOpen {
 						return openBrowser(base + page)
 					}
@@ -76,7 +76,7 @@ func newBrowserCmd(a *app) *cobra.Command {
 			if web.Built() {
 				opts.Static = web.Dist()
 			} else {
-				fmt.Fprintln(a.stderr, "このビルドにはWeb UIが含まれていません（go install 版）。APIだけを起動します")
+				fmt.Fprintln(a.stderr, "This build has no Web UI (installed with go install); serving the API only")
 			}
 			server.Version = Version
 			srv := server.New(svc, opts)
@@ -85,10 +85,10 @@ func newBrowserCmd(a *app) *cobra.Command {
 			errc := make(chan error, 1)
 			go func() { errc <- hs.Serve(ln) }()
 
-			fmt.Fprintf(a.stdout, "fury browser: %s （Ctrl+C で終了）\n", base)
+			fmt.Fprintf(a.stdout, "fury browser: %s (Ctrl+C to stop)\n", base)
 			if !noOpen {
 				if err := openBrowser(base + page); err != nil {
-					fmt.Fprintf(a.stderr, "ブラウザを開けませんでした: %v\n", err)
+					fmt.Fprintf(a.stderr, "Could not open the browser: %v\n", err)
 				}
 			}
 			select {
@@ -103,8 +103,8 @@ func newBrowserCmd(a *app) *cobra.Command {
 			return hs.Shutdown(shutdown)
 		},
 	}
-	cmd.Flags().IntVar(&port, "port", DefaultPort, "待ち受けるポート")
-	cmd.Flags().BoolVar(&noOpen, "no-open", false, "ブラウザを開かない")
+	cmd.Flags().IntVar(&port, "port", DefaultPort, "port to listen on")
+	cmd.Flags().BoolVar(&noOpen, "no-open", false, "do not open the browser")
 	return cmd
 }
 

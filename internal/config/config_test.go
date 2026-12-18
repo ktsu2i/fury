@@ -15,12 +15,12 @@ func TestParse(t *testing.T) {
 	c, err := Parse([]byte(`
 labels:
   type:
-    description: 種類
+    description: Kind
     single: true
     values:
       - bug
       - name: feature
-        description: 新機能
+        description: New feature
   area:
     values: [auth, api]
 priorities:
@@ -38,7 +38,7 @@ pr_sync:
 	if len(c.Labels) != 2 || c.Labels[0].Name != "type" || c.Labels[1].Name != "area" {
 		t.Fatalf("labels order not kept: %+v", c.Labels)
 	}
-	if !c.Labels[0].Single || c.Labels[0].Values[1].Description != "新機能" {
+	if !c.Labels[0].Single || c.Labels[0].Values[1].Description != "New feature" {
 		t.Errorf("label group parsed wrong: %+v", c.Labels[0])
 	}
 	if c.Priorities.Default != "p1" || c.PRSync.Interval != 2*time.Minute {

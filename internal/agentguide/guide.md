@@ -1,95 +1,95 @@
-# fury: Agent向けの使い方
+# fury: guide for Agents
 
-fury はタスクとPRを管理するCLIです。データは `~/.fury/fury.db` にあり、すべての操作はCLIで行えます。
-書き込むときは `FURY_ACTOR` にあなたの役割（`scout`、`dispatch`、`claude` など）を入れてください。notesの作者として残ります。
+fury is a CLI that tracks tasks and pull requests. Its data lives in `~/.fury/fury.db`, and everything can be done from the CLI.
+When you write, set `FURY_ACTOR` to your role (`scout`, `dispatch`, `claude`, …). It is recorded as the author of your notes.
 
-対象リポジトリ: {{.Repository}}
+Repository: {{.Repository}}
 
-## 役割
+## Roles
 
-- **Scout**: コードを調べてタスクを見つけ、inboxに起票する。人間が採用（todo）か却下（dismissed）を決める
-- **Dispatch**: todoのタスクをclaimで取り出し、クラウドセッションに実装させてPRを出す
+- **Scout**: reads the code, finds tasks and files them in the inbox. A person approves them (todo) or dismisses them (dismissed).
+- **Dispatch**: claims todo tasks, hands them to cloud sessions to implement, and gets pull requests opened.
 
-## Scoutの手順
+## Scout
 
-1. `fury label list --json` で使えるlabelを確認する。定義にないlabelは付けられない
-2. 起票の前に重複を確かめる。言い回しを変えて何度か検索し、関係するファイルのパスでも探す。doneとdismissedも結果に出る
+1. Run `fury label list --json` to see the labels you may use. Labels not defined there are rejected.
+2. Before filing, look for duplicates. Search several times with different wording, and by the paths of the files involved. Done and dismissed tasks are included in the results.
    ```sh
    fury task search refresh token --compact
-   fury task search トークン 期限切れ --any --compact
+   fury task search expired invalid --any --compact
    fury task search --file src/auth/refresh.ts --compact
    ```
-3. 重複が見つかったら、新しく起票せずに追記する
+3. If you find a duplicate, append to it instead of filing a new task.
    ```sh
-   FURY_ACTOR=scout fury task append TASK-142 "src/auth/session.ts でも同じ問題がある"
+   FURY_ACTOR=scout fury task append TASK-142 "src/auth/session.ts has the same problem"
    ```
-   却下済み（dismissed）のタスクと同じ内容なら、起票しない。notesの却下理由を読むこと
-4. 新しいタスクはinboxに起票する。複数あるときは配列でまとめて渡せる
+   If the same thing was dismissed, do not file it again. Read the reason in its notes.
+4. File new tasks in the inbox. Several can go in one array.
    ```sh
    echo '[{"title":"...","body":"...","labels":["type:bug"],"priority":"high"}]' \
      | FURY_ACTOR=scout fury task create --stdin --json
    ```
-   本文は自由なMarkdown。問題、根拠（ファイルのパスと行）、直し方の案を書くと人間が判断しやすい
+   The body is free-form Markdown. The problem, the evidence (file paths and lines) and a suggested fix make it easy for a person to decide.
 
-## Dispatchの手順
+## Dispatch
 
-1. 次のタスクを取り出す。取り出せないときは終了コード 2
+1. Claim the next task. When there is none, the exit code is 2.
    ```sh
    fury task claim --next --agent claude --json
    ```
-   返ってくる `run.id` と `run.branch` を控える
-2. クラウドセッションに渡すプロンプトを作る
+   Keep the returned `run.id` and `run.branch`.
+2. Build the prompt for the cloud session.
    ```sh
    fury task view TASK-142 --for-agent
    ```
-3. セッションを始めたらURLを記録する。長い作業ではleaseを延ばす（既定1時間。切れるとStalledになる）
+3. Once the session starts, record its URL. Extend the lease for long work (1 hour by default; when it expires without a PR, the task shows as Stalled).
    ```sh
    fury run update TASK-142 --session-url https://... --extend 1h
    ```
-4. 終わったら完了にする。続けられないときは手放してtodoに戻す
+4. When done, finish the Run. If the work cannot go on, release it, which returns the task to todo.
    ```sh
    fury run finish TASK-142
-   fury run release TASK-142 --note "理由"
+   fury run release TASK-142 --note "reason"
    ```
-5. PRの状態を取り込む（fury browser を起動していないとき）
+5. Pull in the state of pull requests (when fury browser is not running).
    ```sh
    fury pr sync
    ```
 
-## PRとタスクの紐付け
+## Linking pull requests to tasks
 
-次のどちらかでPRがタスクに紐付き、PRが出るとin-review、マージでdoneに自動で進みます。
+Either of these links a pull request to a task. The task then moves on by itself: in-review when the PR opens, done when it merges.
 
-- ブランチ名を `fury/TASK-142-...`（claimが返すbranch）にする
-- PRの本文かコミットメッセージに `Task-ID: TASK-142` の行を書く
+- Name the branch `fury/TASK-142-...` (the branch claim returns).
+- Put a `Task-ID: TASK-142` line in the PR body or a commit message.
 
-## ステータス
+## Statuses
 
-`inbox → todo → in-progress → in-review → done`、inboxかtodoから `dismissed`。
-人間が動かすのは inbox から todo / dismissed だけで、ほかはclaimとPRの同期で自動で変わります。
+`inbox → todo → in-progress → in-review → done`, and `dismissed` from inbox or todo.
+People only move tasks from inbox to todo or dismissed; claim and PR sync change the rest.
 
-## クエリ文法（`fury task list -q`）
+## Query syntax (`fury task list -q`)
 
-語はANDで組み合わさり、先頭の `-` で否定します。
+Terms are ANDed; a leading `-` negates a term.
 
-| 書き方 | 意味 |
+| Term | Meaning |
 |---|---|
-| `repo:blog` `repo:owner/name` | リポジトリ |
-| `status:inbox` `status:todo,in-progress` | ステータス（カンマはOR） |
+| `repo:blog` `repo:owner/name` | repository |
+| `status:inbox` `status:todo,in-progress` | status (a comma means OR) |
 | `priority:high` | priority |
-| `type:bug` `area:auth` | label（それ以外の key:value） |
-| `created:today` `created:7d` `created:>2026-12-01` `updated:<3d` | 日付 |
-| `is:unseen` `is:updated` `is:open` `is:closed` `is:stalled` | 状態 |
-| `id:TASK-142` | ID |
-| `sort:priority` | 並び順（created / updated / priority） |
-| `refresh` `"refresh token"` | 全文検索 |
+| `type:bug` `area:auth` | label (any other key:value) |
+| `created:today` `created:7d` `created:>2026-12-01` `updated:<3d` | dates |
+| `is:unseen` `is:updated` `is:open` `is:closed` `is:stalled` | state |
+| `id:TASK-142` | id |
+| `sort:priority` | order (created, updated or priority) |
+| `refresh` `"refresh token"` | full-text search |
 
-`status:` か `is:open` / `is:closed` がなければ、doneとdismissedは出ません。
+Done and dismissed tasks appear only with `status:`, `is:open` or `is:closed`.
 
-## 出力形式
+## Output formats
 
-一覧と詳細は `--compact`（1件1行）、`--json`、`--md` を選べます。Agentは `--compact` か `--json` を使ってください。
-タスクのJSON:
+Lists and single tasks take `--compact` (one line per record), `--json` or `--md`. Agents should use `--compact` or `--json`.
+A task as JSON:
 
 ```json
 {
@@ -103,8 +103,8 @@ fury はタスクとPRを管理するCLIです。データは `~/.fury/fury.db` 
 }
 ```
 
-## このリポジトリのlabel
+## Labels of this repository
 
 {{.Labels}}
 
-priority: {{.Priorities}}（既定 {{.DefaultPriority}}。書いた順に高い）
+priority: {{.Priorities}} (default {{.DefaultPriority}}; listed highest first)

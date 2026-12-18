@@ -18,9 +18,11 @@ func newTaskViewCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "view <id>",
-		Short: "タスク1件の詳細を表示する",
-		Long: `タスク1件の本文、notes、label、紐付いたRunとPRを表示します。IDは全リポジトリで一意なので、どこからでも参照できます。
---for-agent はクラウドセッションに渡すプロンプト（タスクの内容、ブランチ、PRへの Task-ID 行の書き方）を出します。`,
+		Short: "Show one task in full",
+		Long: `Shows a task's body, notes, labels and its linked Run and PRs. Task ids are unique
+across repositories, so this works from anywhere.
+--for-agent prints the prompt for a cloud session: the task, the branch to use and
+the Task-ID line to put in the PR.`,
 		Example: `  fury task view TASK-142
   fury task view TASK-142 --for-agent
   fury task view 142 --json
@@ -47,7 +49,7 @@ func newTaskViewCmd(a *app) *cobra.Command {
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().BoolVar(&forAgent, "for-agent", false, "クラウドセッションに渡すプロンプトを出す")
+	cmd.Flags().BoolVar(&forAgent, "for-agent", false, "print the prompt for a cloud session")
 	return cmd
 }
 
@@ -62,24 +64,24 @@ func newTaskListCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "タスクを一覧する",
-		Long: `タスクを一覧します。既定では現在のリポジトリの、doneとdismissed以外のタスクを新しい順に出します。
-リポジトリの外で実行するとすべてのリポジトリが対象です。
+		Short: "List tasks",
+		Long: `Lists tasks of the current repository, newest first, leaving out done and dismissed
+ones. Outside a repository it lists all repositories.
 
--q でクエリを渡せます。語はANDで組み合わさり、先頭の - で否定します。
-  repo:blog  repo:owner/name        リポジトリ（指定すると現在のリポジトリに限らない）
+-q takes a query. Terms are ANDed; a leading - negates a term.
+  repo:blog  repo:owner/name        repository (lifts the current-repository limit)
   status:inbox  status:todo,in-progress
   priority:high
-  type:bug  area:auth               それ以外の key:value はlabel
+  type:bug  area:auth               any other key:value is a label
   created:today  created:yesterday  created:7d  created:>2026-12-01
   created:2026-12-01..2026-12-10  updated:<3d
   is:unseen  is:seen  is:updated  is:open  is:closed  is:stalled
   id:TASK-142
   sort:created  sort:updated  sort:priority
-  refresh  "refresh token"          それ以外の語は全文検索（タイトル、本文、notes）
-status: か is:open / is:closed を指定しない限り、doneとdismissedは出ません。
+  refresh  "refresh token"          other words: full-text search of title, body and notes
+Done and dismissed tasks appear only with status:, is:open or is:closed.
 
---sort priority はclaimで取り出される順（priorityの高い順、同じなら古い順）です。`,
+--sort priority is the order claim takes tasks in: highest priority first, then oldest.`,
 		Example: `  fury task list
   fury task list -q "status:inbox is:unseen" --compact
   fury task list -q "type:bug -area:auth created:7d"
@@ -135,10 +137,10 @@ status: か is:open / is:closed を指定しない限り、doneとdismissedは�
 	}
 	format = output.Flags(cmd)
 	f := cmd.Flags()
-	f.StringVarP(&q, "query", "q", "", "クエリ（上の文法）")
-	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
-	f.StringSliceVarP(&statuses, "status", "s", nil, "statusで絞り込む（複数可）")
-	f.StringVar(&sort, "sort", "", "並び順: created（既定） / updated / priority")
-	f.IntVarP(&limit, "limit", "n", 0, "最大件数（0は無制限）")
+	f.StringVarP(&q, "query", "q", "", "query (syntax above)")
+	f.BoolVarP(&all, "all-repos", "A", false, "list all repositories")
+	f.StringSliceVarP(&statuses, "status", "s", nil, "filter by status (repeatable)")
+	f.StringVar(&sort, "sort", "", "order: created (default), updated or priority")
+	f.IntVarP(&limit, "limit", "n", 0, "maximum number of tasks (0 = no limit)")
 	return cmd
 }

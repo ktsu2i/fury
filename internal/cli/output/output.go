@@ -30,9 +30,9 @@ const (
 // chosen format.
 func Flags(cmd *cobra.Command) func() Format {
 	var j, c, m bool
-	cmd.Flags().BoolVar(&j, "json", false, "JSONで出力する")
-	cmd.Flags().BoolVar(&c, "compact", false, "1件1行の短い形式で出力する（Agent向け）")
-	cmd.Flags().BoolVar(&m, "md", false, "Markdownで出力する")
+	cmd.Flags().BoolVar(&j, "json", false, "output JSON")
+	cmd.Flags().BoolVar(&c, "compact", false, "one short line per record (for Agents)")
+	cmd.Flags().BoolVar(&m, "md", false, "output Markdown")
 	cmd.MarkFlagsMutuallyExclusive("json", "compact", "md")
 	return func() Format {
 		switch {
@@ -77,7 +77,7 @@ func Tasks(w io.Writer, f Format, ts []service.Task, showRepo bool) error {
 		return nil
 	}
 	if len(ts) == 0 {
-		fmt.Fprintln(w, "該当するタスクはありません")
+		fmt.Fprintln(w, "No matching tasks")
 		return nil
 	}
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
@@ -140,7 +140,7 @@ func Task(w io.Writer, f Format, t service.Task) error {
 	meta := []string{t.Repository, t.Status, t.Priority}
 	meta = append(meta, t.Labels...)
 	fmt.Fprintln(w, strings.Join(meta, " · "))
-	fmt.Fprintf(w, "作成 %s · 更新 %s\n", LocalTime(t.CreatedAt), LocalTime(t.UpdatedAt))
+	fmt.Fprintf(w, "Created %s · Updated %s\n", LocalTime(t.CreatedAt), LocalTime(t.UpdatedAt))
 	if t.Run != nil {
 		fmt.Fprintf(w, "Run #%d %s · %s · %s", t.Run.ID, t.Run.State, t.Run.Agent, t.Run.Branch)
 		if t.Run.SessionURL != "" {

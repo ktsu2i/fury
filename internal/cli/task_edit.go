@@ -44,14 +44,14 @@ func newTaskEditCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "edit <id>",
-		Short: "タスクを編集する",
-		Long: `タスクのタイトル、本文、priority、labelを編集します。
+		Short: "Edit a task",
+		Long: `Edits a task's title, body, priority and labels.
 
-フラグを何も付けなければ $VISUAL か $EDITOR でMarkdownとして開きます。
-先頭のfront matterでtitle、priority、labelsを、その下で本文を編集します。
-フラグを付けると、エディタを開かずにその項目だけを変えます（Agent向け）。`,
+Without flags, the task opens as Markdown in $VISUAL or $EDITOR: the front matter
+holds title, priority and labels, and the body follows it.
+With flags, only those fields change and no editor opens (for Agents).`,
 		Example: `  fury task edit TASK-142
-  fury task edit TASK-142 --title "Refresh Tokenの検証を分ける" --priority high
+  fury task edit TASK-142 --title "Split refresh token validation errors" --priority high
   fury task edit TASK-142 --add-label area:auth --remove-label type:bug
   fury task edit TASK-142 --body-file ./body.md`,
 		Args: cobra.ExactArgs(1),
@@ -119,21 +119,21 @@ func newTaskEditCmd(a *app) *cobra.Command {
 				return output.Task(a.stdout, format(), t)
 			}
 			if t.UpdatedAt == before.UpdatedAt {
-				fmt.Fprintf(a.stdout, "%s: 変更はありません\n", t.ID)
+				fmt.Fprintf(a.stdout, "%s: nothing changed\n", t.ID)
 				return nil
 			}
-			fmt.Fprintf(a.stdout, "%s を更新しました\n", t.ID)
+			fmt.Fprintf(a.stdout, "Updated %s\n", t.ID)
 			return nil
 		},
 	}
 	format = output.Flags(cmd)
 	fl := cmd.Flags()
-	fl.StringVarP(&title, "title", "t", "", "タイトル")
-	fl.StringVarP(&body, "body", "b", "", "本文（Markdown）")
-	fl.StringVar(&bodyFile, "body-file", "", "本文をファイルから読む（- で標準入力）")
+	fl.StringVarP(&title, "title", "t", "", "title")
+	fl.StringVarP(&body, "body", "b", "", "body (Markdown)")
+	fl.StringVar(&bodyFile, "body-file", "", "read the body from a file (- for stdin)")
 	fl.StringVarP(&priority, "priority", "p", "", "priority")
-	fl.StringSliceVar(&addLabels, "add-label", nil, "labelを足す（group:value）")
-	fl.StringSliceVar(&removeLabels, "remove-label", nil, "labelを外す（group:value）")
+	fl.StringSliceVar(&addLabels, "add-label", nil, "add a label (group:value)")
+	fl.StringSliceVar(&removeLabels, "remove-label", nil, "remove a label (group:value)")
 	return cmd
 }
 
@@ -196,11 +196,11 @@ func newTaskAppendCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "append <id> [note]",
-		Short: "タスクにnoteを追記する",
-		Long: `既存のタスクにnoteを追記します。本文は変えずに、履歴として残ります。
-Scoutが重複を見つけたときは、新しく起票せずにここへ追記してください。
-note は引数、--body-file、標準入力（- を渡す）のどれかで渡します。`,
-		Example: `  fury task append TASK-142 "src/auth/refresh.ts でも同じ問題がある"
+		Short: "Append a note to a task",
+		Long: `Appends a note to an existing task. The body stays as it is; notes keep the history.
+A Scout that finds a duplicate should append here instead of filing a new task.
+Pass the note as an argument, with --body-file, or on stdin (pass -).`,
+		Example: `  fury task append TASK-142 "src/auth/refresh.ts has the same problem"
   git diff --stat | fury task append TASK-142 -
   FURY_ACTOR=scout fury task append TASK-142 --body-file ./finding.md`,
 		Args: cobra.RangeArgs(1, 2),
@@ -238,11 +238,11 @@ note は引数、--body-file、標準入力（- を渡す）のどれかで渡�
 			if format() != output.Text {
 				return output.Task(a.stdout, format(), t)
 			}
-			fmt.Fprintf(a.stdout, "%s にnoteを追記しました\n", t.ID)
+			fmt.Fprintf(a.stdout, "Appended a note to %s\n", t.ID)
 			return nil
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().StringVar(&bodyFile, "body-file", "", "noteをファイルから読む（- で標準入力）")
+	cmd.Flags().StringVar(&bodyFile, "body-file", "", "read the note from a file (- for stdin)")
 	return cmd
 }

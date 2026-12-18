@@ -108,7 +108,7 @@ func TestAPI(t *testing.T) {
 	if one.Status != "inbox" {
 		t.Errorf("undo: %+v", one)
 	}
-	post("POST", "/api/tasks/dismiss", DismissRequest{IDs: []string{"TASK-2"}, Note: "不要"})
+	post("POST", "/api/tasks/dismiss", DismissRequest{IDs: []string{"TASK-2"}, Note: "not needed"})
 	get("/api/tasks/TASK-2", &one)
 	if one.Status != "dismissed" || len(one.Notes) != 1 {
 		t.Errorf("dismiss: %+v", one)

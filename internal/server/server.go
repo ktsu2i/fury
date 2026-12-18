@@ -132,9 +132,9 @@ func (s *Server) serveSPA(w http.ResponseWriter, r *http.Request) {
 
 const noUIPage = `<!doctype html><meta charset="utf-8"><title>fury</title>
 <body style="font:15px/1.6 system-ui;background:#0f1011;color:#e6e6e8;padding:40px">
-<h1 style="font-size:20px">このビルドにはWeb UIが含まれていません</h1>
-<p>go install で入れたfuryにはWeb UIが入りません。Homebrewかリリースのバイナリを使うか、リポジトリで <code>mise run build</code> を実行してください。</p>
-<p>HTTP API（/api/…）は使えます。</p>`
+<h1 style="font-size:20px">This build has no Web UI</h1>
+<p>fury installed with go install does not include the Web UI. Install it with Homebrew or a release binary, or run <code>mise run build</code> in the repository.</p>
+<p>The HTTP API (/api/…) works.</p>`
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

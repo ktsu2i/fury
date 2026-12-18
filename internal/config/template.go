@@ -1,43 +1,43 @@
 package config
 
 // InitTemplate is the fury.yaml written by fury init.
-const InitTemplate = `# fury の設定ファイル
-# labels: タスクに付けるlabel。group:value の形で使う（例: type:bug）
+const InitTemplate = `# fury configuration
+# labels: labels for tasks, written as group:value (e.g. type:bug)
 labels:
   type:
-    description: タスクの種類
+    description: Kind of task
     single: true
     values:
       - name: bug
-        description: 不具合の修正
+        description: Fix a defect
       - name: feature
-        description: 新しい機能
+        description: New functionality
       - name: refactor
-        description: 振る舞いを変えない整理
+        description: Restructure without changing behavior
       - name: test
-        description: テストの追加・改善
+        description: Add or improve tests
       - name: docs
-        description: ドキュメント
+        description: Documentation
       - name: deps
-        description: 依存関係の更新
+        description: Dependency updates
 
-# priorities: 書いた順が優先順位。claim は上から順に取り出す
+# priorities: highest first; claim takes tasks in this order
 priorities:
   values: [high, medium, low]
   default: medium
 
-# views: Web UI のサイドバーに出す保存ビュー
+# views: saved queries shown in the Web UI sidebar
 views:
-  - name: 未読のInbox
+  - name: Unseen inbox
     query: status:inbox is:unseen
 
-# pr_sync: fury browser 起動中にGitHubとPRを同期する間隔（2m〜5m）
+# pr_sync: how often fury browser syncs pull requests with GitHub (2m to 5m)
 pr_sync:
   interval: 3m
 
-# template: fury task create で本文を省略したときの雛形
+# template: the body used when fury task create is given none
 # template: |
 #   ## Problem
 #
-#   ## 受け入れ条件
+#   ## Acceptance criteria
 `

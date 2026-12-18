@@ -19,12 +19,12 @@ func TestPRSync(t *testing.T) {
 	now := time.Now()
 	e.gh.prs = []github.PR{
 		{Number: 31, Title: "Fix token", HeadRef: "fury/TASK-1-fix-refresh-token", State: "open", CIState: "pending", Mergeable: "mergeable", UpdatedAt: now},
-		{Number: 32, Title: "Other", HeadRef: "feature/x", Body: "説明\n\nTask-ID: TASK-2\n", State: "merged", Mergeable: "unknown", UpdatedAt: now.Add(-time.Minute)},
+		{Number: 32, Title: "Other", HeadRef: "feature/x", Body: "Description\n\nTask-ID: TASK-2\n", State: "merged", Mergeable: "unknown", UpdatedAt: now.Add(-time.Minute)},
 		{Number: 33, Title: "Nope", HeadRef: "x", CommitMessages: []string{"wip\n\nTask-ID: TASK-3"}, State: "open", Mergeable: "unknown", UpdatedAt: now.Add(-2 * time.Minute)},
 		{Number: 34, Title: "Ghost", HeadRef: "fury/TASK-99-ghost", State: "open", UpdatedAt: now},
 	}
 	out := e.mustRun("pr", "sync")
-	for _, want := range []string{"4件のPRを同期しました", "TASK-1 ← #31", "TASK-1: in-progress → in-review（#31）", "TASK-2: todo → done（#32）", "TASK-3: todo → in-review（#33）"} {
+	for _, want := range []string{"synced 4 pull request(s)", "TASK-1 ← #31", "TASK-1: in-progress → in-review (#31)", "TASK-2: todo → done (#32)", "TASK-3: todo → in-review (#33)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q:\n%s", want, out)
 		}
@@ -37,7 +37,7 @@ func TestPRSync(t *testing.T) {
 	// Close PR 33 without merging: TASK-3 goes back to todo.
 	e.gh.prs = []github.PR{{Number: 33, Title: "Nope", HeadRef: "x", CommitMessages: []string{"Task-ID: TASK-3"}, State: "closed", UpdatedAt: now}}
 	out = e.mustRun("pr", "sync")
-	if !strings.Contains(out, "TASK-3: in-review → todo（#33）") {
+	if !strings.Contains(out, "TASK-3: in-review → todo (#33)") {
 		t.Errorf("closed:\n%s", out)
 	}
 	if len(e.gh.calls) != 2 || e.gh.calls[1].Since.IsZero() {

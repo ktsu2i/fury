@@ -14,7 +14,7 @@ import (
 func newPRCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "pr",
-		Short:   "GitHubのPull Requestを同期し、タスクと紐付ける",
+		Short:   "Sync GitHub pull requests and link them to tasks",
 		GroupID: groupPR,
 	}
 	cmd.AddCommand(newPRSyncCmd(a), newPRListCmd(a), newPRLinkCmd(a))
@@ -29,16 +29,17 @@ func newPRSyncCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "sync",
-		Short: "GitHubからPRを取り込み、タスクと紐付ける",
-		Long: `GitHubからPRを取り込み、タスクと紐付けます。認証は gh CLI に任せます（gh auth login）。
+		Short: "Fetch pull requests from GitHub and link them to tasks",
+		Long: `Fetches pull requests from GitHub and links them to tasks. Authentication is left to the gh CLI (gh auth login).
 
-紐付けは2通りです。
-  - ブランチ名に TASK-142 を含む（fury/TASK-142-… など）
-  - PRの本文かコミットメッセージに「Task-ID: TASK-142」の行がある
+A PR is linked to a task when
+  - its branch name contains TASK-142 (e.g. fury/TASK-142-…), or
+  - its body or a commit message has a "Task-ID: TASK-142" line.
 
-紐付いたタスクはPRの状態で進みます。PRが出るとin-review、マージでdone、マージせずに閉じるとtodoに戻ります。
-前回の同期以降に更新されたPRだけを取ります。--full で最新200件を取り直します。
-fury browser の起動中は自動で同期します。起動していないときは、Dispatchのループからこのコマンドを呼んでください。`,
+Linked tasks follow their PR: an open PR moves the task to in-review, a merge to done,
+and closing without merging back to todo.
+Only PRs updated since the last sync are fetched; --full fetches the latest 200 again.
+fury browser syncs on its own while it runs; otherwise call this from the Dispatch loop.`,
 		Example: `  fury pr sync
   fury pr sync --all-repos --json
   fury pr sync --full`,
@@ -80,12 +81,12 @@ fury browser の起動中は自動で同期します。起動していないと�
 				}
 			} else {
 				for _, res := range results {
-					fmt.Fprintf(a.stdout, "%s: %d件のPRを同期しました\n", res.Repository, res.PRs)
+					fmt.Fprintf(a.stdout, "%s: synced %d pull request(s)\n", res.Repository, res.PRs)
 					if len(res.Linked) > 0 {
-						fmt.Fprintf(a.stdout, "  紐付け: %s\n", strings.Join(res.Linked, ", "))
+						fmt.Fprintf(a.stdout, "  linked: %s\n", strings.Join(res.Linked, ", "))
 					}
 					for _, c := range res.Transitions {
-						fmt.Fprintf(a.stdout, "  %s: %s → %s（#%d）\n", c.TaskID, c.From, c.To, c.PR)
+						fmt.Fprintf(a.stdout, "  %s: %s → %s (#%d)\n", c.TaskID, c.From, c.To, c.PR)
 					}
 				}
 			}
@@ -93,8 +94,8 @@ fury browser の起動中は自動で同期します。起動していないと�
 		},
 	}
 	format = output.Flags(cmd)
-	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "登録されたすべてのリポジトリを同期する")
-	cmd.Flags().BoolVar(&full, "full", false, "前回の同期時刻を無視して取り直す")
+	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "sync every registered repository")
+	cmd.Flags().BoolVar(&full, "full", false, "ignore the last sync time and fetch again")
 	return cmd
 }
 
@@ -108,16 +109,17 @@ func newPRListCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "PRをグループ別に一覧する",
-		Long: `同期済みのPRを、GitHubから取れる状態だけでグループに分けて一覧します。最新にするには先に fury pr sync を実行してください。
+		Short: "List pull requests by group",
+		Long: `Lists synced pull requests, grouped only by what GitHub reports about them.
+Run fury pr sync first for the latest state.
 
-  Ready to merge    承認済みでCIが通っている
-  Needs my review   CIが通り、まだ承認されていない
-  Needs fixes       CIの失敗、変更の要求、コンフリクトのどれか
-  Waiting for CI    CIが実行中
-  Draft             ドラフト
+  Ready to merge    approved, CI passing
+  Needs my review   CI passing, not approved yet
+  Needs fixes       CI failed, changes requested or conflicting
+  Waiting for CI    CI running
+  Draft             draft
 
-既定ではopenのPRをすべて出します。フラグでグループを絞れます。`,
+All open pull requests are listed by default; the flags narrow it to groups.`,
 		Example: `  fury pr list
   fury pr list --needs-review --ready
   fury pr list --needs-fixes --json
@@ -167,11 +169,11 @@ func newPRListCmd(a *app) *cobra.Command {
 		{"ready", "Ready to merge"}, {"needs-review", "Needs my review"}, {"needs-fixes", "Needs fixes"},
 		{"waiting", "Waiting for CI"}, {"draft", "Draft"},
 	} {
-		flags[x.name] = f.Bool(x.name, false, x.help+" のPRを出す")
+		flags[x.name] = f.Bool(x.name, false, "show "+x.help+" pull requests")
 	}
-	f.StringSliceVar(&groups, "group", nil, "グループ（ready, needs-review, needs-fixes, waiting, draft, merged, closed）")
-	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
-	f.IntVarP(&limit, "limit", "n", 0, "最大件数（0は無制限）")
+	f.StringSliceVar(&groups, "group", nil, "groups (ready, needs-review, needs-fixes, waiting, draft, merged, closed)")
+	f.BoolVarP(&all, "all-repos", "A", false, "list all repositories")
+	f.IntVarP(&limit, "limit", "n", 0, "maximum number of pull requests (0 = no limit)")
 	return cmd
 }
 
@@ -194,7 +196,7 @@ func printPRs(a *app, f output.Format, prs []service.PullRequest, showRepo bool)
 		return nil
 	}
 	if len(prs) == 0 {
-		fmt.Fprintln(a.stdout, "該当するPRはありません")
+		fmt.Fprintln(a.stdout, "No matching pull requests")
 		return nil
 	}
 	cur := ""
@@ -238,9 +240,10 @@ func newPRLinkCmd(a *app) *cobra.Command {
 	var unlink bool
 	cmd := &cobra.Command{
 		Use:   "link <pr-number> <task-id>",
-		Short: "PRとタスクを手動で紐付ける",
-		Long: `ブランチ名やTask-ID行で紐付かなかったPRを、手動でタスクに紐付けます。紐付けるとPRの状態がタスクに反映されます。
-PRは同期済みである必要があります（fury pr sync）。--unlink で紐付けを外します。`,
+		Short: "Link a pull request to a task by hand",
+		Long: `Links a pull request that neither its branch name nor a Task-ID line linked. The task
+then follows the PR's state. The PR must be synced already (fury pr sync).
+--unlink removes the link.`,
 		Example: `  fury pr link 31 TASK-142
   fury pr link 31 TASK-142 --unlink`,
 		Args: cobra.ExactArgs(2),
@@ -267,16 +270,16 @@ PRは同期済みである必要があります（fury pr sync）。--unlink で
 				return err
 			}
 			if unlink {
-				fmt.Fprintf(a.stdout, "#%d と %s の紐付けを外しました\n", pr.Number, args[1])
+				fmt.Fprintf(a.stdout, "Unlinked #%d from %s\n", pr.Number, args[1])
 				return nil
 			}
-			fmt.Fprintf(a.stdout, "#%d を %s に紐付けました\n", pr.Number, strings.ToUpper(args[1]))
+			fmt.Fprintf(a.stdout, "Linked #%d to %s\n", pr.Number, strings.ToUpper(args[1]))
 			if ch != nil {
 				fmt.Fprintf(a.stdout, "  %s: %s → %s\n", ch.TaskID, ch.From, ch.To)
 			}
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&unlink, "unlink", false, "紐付けを外す")
+	cmd.Flags().BoolVar(&unlink, "unlink", false, "remove the link")
 	return cmd
 }

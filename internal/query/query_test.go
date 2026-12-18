@@ -98,7 +98,7 @@ func TestCompileAgainstDB(t *testing.T) {
 		"created:2026-12-01":             {3},
 		"created:2026-12-01..2026-12-17": {2, 3},
 		"fresh":                          {1},
-		"検証":                             {1},
+		"検証":                             {1}, // CJK, 2 characters: falls back to LIKE
 		"\"Refresh Token\"":              {1},
 		"id:TASK-3":                      {3},
 		"area:auth":                      {4},

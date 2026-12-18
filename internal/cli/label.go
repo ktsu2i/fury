@@ -12,7 +12,7 @@ import (
 func newLabelCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "label",
-		Short:   "labelの定義を見る",
+		Short:   "Show label definitions",
 		GroupID: groupTask,
 	}
 	cmd.AddCommand(newLabelListCmd(a))
@@ -30,10 +30,10 @@ func newLabelListCmd(a *app) *cobra.Command {
 	var format func() output.Format
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "labelの定義と説明を一覧する",
-		Long: `fury.yaml に定義されたlabelのグループ、値、説明を一覧します。priorityの段階も出します。
-single: true のグループは、1つのタスクに1つの値しか付けられません。
-Agentは起票の前に --json で取得し、定義にあるlabelだけを付けてください。`,
+		Short: "List labels and their descriptions",
+		Long: `Lists the label groups, values and descriptions defined in fury.yaml, and the priority levels.
+A task can carry only one value of a group marked single: true.
+Agents should fetch this with --json before filing tasks and use only defined labels.`,
 		Example: `  fury label list
   fury label list --json`,
 		Args: cobra.NoArgs,
@@ -71,7 +71,7 @@ Agentは起票の前に --json で取得し、定義にあるlabelだけを付�
 				return nil
 			}
 			if len(groups) == 0 {
-				fmt.Fprintln(a.stdout, "labelは定義されていません（fury.yaml の labels）")
+				fmt.Fprintln(a.stdout, "No labels defined (labels in fury.yaml)")
 			}
 			for _, g := range groups {
 				head := g.Name
@@ -79,14 +79,14 @@ Agentは起票の前に --json で取得し、定義にあるlabelだけを付�
 					head += "  " + g.Description
 				}
 				if g.Single {
-					head += "（1つだけ）"
+					head += " (single)"
 				}
 				fmt.Fprintln(a.stdout, head)
 				for _, v := range g.Values {
 					fmt.Fprintf(a.stdout, "  %s:%s\t%s\n", g.Name, v.Name, v.Description)
 				}
 			}
-			fmt.Fprintf(a.stdout, "\npriority: %v（既定 %s）\n", cfg.Priorities.Values, cfg.Priorities.Default)
+			fmt.Fprintf(a.stdout, "\npriority: %v (default %s)\n", cfg.Priorities.Values, cfg.Priorities.Default)
 			return nil
 		},
 	}

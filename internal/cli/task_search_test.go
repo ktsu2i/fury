@@ -8,11 +8,11 @@ import (
 func TestTaskSearch(t *testing.T) {
 	e := newTestEnv(t)
 	e.mustRun("init")
-	e.mustRun("task", "create", "Refresh Tokenの検証を改善する", "-b", "src/auth/refresh.ts で期限切れと不正が同じエラーになる")
-	e.mustRun("task", "create", "トークンの有効期限を延ばす", "-b", "refresh の間隔")
-	e.mustRun("task", "create", "RSSの日付をJSTに揃える")
+	e.mustRun("task", "create", "Improve refresh token validation", "-b", "src/auth/refresh.ts returns the same error for expired and invalid tokens")
+	e.mustRun("task", "create", "Extend the token lifetime", "-b", "the refresh interval")
+	e.mustRun("task", "create", "Show RSS dates in JST")
 	e.mustRun("task", "dismiss", "TASK-3")
-	e.mustRun("task", "append", "TASK-2", "ログイン画面でも起きる")
+	e.mustRun("task", "append", "TASK-2", "also on the login screen")
 
 	lines := func(out string) []string { return strings.Split(strings.TrimSpace(out), "\n") }
 
@@ -21,16 +21,16 @@ func TestTaskSearch(t *testing.T) {
 	if l := lines(out); len(l) != 2 || !strings.HasPrefix(l[0], "TASK-1 ") || !strings.HasPrefix(l[1], "TASK-2 ") {
 		t.Errorf("ranking:\n%s", out)
 	}
-	out = e.mustRun("task", "search", "refresh", "期限切れ", "--compact")
+	out = e.mustRun("task", "search", "refresh", "expired", "--compact")
 	if l := lines(out); len(l) != 1 || !strings.HasPrefix(l[0], "TASK-1 ") {
 		t.Errorf("AND:\n%s", out)
 	}
-	out = e.mustRun("task", "search", "期限切れ", "JST", "--any", "--compact")
+	out = e.mustRun("task", "search", "expired", "JST", "--any", "--compact")
 	if l := lines(out); len(l) != 2 {
 		t.Errorf("OR:\n%s", out)
 	}
-	// Dismissed tasks are included.
-	out = e.mustRun("task", "search", "日付", "--compact")
+	// Dismissed tasks are included; a 2-character word matches as a substring.
+	out = e.mustRun("task", "search", "JS", "--compact")
 	if !strings.Contains(out, "TASK-3 dismissed") {
 		t.Errorf("dismissed:\n%s", out)
 	}
@@ -39,13 +39,13 @@ func TestTaskSearch(t *testing.T) {
 		t.Errorf("file:\n%s", out)
 	}
 	// Notes are indexed.
-	out = e.mustRun("task", "search", "ログイン画面", "--compact")
+	out = e.mustRun("task", "search", "login screen", "--compact")
 	if !strings.Contains(out, "TASK-2") {
 		t.Errorf("notes:\n%s", out)
 	}
 	// Edits re-index.
-	e.mustRun("task", "edit", "TASK-3", "--title", "フィードのタイムゾーン")
-	out = e.mustRun("task", "search", "タイムゾーン", "--compact")
+	e.mustRun("task", "edit", "TASK-3", "--title", "Feed time zone")
+	out = e.mustRun("task", "search", "zone", "--compact")
 	if !strings.Contains(out, "TASK-3") {
 		t.Errorf("reindex:\n%s", out)
 	}

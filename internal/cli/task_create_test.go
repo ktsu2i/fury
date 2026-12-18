@@ -14,7 +14,7 @@ func TestTaskCreate(t *testing.T) {
 	e := newTestEnv(t)
 	e.mustRun("init")
 
-	out := e.mustRun("task", "create", "RSSの日付をJSTに揃える", "-l", "type:bug", "-p", "high")
+	out := e.mustRun("task", "create", "Show RSS dates in JST", "-l", "type:bug", "-p", "high")
 	if !strings.HasPrefix(out, "TASK-1\t") {
 		t.Errorf("unexpected output %q", out)
 	}
@@ -32,7 +32,7 @@ func TestTaskCreate(t *testing.T) {
 	}
 
 	md := filepath.Join(t.TempDir(), "task.md")
-	if err := os.WriteFile(md, []byte("---\nlabels: [type:docs]\npriority: low\n---\n# READMEを書く\n\n手順を書く\n"), 0o644); err != nil {
+	if err := os.WriteFile(md, []byte("---\nlabels: [type:docs]\npriority: low\n---\n# Write the README\n\nDescribe the steps\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out = e.mustRun("task", "create", "--file", md, "--json")
@@ -40,7 +40,7 @@ func TestTaskCreate(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &one); err != nil {
 		t.Fatal(err, out)
 	}
-	if one.Title != "READMEを書く" || one.Body != "手順を書く\n" || one.Priority != "low" || one.Labels[0] != "type:docs" {
+	if one.Title != "Write the README" || one.Body != "Describe the steps\n" || one.Priority != "low" || one.Labels[0] != "type:docs" {
 		t.Errorf("unexpected %+v", one)
 	}
 

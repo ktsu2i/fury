@@ -15,9 +15,9 @@ func TestTriage(t *testing.T) {
 	if !strings.Contains(out, "TASK-1 → todo") || !strings.Contains(out, "TASK-2 → todo") {
 		t.Errorf("approve: %s", out)
 	}
-	e.mustRun("task", "dismiss", "TASK-3", "-m", "仕様どおり")
+	e.mustRun("task", "dismiss", "TASK-3", "-m", "works as intended")
 	out = e.mustRun("task", "view", "TASK-3")
-	if !strings.Contains(out, "dismissed") || !strings.Contains(out, "仕様どおり") {
+	if !strings.Contains(out, "dismissed") || !strings.Contains(out, "works as intended") {
 		t.Errorf("dismiss: %s", out)
 	}
 	// Re-approving a dismissed task works.

@@ -77,14 +77,14 @@ func (e *testEnv) mustRun(args ...string) string {
 func TestInit(t *testing.T) {
 	e := newTestEnv(t)
 	out := e.mustRun("init")
-	if !strings.Contains(out, "ktsu2i/blog を登録しました") {
+	if !strings.Contains(out, "Registered ktsu2i/blog") {
 		t.Errorf("unexpected output: %s", out)
 	}
 	if _, err := os.Stat(filepath.Join(e.repo, "fury.yaml")); err != nil {
 		t.Fatal(err)
 	}
 	out = e.mustRun("init")
-	if !strings.Contains(out, "すでにあります") {
+	if !strings.Contains(out, "already exists") {
 		t.Errorf("second init should keep the file: %s", out)
 	}
 	if err := os.WriteFile(filepath.Join(e.repo, "fury.yaml"), []byte("pr_sync:\n  interval: 1h\n"), 0o644); err != nil {

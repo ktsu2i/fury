@@ -12,9 +12,9 @@ import (
 func newAgentGuideCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "agent-guide",
-		Short: "Agent向けの使い方をMarkdownで出力する",
-		Long: `ScoutとDispatchの手順、クエリ文法、JSONの形、このリポジトリのlabel定義をMarkdownで出力します。
-Agentのシステムプロンプトや Skill にそのまま渡せます。`,
+		Short: "Print the guide for Agents as Markdown",
+		Long: `Prints the Scout and Dispatch procedures, the query syntax, the JSON shapes and this
+repository's labels as Markdown, ready for an Agent's system prompt or a Skill.`,
 		Example: `  fury agent-guide
   fury agent-guide > .claude/skills/fury/SKILL.md`,
 		Args:    cobra.NoArgs,

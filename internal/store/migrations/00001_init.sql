@@ -1,22 +1,22 @@
 -- +goose Up
 CREATE TABLE repositories (
   id            INTEGER PRIMARY KEY,
-  remote_url    TEXT NOT NULL UNIQUE,      -- 正規化した git remote（github.com/owner/name）
+  remote_url    TEXT NOT NULL UNIQUE,      -- normalized git remote (github.com/owner/name)
   owner         TEXT NOT NULL,
   name          TEXT NOT NULL,
-  path          TEXT NOT NULL DEFAULT '',  -- 最後に使われたローカルのパス（fury.yaml を読むため）
+  path          TEXT NOT NULL DEFAULT '',  -- last local path seen (to read fury.yaml)
   pr_synced_at  TEXT,
   created_at    TEXT NOT NULL
 );
 
 CREATE TABLE tasks (
-  id            INTEGER PRIMARY KEY,       -- TASK-142 の 142
+  id            INTEGER PRIMARY KEY,       -- the 142 of TASK-142
   repository_id INTEGER NOT NULL REFERENCES repositories(id),
   title         TEXT NOT NULL,
-  body          TEXT NOT NULL DEFAULT '',  -- 自由なMarkdown
+  body          TEXT NOT NULL DEFAULT '',  -- free-form Markdown
   status        TEXT NOT NULL DEFAULT 'inbox'
                 CHECK (status IN ('inbox','todo','in_progress','in_review','done','dismissed')),
-  priority      TEXT NOT NULL,             -- fury.yaml の値
+  priority      TEXT NOT NULL,             -- a value from fury.yaml
   seen_at       TEXT,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL
@@ -40,7 +40,7 @@ CREATE TABLE task_labels (
 );
 CREATE INDEX task_labels_value ON task_labels (group_name, value);
 
--- fury.yaml の priorities.values を写したもの。並び順に使う
+-- A copy of priorities.values from fury.yaml, used for ordering.
 CREATE TABLE priorities (
   repository_id INTEGER NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
   value         TEXT NOT NULL,
@@ -75,12 +75,12 @@ CREATE TABLE pull_requests (
   is_draft        INTEGER NOT NULL,
   ci_state        TEXT NOT NULL,           -- pending / success / failure / none
   review_decision TEXT,                    -- approved / changes_requested / review_required
-  review_requested INTEGER NOT NULL DEFAULT 0, -- 自分にレビュー依頼が来ているか
+  review_requested INTEGER NOT NULL DEFAULT 0, -- the viewer is a requested reviewer
   mergeable       TEXT NOT NULL,           -- mergeable / conflicting / unknown
   additions       INTEGER NOT NULL DEFAULT 0,
   deletions       INTEGER NOT NULL DEFAULT 0,
-  created_at      TEXT NOT NULL,           -- GitHub側の作成日時
-  updated_at      TEXT NOT NULL,           -- GitHub側の更新日時
+  created_at      TEXT NOT NULL,           -- created on GitHub
+  updated_at      TEXT NOT NULL,           -- updated on GitHub
   synced_at       TEXT NOT NULL,
   UNIQUE (repository_id, number)
 );
@@ -93,12 +93,12 @@ CREATE TABLE task_pull_requests (
 );
 CREATE INDEX task_pull_requests_pr ON task_pull_requests (pr_id);
 
--- Undoのための操作履歴
+-- Operation history for Undo
 CREATE TABLE events (
   id         INTEGER PRIMARY KEY,
   task_id    INTEGER REFERENCES tasks(id) ON DELETE CASCADE,
   kind       TEXT NOT NULL,                -- approve / dismiss / priority / label / seen …
-  payload    TEXT NOT NULL DEFAULT '{}',   -- 元に戻すための前の値（JSON）
+  payload    TEXT NOT NULL DEFAULT '{}',   -- previous values for Undo (JSON)
   actor      TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   undone_at  TEXT

@@ -9,7 +9,7 @@ import (
 func newTaskCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "task",
-		Short:   "タスクを作成、閲覧、トリアージする",
+		Short:   "Create, view and triage tasks",
 		GroupID: groupTask,
 	}
 	cmd.AddCommand(

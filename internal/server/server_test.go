@@ -76,7 +76,7 @@ func TestSPA(t *testing.T) {
 		t.Errorf("unknown api: %d", rec.Code)
 	}
 	s2, _ := newTestServer(t, nil)
-	if rec := do(t, s2, "GET", "/", "127.0.0.1:4747", nil, nil); !strings.Contains(rec.Body.String(), "Web UIが含まれていません") {
+	if rec := do(t, s2, "GET", "/", "127.0.0.1:4747", nil, nil); !strings.Contains(rec.Body.String(), "has no Web UI") {
 		t.Errorf("no ui: %s", rec.Body)
 	}
 }

@@ -27,18 +27,18 @@ func newTaskCreateCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "create [title]",
-		Short: "タスクを作る",
-		Long: `タスクを作ります。作り方は3通りです。
+		Short: "Create tasks",
+		Long: `Creates tasks in one of three ways.
 
-  1. フラグ: タイトルを引数に、本文やlabelをフラグで渡す
-  2. --stdin: 標準入力からJSONを読む。オブジェクト1つか、オブジェクトの配列
+  1. flags: the title as the argument, the body and labels as flags
+  2. --stdin: JSON on stdin, one object or an array of objects
      {"title": "...", "body": "...", "labels": ["type:bug"], "priority": "high", "status": "inbox"}
-  3. --file: Markdownファイルから作る。先頭のYAML front matterか最初の「# 見出し」がタイトルになる
+  3. --file: a Markdown file; the title comes from YAML front matter or the first "# heading"
 
-statusは inbox（既定。Scoutが見つけたタスク）か todo（やると決めたタスク）です。`,
-		Example: `  fury task create "RSSの日付をJSTに揃える" --label type:bug --priority high
-  fury task create "OG画像のテストを追加する" --body "OG画像生成にテストがない"
-  echo '{"title":"未使用のexportを削除する","labels":["type:refactor"]}' | fury task create --stdin --json
+The status is inbox (default: found by a Scout, awaiting triage) or todo (decided to do).`,
+		Example: `  fury task create "Show RSS dates in JST" --label type:bug --priority high
+  fury task create "Test OG image generation" --body "OG image generation has no tests"
+  echo '{"title":"Remove unused exports","labels":["type:refactor"]}' | fury task create --stdin --json
   fury task create --file ./task.md`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -124,14 +124,14 @@ statusは inbox（既定。Scoutが見つけたタスク）か todo（やると�
 		},
 	}
 	f := cmd.Flags()
-	f.StringVarP(&in.Body, "body", "b", "", "本文（Markdown）")
-	f.StringVar(&bodyFile, "body-file", "", "本文をファイルから読む（- で標準入力）")
-	f.StringSliceVarP(&in.Labels, "label", "l", nil, "label（group:value）。複数指定できる")
-	f.StringVarP(&in.Priority, "priority", "p", "", "priority（省略時は fury.yaml の default）")
-	f.StringVarP(&in.Status, "status", "s", "", "inbox（既定）か todo")
-	f.BoolVar(&stdin, "stdin", false, "標準入力からJSONを読む")
-	f.StringVarP(&file, "file", "f", "", "Markdownファイルから作る")
-	f.BoolVar(&jsonOut, "json", false, "作ったタスクをJSONで出力する")
+	f.StringVarP(&in.Body, "body", "b", "", "body (Markdown)")
+	f.StringVar(&bodyFile, "body-file", "", "read the body from a file (- for stdin)")
+	f.StringSliceVarP(&in.Labels, "label", "l", nil, "label (group:value); repeatable")
+	f.StringVarP(&in.Priority, "priority", "p", "", "priority (default: priorities.default in fury.yaml)")
+	f.StringVarP(&in.Status, "status", "s", "", "inbox (default) or todo")
+	f.BoolVar(&stdin, "stdin", false, "read JSON from stdin")
+	f.StringVarP(&file, "file", "f", "", "create from a Markdown file")
+	f.BoolVar(&jsonOut, "json", false, "print the created tasks as JSON")
 	return cmd
 }
 

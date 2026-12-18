@@ -15,17 +15,17 @@ func newTaskSearchCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "search [words]...",
-		Short: "タスクを全文検索する",
-		Long: `タイトル、本文、notesを全文検索し、一致度の高い順に出します。
-重複の確認に使うため、doneとdismissedのタスクも対象に含めます。
+		Short: "Full-text search tasks",
+		Long: `Searches titles, bodies and notes, best match first.
+Done and dismissed tasks are included, because the search is for finding duplicates.
 
-語は既定でANDです。--any でORにします。3文字以上の語は全文検索、2文字以下は部分一致で探します。
---file は本文やnotesに書かれたパスを探します。
+Words are ANDed; --any ORs them. Words of 3 or more characters use the full-text
+index; shorter ones match as substrings. --file looks for a path written in a body or note.
 
-Scoutは起票の前に、言い回しを変えた検索を何度か組み合わせて重複を確認してください。
-見つかったら新しく起票せず、fury task append で追記します。`,
+Before filing a task, a Scout should search several times with different wording.
+If a duplicate turns up, append to it with fury task append instead of filing a new one.`,
 		Example: `  fury task search refresh token --compact
-  fury task search トークン 期限切れ --any
+  fury task search expired invalid --any
   fury task search --file src/auth/refresh.ts --compact
   fury task search rss --all-repos --json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -56,9 +56,9 @@ Scoutは起票の前に、言い回しを変えた検索を何度か組み合わ
 	}
 	format = output.Flags(cmd)
 	f := cmd.Flags()
-	f.BoolVar(&opts.Any, "any", false, "どれか1語に一致すればよい（OR）")
-	f.StringVar(&opts.File, "file", "", "本文やnotesに書かれたパスで探す")
-	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
-	f.IntVarP(&opts.Limit, "limit", "n", 20, "最大件数（0は無制限）")
+	f.BoolVar(&opts.Any, "any", false, "match any word (OR)")
+	f.StringVar(&opts.File, "file", "", "find tasks whose body or notes mention this path")
+	f.BoolVarP(&all, "all-repos", "A", false, "search all repositories")
+	f.IntVarP(&opts.Limit, "limit", "n", 20, "maximum number of results (0 = no limit)")
 	return cmd
 }

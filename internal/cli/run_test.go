@@ -30,9 +30,9 @@ func TestRunLifecycle(t *testing.T) {
 	}
 
 	// release: task back to todo with a note.
-	e.mustRun("run", "release", "2", "-m", "依存が先")
+	e.mustRun("run", "release", "2", "-m", "needs a dependency first")
 	out = e.mustRun("task", "view", "TASK-2")
-	if !strings.Contains(out, "· todo ·") || !strings.Contains(out, "依存が先") {
+	if !strings.Contains(out, "· todo ·") || !strings.Contains(out, "needs a dependency first") {
 		t.Errorf("release:\n%s", out)
 	}
 

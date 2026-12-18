@@ -27,15 +27,15 @@ func newTaskClaimCmd(a *app) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "claim [id] --next",
-		Short: "タスクの実行権を確保する",
-		Long: `todoのタスクの実行権をleaseで確保し、Runを作ってタスクをin-progressにします。
---next はpriorityの高い順、同じなら古い順に次のタスクを取り出します。複数のAgentが同時に呼んでも同じタスクは渡りません。
+		Short: "Claim a task to work on",
+		Long: `Takes a todo task under a lease, creates a Run and moves the task to in-progress.
+--next takes the next task by priority, oldest first. Agents claiming at the same time never get the same task.
 
-claimできるタスクがないときは終了コード 2 を返します（--json では {"task":null,"run":null}）。
-leaseは既定で1時間です。長い作業では fury run update <run> --extend で延ばしてください。
-期限が切れてもPRがないタスクはStalledとして人間に見えます。
+When there is nothing to claim, the exit code is 2 (with --json: {"task":null,"run":null}).
+The lease lasts 1 hour by default; extend it for long work with fury run update <run> --extend.
+A task whose lease expired without a PR shows up as Stalled.
 
-作業はRunのbranch（fury/TASK-142-…）で行い、PRの本文かコミットに「Task-ID: TASK-142」と書くと、PRとタスクが紐付きます。`,
+Work on the Run's branch (fury/TASK-142-…). A "Task-ID: TASK-142" line in the PR body or a commit links the PR to the task.`,
 		Example: `  fury task claim --next --agent claude --json
   fury task claim TASK-142 --agent codex
   fury task claim --next --all-repos --lease 2h`,
@@ -68,7 +68,7 @@ leaseは既定で1時間です。長い作業では fury run update <run> --exte
 				if format() == output.JSON {
 					fmt.Fprintln(a.stdout, `{"task":null,"run":null}`)
 				} else {
-					fmt.Fprintln(a.stderr, "claimできるtodoのタスクはありません")
+					fmt.Fprintln(a.stderr, "no todo task to claim")
 				}
 				return &exitError{code: exitNothingToClaim, err: err, quiet: true}
 			}
@@ -86,18 +86,18 @@ leaseは既定で1時間です。長い作業では fury run update <run> --exte
 				fmt.Fprintf(a.stdout, "\n- Run: %d\n- Branch: %s\n", c.Run.ID, c.Run.Branch)
 				return nil
 			}
-			fmt.Fprintf(a.stdout, "%s をclaimしました\t%s\n", c.Task.ID, c.Task.Title)
-			fmt.Fprintf(a.stdout, "Run #%d · branch %s · lease %s まで\n", c.Run.ID, c.Run.Branch, output.LocalTime(c.Run.LeaseExpiresAt))
+			fmt.Fprintf(a.stdout, "Claimed %s\t%s\n", c.Task.ID, c.Task.Title)
+			fmt.Fprintf(a.stdout, "Run #%d · branch %s · lease until %s\n", c.Run.ID, c.Run.Branch, output.LocalTime(c.Run.LeaseExpiresAt))
 			return nil
 		},
 	}
 	format = output.Flags(cmd)
 	f := cmd.Flags()
-	f.BoolVar(&next, "next", false, "次のtodoのタスクを取り出す")
-	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリから取り出す")
-	f.StringVar(&agent, "agent", defaultAgent(), "実行するAgentの名前（既定は $FURY_ACTOR か claude）")
-	f.StringVar(&sessionURL, "session-url", "", "クラウドセッションのURL")
-	f.DurationVar(&lease, "lease", service.DefaultLease, "leaseの長さ")
+	f.BoolVar(&next, "next", false, "claim the next todo task")
+	f.BoolVarP(&all, "all-repos", "A", false, "claim from any repository")
+	f.StringVar(&agent, "agent", defaultAgent(), "name of the Agent doing the work (default: $FURY_ACTOR or claude)")
+	f.StringVar(&sessionURL, "session-url", "", "URL of the cloud session")
+	f.DurationVar(&lease, "lease", service.DefaultLease, "length of the lease")
 	return cmd
 }
 

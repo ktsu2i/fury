@@ -33,18 +33,18 @@ func newRootCmd(a *app) *cobra.Command {
 	stdout, stderr := a.stdout, a.stderr
 	root := &cobra.Command{
 		Use:   "fury",
-		Short: "AI Agent向けのタスク・PR管理ツール",
-		Long: `fury はAI Agentが見つけたタスクと、Agentが出したPRを管理するツールです。
+		Short: "Task and PR tracker for AI Agents",
+		Long: `fury tracks the tasks AI Agents find and the pull requests they open.
 
-CLIはAgentと人間の両方が使い、Web UI（fury browser）は人間が俯瞰して判断する場所です。
-データは ~/.fury/fury.db（SQLite）に保存します。`,
-		Example: `  # リポジトリでfuryを使い始める
+Agents and people both use the CLI; the Web UI (fury browser) is where people
+review and decide. Data lives in ~/.fury/fury.db (SQLite).`,
+		Example: `  # Start using fury in a repository
   fury init
 
-  # Inboxのタスクを一覧する
+  # List tasks in the Inbox
   fury task list -q "status:inbox"
 
-  # Web UIを開く
+  # Open the Web UI
   fury browser`,
 		Version:       Version,
 		SilenceUsage:  true,
@@ -56,12 +56,12 @@ CLIはAgentと人間の両方が使い、Web UI（fury browser）は人間が俯
 	root.CompletionOptions.HiddenDefaultCmd = true
 
 	root.AddGroup(
-		&cobra.Group{ID: groupSetup, Title: "セットアップ:"},
-		&cobra.Group{ID: groupTask, Title: "タスク:"},
-		&cobra.Group{ID: groupRun, Title: "実行:"},
+		&cobra.Group{ID: groupSetup, Title: "Setup:"},
+		&cobra.Group{ID: groupTask, Title: "Tasks:"},
+		&cobra.Group{ID: groupRun, Title: "Runs:"},
 		&cobra.Group{ID: groupPR, Title: "Pull Request:"},
 	)
-	root.PersistentFlags().StringVar(&a.repoFlag, "repo", "", "対象のリポジトリ（owner/name）。省略時は現在のディレクトリから判定する")
+	root.PersistentFlags().StringVar(&a.repoFlag, "repo", "", "repository to act on (owner/name); defaults to the one in the current directory")
 	root.PersistentPostRun = func(*cobra.Command, []string) { a.close() }
 
 	root.AddCommand(

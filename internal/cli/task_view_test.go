@@ -11,24 +11,24 @@ import (
 func TestTaskViewList(t *testing.T) {
 	e := newTestEnv(t)
 	e.mustRun("init")
-	e.mustRun("task", "create", "低い", "-p", "low")
-	e.mustRun("task", "create", "高い", "-p", "high", "-l", "type:bug", "-b", "本文です")
-	e.mustRun("task", "create", "やる", "-s", "todo")
+	e.mustRun("task", "create", "Low", "-p", "low")
+	e.mustRun("task", "create", "High", "-p", "high", "-l", "type:bug", "-b", "This is the body")
+	e.mustRun("task", "create", "Do it", "-s", "todo")
 
 	out := e.mustRun("task", "view", "TASK-2")
-	for _, want := range []string{"TASK-2  高い", "ktsu2i/blog · inbox · high · type:bug", "本文です"} {
+	for _, want := range []string{"TASK-2  High", "ktsu2i/blog · inbox · high · type:bug", "This is the body"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("view missing %q:\n%s", want, out)
 		}
 	}
 	md := e.mustRun("task", "view", "2", "--md")
-	if !strings.HasPrefix(md, "# TASK-2 高い\n") {
+	if !strings.HasPrefix(md, "# TASK-2 High\n") {
 		t.Errorf("md view: %s", md)
 	}
 
 	out = e.mustRun("task", "list", "--compact")
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if len(lines) != 3 || !strings.HasPrefix(lines[0], "TASK-3 todo/medium やる") {
+	if len(lines) != 3 || !strings.HasPrefix(lines[0], "TASK-3 todo/medium Do it") {
 		t.Errorf("compact list:\n%s", out)
 	}
 	out = e.mustRun("task", "list", "--sort", "priority", "--status", "inbox", "--json")
@@ -54,13 +54,13 @@ func TestTaskViewList(t *testing.T) {
 func TestTaskListQuery(t *testing.T) {
 	e := newTestEnv(t)
 	e.mustRun("init")
-	e.mustRun("task", "create", "Refresh Tokenの検証", "-l", "type:bug")
-	e.mustRun("task", "create", "RSSの日付", "-s", "todo")
-	e.mustRun("task", "create", "終わったもの")
+	e.mustRun("task", "create", "Validate the refresh token", "-l", "type:bug")
+	e.mustRun("task", "create", "RSS dates", "-s", "todo")
+	e.mustRun("task", "create", "Finished one")
 	e.mustRun("task", "dismiss", "TASK-3")
 
 	out := e.mustRun("task", "list", "-q", "type:bug", "--compact")
-	if strings.TrimSpace(out) != "TASK-1 inbox/medium Refresh Tokenの検証 (type:bug)" {
+	if strings.TrimSpace(out) != "TASK-1 inbox/medium Validate the refresh token (type:bug)" {
 		t.Errorf("label query: %q", out)
 	}
 	out = e.mustRun("task", "list", "-q", "status:dismissed", "--compact")
