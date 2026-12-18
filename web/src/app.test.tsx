@@ -146,7 +146,7 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await waitFor(() =>
     expect(
       fetch.mock.calls.some(([path]) =>
-        path.includes("is%3Aopen%2Cclosed+type%3Abug+%22auth%22"),
+        path.includes("is%3Aopen%2Cclosed+-status%3Ainbox+type%3Abug+%22auth%22"),
       ),
     ).toBe(true),
   );
@@ -341,6 +341,55 @@ it("folds done and dismissed tasks and restores them", async () => {
     screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ }),
   ).toHaveLength(0);
 });
+it("leaves inbox tasks to the Inbox and folds any status group", async () => {
+  const { user, fetch, state, events } = mount();
+  state.tasks = [
+    { ...task, id: "TASK-3", title: "Planned", status: "todo" },
+    { ...another, status: "in_progress" },
+    { ...task, id: "TASK-4", title: "Shipped", status: "done" },
+  ];
+  await user.click(button(/^Tasks/));
+  await waitFor(() =>
+    expect(fetch).toHaveBeenLastCalledWith(
+      "/api/tasks?" +
+        new URLSearchParams({ q: "is:open,closed -status:inbox", repo: "" }),
+      undefined,
+    ),
+  );
+  // The sidebar counts open work outside the Inbox.
+  events.dispatchEvent(new Event("change"));
+  const nav = within(screen.getByRole("navigation"));
+  await waitFor(() =>
+    expect(nav.getByRole("button", { name: /^Tasks/ })).toHaveTextContent("2"),
+  );
+  // Inbox is not a status the Tasks page can be narrowed to.
+  const options = [
+    ...screen.getByLabelText<HTMLSelectElement>("Filter by status").options,
+  ].map((o) => o.value);
+  expect(options).not.toContain("inbox");
+  const band = (name: RegExp) =>
+    screen
+      .getAllByRole("button", { name })
+      .find((b) => b.hasAttribute("aria-expanded"))!;
+  await waitFor(() => expect(band(/Todo/)).toHaveAttribute("aria-expanded", "true"));
+  await user.click(band(/Todo/));
+  expect(band(/Todo/)).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("button", { name: /Planned/ })).toBeNull();
+  // The first row of an open group is shown.
+  expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
+  await user.click(band(/Todo/));
+  await screen.findByRole("button", { name: /Planned/ });
+  // A group left alone is open, with nothing to fold it under.
+  await user.click(band(/Todo/));
+  state.tasks = [{ ...task, id: "TASK-3", title: "Planned", status: "todo" }];
+  await user.selectOptions(screen.getByLabelText("Filter by status"), "todo");
+  await screen.findByRole("heading", { level: 2, name: "Planned" });
+  expect(
+    screen.queryAllByRole("button", { name: /Todo/ }).filter((b) =>
+      b.hasAttribute("aria-expanded"),
+    ),
+  ).toHaveLength(0);
+});
 it("filters each list by repository from above it, not the sidebar", async () => {
   const { user, state, events, fetch } = mount();
   await screen.findByText("Next");
@@ -444,7 +493,7 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   await user.type(screen.getByRole("searchbox"), 'refresh status:done -x "');
   await asked('status:todo priority:high "refresh" "status:done" "-x"');
   await user.click(button("Clear filters"));
-  await asked('is:open,closed "refresh" "status:done" "-x"');
+  await asked('is:open,closed -status:inbox "refresh" "status:done" "-x"');
   expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   // On the PR page the search narrows PRs by title.
   state.prs = [pr, { ...pr, number: 3, title: "Refresh tokens", url: pr.url + "3" }];

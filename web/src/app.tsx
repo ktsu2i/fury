@@ -67,8 +67,9 @@ export function App() {
   const [filters, setFilters] = useState<Record<string, string>>({});
   // The saved view (fury.yaml) the Tasks page shows, if any.
   const [view, setView] = useState("");
-  // Done and Dismissed are folded on the Tasks screen until opened.
-  const [unfolded, setUnfolded] = useState<string[]>([]);
+  // Status groups on the Tasks screen folded (true) or opened (false) by a
+  // click on their band. Unclicked, Done and Dismissed start folded.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
@@ -82,8 +83,13 @@ export function App() {
   const views = cfg?.views ?? [];
   const viewQuery = views.find((v) => v.name === view)?.query ?? "";
   const filtered = Object.values(filters).some(Boolean);
+  // The Inbox has its own page, so Tasks leaves inbox tasks out unless a
+  // saved view asks for a status itself.
   const q = [
     inbox ? "status:inbox" : filters.status ? "" : "is:open,closed",
+    !inbox && !filters.status && !/(^|\s)-?status:/i.test(viewQuery)
+      ? "-status:inbox"
+      : "",
     viewQuery,
     ...Object.entries(filters)
       .filter(([k, v]) => v && !(inbox && k === "status"))
@@ -104,9 +110,10 @@ export function App() {
       inbox ? day(t.updated_at) : t.status,
     ),
   ).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
-  const folds = (name: string) =>
-    !inbox && groups.length > 1 && ["done", "dismissed"].includes(name);
-  const folded = (name: string) => folds(name) && !unfolded.includes(name);
+  // A lone group has nothing to fold under, so it is always open.
+  const folding = !inbox && groups.length > 1;
+  const folded = (name: string) =>
+    folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
   const batch = rows.filter((t) => selected.includes(t.id));
@@ -254,7 +261,7 @@ export function App() {
       : all.data?.filter((t) =>
           name === "Inbox"
             ? t.status === "inbox"
-            : !["done", "dismissed"].includes(t.status),
+            : !["inbox", "done", "dismissed"].includes(t.status),
         ).length;
   const narrowed = () => {
     setSelected([]);
@@ -421,7 +428,9 @@ export function App() {
                 <Filter
                   label="Filter by status"
                   all="Any status"
-                  options={statuses.map((s) => [s, title(s)])}
+                  options={statuses
+                    .filter((s) => s !== "inbox")
+                    .map((s) => [s, title(s)])}
                   {...by("status")}
                 />
               )}
@@ -472,13 +481,8 @@ export function App() {
                     open={!folded(name)}
                     tone={inbox ? undefined : statusColor[name]}
                     onToggle={
-                      folds(name)
-                        ? () =>
-                            setUnfolded((u) =>
-                              u.includes(name)
-                                ? u.filter((x) => x !== name)
-                                : [...u, name],
-                            )
+                      folding
+                        ? () => setFolds((f) => ({ ...f, [name]: !folded(name) }))
                         : undefined
                     }
                   >
