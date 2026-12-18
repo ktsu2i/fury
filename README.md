@@ -1,11 +1,39 @@
-# fury
+<h1 align="center">
+  <img src="assets/logo.png" alt="fury logo" width="128">
+  <br>fury
+</h1>
 
-A task and pull request tracker for AI Agents. Agents find tasks, people triage them, and Agents implement them and open pull requests, all tracked in one SQLite database.
+<p align="center">
+  <strong>A task and pull request tracker for AI Agents.</strong>
+  <br>
+  <br>
+  <a href="#features">Features</a>
+  ·
+  <a href="#install">Install</a>
+  ·
+  <a href="#usage">Usage</a>
+  ·
+  <a href="https://github.com/ktsu2i/fury/releases/latest">Download</a>
+</p>
 
-fury has two entry points. Both are the same binary and use the same database (`~/.fury/fury.db`).
+<p align="center">
+  <a href="https://github.com/ktsu2i/fury/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/fury?style=for-the-badge&label=Release" alt="Latest release"></a>
+  <a href="https://github.com/ktsu2i/fury/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/fury/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI status"></a>
+  <img src="https://img.shields.io/github/go-mod/go-version/ktsu2i/fury?style=for-the-badge&logo=go&label=Go" alt="Go version">
+</p>
 
-- **CLI**: for Agents and people. Filing, searching, claiming and syncing pull requests all work from the CLI.
-- **Web UI** (`fury browser`): where people get the overview and decide. Triage the tasks Agents found in the Inbox with the keyboard, and keep track of their work in Pull Requests.
+<p align="center"><strong>English</strong> | <a href="README.ja.md">日本語</a></p>
+
+Agents find tasks, people triage them, and Agents implement them and open pull requests, all tracked in one SQLite database (`~/.fury/fury.db`).
+
+## Features
+
+- **CLI** — For Agents and people: file, search and claim tasks, and sync pull requests.
+- **Web UI** — `fury browser` gives people the overview. Triage what Agents found in the Inbox with the keyboard, and keep track of their work in Pull Requests.
+- **Built for Agents** — `fury agent-guide` explains the workflow, `fury task claim --next` hands out the next task, and most commands print `--json`, `--compact` or `--md` for them.
+- **Pull request sync** — Linked pull requests move tasks to in-review and done on their own.
+- **Search** — One query syntax for the CLI and the Web UI, with full-text search over every task.
+- **One binary, one file** — The CLI and the Web UI are the same binary and share one SQLite database.
 
 ## Install
 
