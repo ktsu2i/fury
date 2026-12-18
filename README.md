@@ -1,104 +1,104 @@
 # fury
 
-AI Agent向けのタスク・PR管理ツールです。Agentが見つけたタスクを人間がトリアージし、Agentが実装してPRを出すまでを1つのSQLiteで管理します。
+A task and pull request tracker for AI Agents. Agents find tasks, people triage them, and Agents implement them and open pull requests, all tracked in one SQLite database.
 
-入口は2つあり、どちらも同じバイナリと同じデータベース（`~/.fury/fury.db`）を使います。
+fury has two entry points. Both are the same binary and use the same database (`~/.fury/fury.db`).
 
-- **CLI**: Agentと人間が使います。起票、検索、claim、PRの同期をすべてCLIで行えます
-- **Web UI**（`fury browser`）: 人間が俯瞰して判断する場所です。InboxでAIが見つけたタスクをキーボードでさばき、Pull Requestsで成果物を管理します
+- **CLI**: for Agents and people. Filing, searching, claiming and syncing pull requests all work from the CLI.
+- **Web UI** (`fury browser`): where people get the overview and decide. Triage the tasks Agents found in the Inbox with the keyboard, and keep track of their work in Pull Requests.
 
-## インストール
+## Install
 
 ```sh
 brew install --cask ktsu2i/tap/fury
 ```
 
-[Releases](https://github.com/ktsu2i/fury/releases) から各OS向けのバイナリも取れます。
+Binaries for each OS are also on [Releases](https://github.com/ktsu2i/fury/releases).
 
-`go install github.com/ktsu2i/fury/cmd/fury@latest` でも入りますが、この方法ではWeb UIが含まれません（`fury browser` はAPIだけを起動し、その旨を表示します）。
+`go install github.com/ktsu2i/fury/cmd/fury@latest` works too, but that build has no Web UI (`fury browser` serves the API only and says so).
 
-PRの同期にはGitHubの認証が要ります。fury は `gh auth token` からトークンを取るので、先に `gh auth login` を済ませてください。
+Syncing pull requests needs GitHub authentication. fury takes the token from `gh auth token`, so run `gh auth login` first.
 
-## 使い方
+## Usage
 
 ```sh
 cd your-repo
-fury init                       # fury.yaml を作り、リポジトリを登録する
-fury browser                    # Web UIを開く（Ctrl+C で終了）
+fury init                       # create fury.yaml and register the repository
+fury browser                    # open the Web UI (Ctrl+C to stop)
 ```
 
-### タスク
+### Tasks
 
 ```sh
-fury task create "RSSの日付をJSTに揃える" --label type:bug --priority high
+fury task create "Show RSS dates in JST" --label type:bug --priority high
 fury task list -q "status:inbox is:unseen"
 fury task view TASK-142
-fury task approve TASK-142 TASK-143          # inbox → todo
-fury task dismiss TASK-150 --note "仕様どおり" # → dismissed
-fury task search refresh token --compact     # done と dismissed も含めて全文検索
+fury task approve TASK-142 TASK-143                 # inbox → todo
+fury task dismiss TASK-150 --note "works as intended" # → dismissed
+fury task search refresh token --compact            # full-text search, done and dismissed included
 ```
 
-### Agent
+### Agents
 
 ```sh
-fury agent-guide                              # Agent向けの使い方（Markdown）
-fury task claim --next --agent claude --json  # 次のtodoを確保する。なければ終了コード 2
-fury task view TASK-142 --for-agent           # クラウドセッションに渡すプロンプト
+fury agent-guide                              # the guide for Agents (Markdown)
+fury task claim --next --agent claude --json  # take the next todo task; exit code 2 if there is none
+fury task view TASK-142 --for-agent           # the prompt for a cloud session
 fury run update TASK-142 --session-url https://… --extend 1h
 fury run finish TASK-142
-fury pr sync                                  # PRを取り込み、タスクを in-review / done に進める
+fury pr sync                                  # fetch pull requests and move tasks to in-review / done
 ```
 
-PRは、ブランチ名に `TASK-142` を含めるか、PRの本文かコミットに `Task-ID: TASK-142` の行を書くとタスクに紐付きます。
+A pull request is linked to a task when its branch name contains `TASK-142`, or its body or a commit has a `Task-ID: TASK-142` line.
 
-### クエリ文法
+### Query syntax
 
-`fury task list -q` とWeb UIのクエリバーで共通です。語はANDで組み合わさり、先頭の `-` で否定します。
+Shared by `fury task list -q` and the Web UI's query bar. Terms are ANDed; a leading `-` negates a term.
 
-| 書き方 | 意味 |
+| Term | Meaning |
 |---|---|
-| `repo:blog` `repo:owner/name` | リポジトリ |
-| `status:inbox` `status:todo,in-progress` | ステータス |
+| `repo:blog` `repo:owner/name` | repository |
+| `status:inbox` `status:todo,in-progress` | status |
 | `priority:high` | priority |
 | `type:bug` `area:auth` | label |
-| `created:today` `created:7d` `created:>2026-12-01` `updated:<3d` | 日付 |
-| `is:unseen` `is:updated` `is:open` `is:closed` `is:stalled` | 状態 |
-| `refresh` `"refresh token"` | 全文検索 |
+| `created:today` `created:7d` `created:>2026-12-01` `updated:<3d` | dates |
+| `is:unseen` `is:updated` `is:open` `is:closed` `is:stalled` | state |
+| `refresh` `"refresh token"` | full-text search |
 
 ## fury.yaml
 
 ```yaml
 labels:
   type:
-    description: タスクの種類
-    single: true          # 1つのタスクに1つだけ
+    description: Kind of task
+    single: true          # one value per task
     values:
       - name: bug
-        description: 不具合の修正
+        description: Fix a defect
       - feature
 priorities:
-  values: [high, medium, low]   # 書いた順が優先順位
+  values: [high, medium, low]   # highest first
   default: medium
-views:                          # Web UIのサイドバーに出す保存ビュー
-  - name: 未読のInbox
+views:                          # saved queries in the Web UI sidebar
+  - name: Unseen inbox
     query: status:inbox is:unseen
 pr_sync:
-  interval: 3m                  # fury browser 起動中の同期間隔（2m〜5m）
+  interval: 3m                  # how often fury browser syncs (2m to 5m)
 ```
 
-## 開発
+## Development
 
-Go、Node.js、pnpm、リンターは [mise](https://mise.jdx.dev) で、gitフックは [hk](https://hk.jdx.dev) で管理しています。
+Go, Node.js, pnpm and the linters are managed with [mise](https://mise.jdx.dev), and git hooks with [hk](https://hk.jdx.dev).
 
 ```sh
 mise install
 hk install
-mise run build      # web/ をビルドして bin/fury を作る
+mise run build      # build web/ and bin/fury
 mise run test
 mise run lint
-mise run generate   # sqlc と TypeScript の型を作り直す
+mise run generate   # regenerate sqlc code and TypeScript types
 ```
 
-Web UIの開発では、`fury browser --no-open` を起動したまま `cd web && pnpm dev` を実行すると、Viteの開発サーバーがAPIへのリクエストを4747番に転送します。
+To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
 
-リリースは `v*` タグをpushするとGitHub Actionsで行われます。Homebrewのcaskを更新するには、`ktsu2i/homebrew-tap` リポジトリと、そこに書き込めるトークンを入れたシークレット `HOMEBREW_TAP_GITHUB_TOKEN` が必要です。
+Releases run on GitHub Actions when a `v*` tag is pushed. Updating the Homebrew cask needs the `ktsu2i/homebrew-tap` repository and a token that can write to it in the `HOMEBREW_TAP_GITHUB_TOKEN` secret.
