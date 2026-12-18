@@ -117,6 +117,32 @@ func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
 	return i, err
 }
 
+const insertEvent = `-- name: InsertEvent :one
+INSERT INTO events (task_id, kind, payload, actor, created_at) VALUES (?, ?, ?, ?, ?)
+RETURNING id
+`
+
+type InsertEventParams struct {
+	TaskID    sql.NullInt64
+	Kind      string
+	Payload   string
+	Actor     string
+	CreatedAt string
+}
+
+func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, insertEvent,
+		arg.TaskID,
+		arg.Kind,
+		arg.Payload,
+		arg.Actor,
+		arg.CreatedAt,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listTaskLabels = `-- name: ListTaskLabels :many
 SELECT task_id, group_name, value FROM task_labels WHERE task_id = ? ORDER BY group_name, value
 `

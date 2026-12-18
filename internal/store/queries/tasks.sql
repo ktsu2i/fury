@@ -42,3 +42,7 @@ DELETE FROM task_labels WHERE task_id = ? AND group_name = ? AND value = ?;
 
 -- name: RemoveTaskLabelGroup :exec
 DELETE FROM task_labels WHERE task_id = ? AND group_name = ?;
+
+-- name: InsertEvent :one
+INSERT INTO events (task_id, kind, payload, actor, created_at) VALUES (?, ?, ?, ?, ?)
+RETURNING id;

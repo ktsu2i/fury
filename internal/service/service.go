@@ -33,13 +33,20 @@ var ErrNotFound = errors.New("not found")
 
 func (s *Service) now() string { return domain.FormatTime(s.Now()) }
 
+// txn is a write transaction: the sqlc queries plus raw access for the few
+// statements sqlc cannot type (FTS5 rowid, dynamic filters).
+type txn struct {
+	*sqlc.Queries
+	ex sqlc.DBTX
+}
+
 // tx runs fn in one write transaction (BEGIN IMMEDIATE, see store.DSN).
-func (s *Service) tx(ctx context.Context, fn func(q *sqlc.Queries) error) error {
+func (s *Service) tx(ctx context.Context, fn func(q txn) error) error {
 	t, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
-	if err := fn(s.q.WithTx(t)); err != nil {
+	if err := fn(txn{Queries: s.q.WithTx(t), ex: t}); err != nil {
 		return errors.Join(err, t.Rollback())
 	}
 	if err := t.Commit(); err != nil {
@@ -54,3 +61,21 @@ func notFound(err error, format string, a ...any) error {
 	}
 	return err
 }
+
+// reindex rebuilds the full-text search row of a task.
+func reindex(ctx context.Context, ex sqlc.DBTX, taskID int64) error {
+	if _, err := ex.ExecContext(ctx, `DELETE FROM task_search WHERE rowid = ?`, taskID); err != nil {
+		return fmt.Errorf("update search index: %w", err)
+	}
+	_, err := ex.ExecContext(ctx, `
+INSERT INTO task_search (rowid, title, body, notes)
+SELECT t.id, t.title, t.body,
+       coalesce((SELECT group_concat(n.body, char(10)) FROM task_notes n WHERE n.task_id = t.id), '')
+FROM tasks t WHERE t.id = ?`, taskID)
+	if err != nil {
+		return fmt.Errorf("update search index: %w", err)
+	}
+	return nil
+}
+
+func sqlNullInt(v int64) sql.NullInt64 { return sql.NullInt64{Int64: v, Valid: v != 0} }

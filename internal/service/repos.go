@@ -31,7 +31,7 @@ func toRepository(r sqlc.Repository) Repository {
 // copies the priority order from its config.
 func (s *Service) EnsureRepository(ctx context.Context, repo config.Repo, cfg *config.Config) (Repository, error) {
 	var out Repository
-	err := s.tx(ctx, func(q *sqlc.Queries) error {
+	err := s.tx(ctx, func(q txn) error {
 		r, err := q.UpsertRepository(ctx, sqlc.UpsertRepositoryParams{
 			RemoteUrl: repo.RemoteURL, Owner: repo.Owner, Name: repo.Name, Path: repo.Root, CreatedAt: s.now(),
 		})

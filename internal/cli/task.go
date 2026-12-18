@@ -1,0 +1,30 @@
+package cli
+
+import (
+	"os"
+
+	"github.com/spf13/cobra"
+)
+
+func newTaskCmd(a *app) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "task",
+		Short:   "タスクを作成、閲覧、トリアージする",
+		GroupID: groupTask,
+	}
+	cmd.AddCommand(
+		newTaskCreateCmd(a),
+	)
+	return cmd
+}
+
+// actor names who made a change: $FURY_ACTOR (Agents set it), else the OS user.
+func actor() string {
+	if v := os.Getenv("FURY_ACTOR"); v != "" {
+		return v
+	}
+	if v := os.Getenv("USER"); v != "" {
+		return v
+	}
+	return "human"
+}

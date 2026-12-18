@@ -2,9 +2,12 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 
+	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/store"
 )
@@ -45,4 +48,46 @@ func (a *app) close() {
 	if a.svc != nil {
 		_ = a.svc.DB().Close()
 	}
+}
+
+// currentRepo resolves the repository a command acts on: --repo if given,
+// else the git repository of the working directory, registering it on the
+// way so that commands work without an explicit fury init.
+func (a *app) currentRepo(ctx context.Context) (service.Repository, *config.Config, error) {
+	svc, err := a.service(ctx)
+	if err != nil {
+		return service.Repository{}, nil, err
+	}
+	if a.repoFlag != "" {
+		r, err := svc.FindRepository(ctx, a.repoFlag)
+		if err != nil {
+			return r, nil, err
+		}
+		cfg, err := a.repoConfig(r)
+		return r, cfg, err
+	}
+	detected, err := config.DetectRepo(ctx, a.dir)
+	if errors.Is(err, config.ErrNotRepository) {
+		return service.Repository{}, nil, fmt.Errorf("not inside a git repository; run in a repository or pass --repo owner/name")
+	}
+	if err != nil {
+		return service.Repository{}, nil, err
+	}
+	cfg, err := config.Load(detected.Root)
+	if err != nil {
+		return service.Repository{}, nil, err
+	}
+	r, err := svc.EnsureRepository(ctx, detected, cfg)
+	return r, cfg, err
+}
+
+// repoConfig loads fury.yaml from the repository's last known path.
+func (a *app) repoConfig(r service.Repository) (*config.Config, error) {
+	if r.Path == "" {
+		return config.Default(), nil
+	}
+	if _, err := os.Stat(r.Path); err != nil {
+		return config.Default(), nil
+	}
+	return config.Load(r.Path)
 }
