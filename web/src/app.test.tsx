@@ -420,7 +420,7 @@ it("orders PR groups and folds merged and closed ones", async () => {
   await screen.findByRole("button", { name: /PR 5/ });
 });
 it("narrows tasks with filter dropdowns and searches plain words", async () => {
-  const { user, fetch, state } = mount();
+  const { user, fetch, state, post } = mount();
   await screen.findByText("Next");
   const asked = (q: string) =>
     waitFor(() =>
@@ -460,6 +460,9 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   // Escape leaves the box; / comes back to it from anywhere.
   await user.keyboard("{Escape}");
   expect(search).not.toHaveFocus();
+  // Task keys do nothing to PRs.
+  key("a");
+  expect(post).not.toHaveBeenCalled();
   key("/");
   expect(search).toHaveFocus();
 });
