@@ -4,6 +4,7 @@ import {
   Chip,
   Priority,
   StatusMark,
+  statusTone,
   ago,
   day,
   hue,
@@ -36,6 +37,8 @@ it("gives labels and repos stable colors and readable names", () => {
   expect(hue("org/app")).toBe(hue("org/app"));
   expect(short("org/app")).toBe("app");
   expect(title("in_progress")).toBe("In Progress");
+  expect(statusTone("inbox").color).toBe("#a78bfa");
+  expect(statusTone("unknown").color).toBe("#8a8f98");
 });
 
 it("draws priority, status and chips", () => {
@@ -44,6 +47,8 @@ it("draws priority, status and chips", () => {
       <Priority value="urgent" />
       <StatusMark status="done" />
       <StatusMark status="in_progress" />
+      <StatusMark status="in_review" />
+      <StatusMark status="dismissed" />
       <StatusMark status="unknown" />
       <Chip tone="#3fb950">Ready</Chip>
     </>,

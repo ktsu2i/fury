@@ -13,6 +13,7 @@ import {
   LabelChip,
   Priority,
   StatusMark,
+  statusTone,
   ago,
   css,
   labelColor,
@@ -33,7 +34,8 @@ export function Status({
   return (
     <select
       aria-label="Set status"
-      className={select}
+      className={select + " font-medium"}
+      style={value ? statusTone(value) : undefined}
       value={value ?? ""}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -98,6 +100,7 @@ export function Row({
 }: {
   task: Task;
   current: boolean;
+  /** The Inbox's selection box; rows without one show their status. */
   checkbox?: ReactNode;
   onOpen: () => void;
 }) {
@@ -116,6 +119,11 @@ export function Row({
         onClick={onOpen}
         className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent pr-5 pl-3 text-left text-[13.5px] text-ink"
       >
+        {!checkbox && (
+          <span role="img" aria-label={title(t.status)} className="flex">
+            <StatusMark status={t.status} size={14} />
+          </span>
+        )}
         <Priority value={t.priority} />
         <span className="w-[72px] flex-none font-mono text-xs text-mute">
           {t.id}

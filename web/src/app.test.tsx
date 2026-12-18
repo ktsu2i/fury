@@ -294,7 +294,13 @@ it("folds done and dismissed tasks and restores them", async () => {
   ];
   await screen.findByRole("heading", { name: "Example" });
   await user.click(button(/^Tasks/));
-  const dismissed = await screen.findByRole("button", { name: /Dismissed/ });
+  // Group bands are the buttons that fold; rows also name their status.
+  const band = (name: RegExp) =>
+    screen
+      .getAllByRole("button", { name })
+      .find((b) => b.hasAttribute("aria-expanded"))!;
+  await waitFor(() => expect(band(/Dismissed/)).toBeTruthy());
+  const dismissed = band(/Dismissed/);
   expect(dismissed).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("Next")).toBeNull();
   await user.click(dismissed);
@@ -307,9 +313,9 @@ it("folds done and dismissed tasks and restores them", async () => {
     ),
   );
   await waitFor(() => expect(button(/Undo/)).toBeEnabled());
-  await user.click(button(/Dismissed/));
+  await user.click(band(/Dismissed/));
   expect(screen.queryByText("Next")).toBeNull();
-  await user.click(button(/^Done/));
+  await user.click(band(/Done/));
   await user.click(button(/Shipped/));
   await user.click(button("Reopen"));
   await waitFor(() =>
@@ -322,5 +328,7 @@ it("folds done and dismissed tasks and restores them", async () => {
   state.tasks = [{ ...another, status: "dismissed" }];
   await user.type(screen.getByRole("searchbox"), "status:dismissed");
   await screen.findByRole("heading", { name: /Dismissed/ });
-  expect(screen.queryByRole("button", { name: /Dismissed/ })).toBeNull();
+  expect(
+    screen.queryAllByRole("button", { expanded: false }),
+  ).toHaveLength(0);
 });

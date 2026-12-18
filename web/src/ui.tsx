@@ -128,28 +128,70 @@ export function Priority({ value }: { value: string }) {
   );
 }
 
+/**
+ * Each status has its own color and shape, so it reads at a glance and
+ * without color too: Inbox dashed, Todo hollow, In Progress half, In Review
+ * three quarters, Done checked, Dismissed crossed.
+ */
 export const statusColor: Record<string, string> = {
-  inbox: "#8a8f98",
-  todo: "#b4b8bf",
+  inbox: "#a78bfa",
+  todo: "#d4d6da",
   in_progress: "#f5a524",
   in_review: "#3e9bf2",
   done: "#3fb950",
   dismissed: "#8a8f98",
 };
-export function StatusMark({ status }: { status: string }) {
+const tint = (color: string, amount: number) =>
+  `color-mix(in srgb, ${color} ${amount}%, var(--color-panel))`;
+/** Inline colors for something that shows a status: text, border, fill. */
+export function statusTone(status: string) {
   const color = statusColor[status] ?? "#8a8f98";
+  return { color, borderColor: tint(color, 45), background: tint(color, 12) };
+}
+export function StatusMark({ status, size = 12 }: { status: string; size?: number }) {
+  const color = statusColor[status] ?? "#8a8f98";
+  const filled = status === "done" || status === "dismissed";
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="flex-none">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 12 12"
+      aria-hidden="true"
+      className="flex-none"
+    >
       <circle
         cx="6"
         cy="6"
-        r="4.5"
-        fill={status === "done" ? color : "none"}
+        r="4.75"
+        fill={filled ? color : "none"}
         stroke={color}
         strokeWidth="1.5"
-        strokeDasharray={status === "inbox" || status === "dismissed" ? "2 2" : undefined}
+        strokeDasharray={status === "inbox" ? "2 1.6" : undefined}
       />
-      {status === "in_progress" && <path d="M6 1.5a4.5 4.5 0 0 1 0 9z" fill={color} />}
+      {status === "in_progress" && (
+        <path d="M6 2.75a3.25 3.25 0 0 1 0 6.5z" fill={color} />
+      )}
+      {status === "in_review" && (
+        <path d="M6 6V2.75A3.25 3.25 0 1 1 2.75 6z" fill={color} />
+      )}
+      {status === "done" && (
+        <path
+          d="M3.8 6.1l1.5 1.5 2.9-3"
+          fill="none"
+          stroke="var(--color-bg)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {status === "dismissed" && (
+        <path
+          d="M4.3 4.3l3.4 3.4M7.7 4.3L4.3 7.7"
+          stroke="var(--color-bg)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }
@@ -162,11 +204,14 @@ export function Band({
   count,
   open,
   onToggle,
+  tone,
 }: {
   children: ReactNode;
   count: number;
   open?: boolean;
   onToggle?: () => void;
+  /** A status color: the band's text, and a faint tint behind it. */
+  tone?: string;
 }) {
   const inner = (
     <>
@@ -175,7 +220,10 @@ export function Band({
     </>
   );
   return (
-    <h3 className="sticky top-0 z-[1] m-0 flex h-8 items-center gap-2 border-b border-line-soft bg-panel pr-5 pl-4 text-xs font-medium text-ink-soft">
+    <h3
+      className="sticky top-0 z-[1] m-0 flex h-8 items-center gap-2 border-b border-line-soft bg-panel pr-5 pl-4 text-xs font-medium text-ink-soft"
+      style={tone ? { color: tone, background: tint(tone, 8) } : undefined}
+    >
       {onToggle ? (
         <button
           type="button"

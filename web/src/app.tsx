@@ -16,6 +16,7 @@ import {
   Icon,
   Kbd,
   StatusMark,
+  statusColor,
   css,
   day,
   icons,
@@ -389,6 +390,7 @@ export function App() {
                   <Band
                     count={group!.length}
                     open={!folded(name)}
+                    tone={inbox ? undefined : statusColor[name]}
                     onToggle={
                       folds(name)
                         ? () =>
