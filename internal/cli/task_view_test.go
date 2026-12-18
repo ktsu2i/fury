@@ -50,3 +50,39 @@ func TestTaskViewList(t *testing.T) {
 		t.Error("--json and --md together should fail")
 	}
 }
+
+func TestTaskListQuery(t *testing.T) {
+	e := newTestEnv(t)
+	e.mustRun("init")
+	e.mustRun("task", "create", "Refresh Tokenの検証", "-l", "type:bug")
+	e.mustRun("task", "create", "RSSの日付", "-s", "todo")
+	e.mustRun("task", "create", "終わったもの")
+	e.mustRun("task", "dismiss", "TASK-3")
+
+	out := e.mustRun("task", "list", "-q", "type:bug", "--compact")
+	if strings.TrimSpace(out) != "TASK-1 inbox/medium Refresh Tokenの検証 (type:bug)" {
+		t.Errorf("label query: %q", out)
+	}
+	out = e.mustRun("task", "list", "-q", "status:dismissed", "--compact")
+	if !strings.Contains(out, "TASK-3") {
+		t.Errorf("status query: %q", out)
+	}
+	out = e.mustRun("task", "list", "-q", "fresh", "--compact")
+	if !strings.Contains(out, "TASK-1") || strings.Contains(out, "TASK-2") {
+		t.Errorf("text query: %q", out)
+	}
+	if _, err := e.run("task", "list", "-q", "is:nope"); err == nil {
+		t.Error("bad query should fail")
+	}
+	// Outside a repository, list covers all repositories.
+	out, err := e.runIn(t.TempDir(), "", "task", "list", "--compact")
+	if err != nil || !strings.Contains(out, "ktsu2i/blog") {
+		t.Errorf("outside repo: %v %q", err, out)
+	}
+
+	e.mustRun("task", "seen", "-q", "status:inbox")
+	out = e.mustRun("task", "list", "-q", "is:unseen", "--compact")
+	if strings.Contains(out, "TASK-1") || !strings.Contains(out, "TASK-2") {
+		t.Errorf("seen -q: %q", out)
+	}
+}

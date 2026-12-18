@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/domain"
+	"github.com/ktsu2i/fury/internal/query"
 	"github.com/ktsu2i/fury/internal/store/sqlc"
 )
 
@@ -21,7 +22,8 @@ const (
 // ListOptions selects tasks. Where/Args come from the query package and are
 // combined with AND; table alias t is tasks.
 type ListOptions struct {
-	RepositoryID  int64 // 0 = all repositories
+	RepositoryID  int64  // 0 = all repositories
+	Query         string // fury's query syntax; see package query
 	Where         string
 	Args          []any
 	IncludeClosed bool // include done and dismissed when no status filter is given
@@ -35,6 +37,29 @@ const taskColumns = `t.id, t.repository_id, t.title, t.body, t.status, t.priorit
 func (s *Service) ListTasks(ctx context.Context, opts ListOptions) ([]Task, error) {
 	var where []string
 	var args []any
+	if strings.TrimSpace(opts.Query) != "" {
+		q, err := query.Parse(opts.Query)
+		if err != nil {
+			return nil, err
+		}
+		c, err := q.Compile(s.Now())
+		if err != nil {
+			return nil, err
+		}
+		if c.Where != "" {
+			where = append(where, "("+c.Where+")")
+			args = append(args, c.Args...)
+		}
+		if q.FiltersStatus() {
+			opts.IncludeClosed = true
+		}
+		if opts.Sort == "" {
+			opts.Sort = Sort(q.Sort())
+		}
+		if q.HasKey("repo") {
+			opts.RepositoryID = 0
+		}
+	}
 	if opts.RepositoryID != 0 {
 		where = append(where, "t.repository_id = ?")
 		args = append(args, opts.RepositoryID)

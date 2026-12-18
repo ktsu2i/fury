@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/goccy/go-yaml"
+
+	"github.com/ktsu2i/fury/internal/query"
 )
 
 // FileName is the per-repository config file at the repository root.
@@ -213,6 +215,8 @@ func (c *Config) Validate() error {
 		}
 		if strings.TrimSpace(v.Query) == "" {
 			add("views[%d]: query is required", i)
+		} else if _, err := query.Parse(v.Query); err != nil {
+			add("views[%d] (%s): %v", i, v.Name, err)
 		}
 	}
 

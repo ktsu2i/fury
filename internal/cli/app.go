@@ -91,3 +91,15 @@ func (a *app) repoConfig(r service.Repository) (*config.Config, error) {
 	}
 	return config.Load(r.Path)
 }
+
+// optionalRepo is currentRepo for commands that also work across all
+// repositories: outside a git repository it reports ok=false.
+func (a *app) optionalRepo(ctx context.Context) (service.Repository, bool, error) {
+	if a.repoFlag == "" {
+		if _, err := config.DetectRepo(ctx, a.dir); errors.Is(err, config.ErrNotRepository) {
+			return service.Repository{}, false, nil
+		}
+	}
+	r, _, err := a.currentRepo(ctx)
+	return r, err == nil, err
+}

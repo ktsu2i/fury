@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -85,22 +86,50 @@ func newTaskDismissCmd(a *app) *cobra.Command {
 }
 
 func newTaskSeenCmd(a *app) *cobra.Command {
-	var unseen bool
+	var (
+		unseen bool
+		q      string
+		all    bool
+	)
 	cmd := &cobra.Command{
-		Use:   "seen <id>...",
+		Use:   "seen [id]...",
 		Short: "タスクを既読にする",
-		Long:  "タスクを既読にします。--unseen で未読に戻します。",
+		Long: `タスクを既読にします。--unseen で未読に戻します。
+-q を渡すと、クエリに一致するタスクをまとめて既読にします（現在のリポジトリが対象。--all-repos で全体）。`,
 		Example: `  fury task seen TASK-142 TASK-143
+  fury task seen -q "status:inbox is:unseen"
   fury task seen TASK-142 --unseen`,
-		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			if len(args) == 0 && q == "" {
+				return errors.New("pass task ids or -q")
+			}
 			ids, err := service.ParseIDs(args)
 			if err != nil {
 				return err
 			}
-			svc, err := a.service(cmd.Context())
+			svc, err := a.service(ctx)
 			if err != nil {
 				return err
+			}
+			if q != "" {
+				opts := service.ListOptions{Query: q}
+				if !all {
+					repo, ok, err := a.optionalRepo(ctx)
+					if err != nil {
+						return err
+					}
+					if ok {
+						opts.RepositoryID = repo.ID
+					}
+				}
+				ts, err := svc.ListTasks(ctx, opts)
+				if err != nil {
+					return err
+				}
+				for _, t := range ts {
+					ids = append(ids, t.Number)
+				}
 			}
 			n, err := svc.MarkSeen(cmd.Context(), ids, !unseen)
 			if err != nil {
@@ -115,5 +144,7 @@ func newTaskSeenCmd(a *app) *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&unseen, "unseen", false, "未読に戻す")
+	cmd.Flags().StringVarP(&q, "query", "q", "", "クエリに一致するタスクを対象にする")
+	cmd.Flags().BoolVarP(&all, "all-repos", "A", false, "-q をすべてのリポジトリに適用する")
 	return cmd
 }

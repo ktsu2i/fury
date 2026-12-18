@@ -43,6 +43,7 @@ func newTaskViewCmd(a *app) *cobra.Command {
 func newTaskListCmd(a *app) *cobra.Command {
 	var (
 		format   func() output.Format
+		q        string
 		all      bool
 		statuses []string
 		sort     string
@@ -52,9 +53,25 @@ func newTaskListCmd(a *app) *cobra.Command {
 		Use:   "list",
 		Short: "タスクを一覧する",
 		Long: `タスクを一覧します。既定では現在のリポジトリの、doneとdismissed以外のタスクを新しい順に出します。
+リポジトリの外で実行するとすべてのリポジトリが対象です。
+
+-q でクエリを渡せます。語はANDで組み合わさり、先頭の - で否定します。
+  repo:blog  repo:owner/name        リポジトリ（指定すると現在のリポジトリに限らない）
+  status:inbox  status:todo,in-progress
+  priority:high
+  type:bug  area:auth               それ以外の key:value はlabel
+  created:today  created:yesterday  created:7d  created:>2026-12-01
+  created:2026-12-01..2026-12-10  updated:<3d
+  is:unseen  is:seen  is:updated  is:open  is:closed  is:stalled
+  id:TASK-142
+  sort:created  sort:updated  sort:priority
+  refresh  "refresh token"          それ以外の語は全文検索（タイトル、本文、notes）
+status: か is:open / is:closed を指定しない限り、doneとdismissedは出ません。
 
 --sort priority はclaimで取り出される順（priorityの高い順、同じなら古い順）です。`,
 		Example: `  fury task list
+  fury task list -q "status:inbox is:unseen" --compact
+  fury task list -q "type:bug -area:auth created:7d"
   fury task list --status inbox --compact
   fury task list --all-repos --json
   fury task list --status done --limit 20`,
@@ -65,18 +82,22 @@ func newTaskListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			opts := service.ListOptions{Sort: service.Sort(sort), Limit: limit}
+			opts := service.ListOptions{Query: q, Sort: service.Sort(sort), Limit: limit}
 			switch opts.Sort {
-			case service.SortCreated, service.SortUpdated, service.SortPriority:
+			case "", service.SortCreated, service.SortUpdated, service.SortPriority:
 			default:
 				return fmt.Errorf("unknown --sort %q (want created, updated or priority)", sort)
 			}
 			if !all {
-				repo, _, err := a.currentRepo(ctx)
+				repo, ok, err := a.optionalRepo(ctx)
 				if err != nil {
 					return err
 				}
-				opts.RepositoryID = repo.ID
+				if ok {
+					opts.RepositoryID = repo.ID
+				} else {
+					all = true
+				}
 			}
 			if len(statuses) > 0 {
 				ph := ""
@@ -98,14 +119,15 @@ func newTaskListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return output.Tasks(a.stdout, format(), ts, all)
+			return output.Tasks(a.stdout, format(), ts, all || opts.RepositoryID == 0)
 		},
 	}
 	format = output.Flags(cmd)
 	f := cmd.Flags()
+	f.StringVarP(&q, "query", "q", "", "クエリ（上の文法）")
 	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
 	f.StringSliceVarP(&statuses, "status", "s", nil, "statusで絞り込む（複数可）")
-	f.StringVar(&sort, "sort", "created", "並び順: created / updated / priority")
+	f.StringVar(&sort, "sort", "", "並び順: created（既定） / updated / priority")
 	f.IntVarP(&limit, "limit", "n", 0, "最大件数（0は無制限）")
 	return cmd
 }
