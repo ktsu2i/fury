@@ -37,7 +37,8 @@ describe("Markdown", () => {
     expect(screen.getByText("plain").closest("li")).not.toHaveClass("flex");
     expect(container.querySelector("b")).toBeNull();
     const boxes = screen.getAllByRole("checkbox");
-    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([false, true]);
+    expect(boxes[0]).not.toBeChecked();
+    expect(boxes[1]).toBeChecked();
     expect(boxes[0]).toBeDisabled();
   });
 

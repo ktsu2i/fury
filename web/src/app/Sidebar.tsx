@@ -4,7 +4,7 @@ import { css } from "../ui/css";
 import { Icon, icons } from "../ui/Icon";
 import { Kbd } from "../ui/Kbd";
 
-export const pages = [
+const pages = [
   ["Inbox", icons.inbox],
   ["Tasks", icons.tasks],
   ["Pull Requests", icons.pr],

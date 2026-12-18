@@ -92,7 +92,7 @@ mise run test
 mise run coverage   # Go のテストと octocov のカバレッジレポート
 mise run lint
 (cd web && pnpm coverage)
-(cd web && pnpm lint && pnpm fmt:check)   # oxlint と oxfmt
+(cd web && pnpm lint && pnpm fmt:check && pnpm knip)   # oxlint、oxfmt と knip
 ```
 
 GitHub Actions はコミット SHA で固定し（`uses: actions/checkout@<sha> # v7.0.1`）、`.github/workflows/actions.lock` でロックしています。`uses:` の行を変えたら `gh actions-lock --no-narrow` を実行し、ロックファイルをコミットしてください。CI は arbitre、ghalint、zizmor でワークフローを検査し、ロックファイルを検証します。`mise.toml` のツールのバージョンを変えたら `mise lock` を実行してください。

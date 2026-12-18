@@ -68,7 +68,7 @@ function mount() {
   const post = vi.fn();
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
     if (opts) {
-      post(path, JSON.parse(String(opts.body)));
+      post(path, await new Response(opts.body).json());
       if (state.fail === "text") return new Response("forbidden origin\n", { status: 403 });
       if (state.fail === "empty")
         return new Response("", { status: 502, statusText: "Bad Gateway" });
