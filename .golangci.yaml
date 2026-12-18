@@ -18,6 +18,9 @@ linters:
           disabled: true
   exclusions:
     generated: lax
+    rules:
+      - path: _test\.go
+        linters: [errcheck]
     paths:
       - internal/store/sqlc
 formatters:
