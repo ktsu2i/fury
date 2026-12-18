@@ -13,6 +13,8 @@
   ·
   <a href="#使い方">使い方</a>
   ·
+  <a href="#web-ui">Web UI</a>
+  ·
   <a href="https://github.com/ktsu2i/fury/releases/latest">ダウンロード</a>
 </p>
 
@@ -28,7 +30,7 @@
 
 fury はローカルの Git リポジトリにタスクを 1 件ずつ Markdown で保存します。CLI、Web UI、普段のエディタで同じファイルを扱えます。作成、検索、状態変更にはネットワーク接続も GitHub アカウントも不要です。
 
-**v2 の変更点**　既存の `~/.fury/fury.db` は読み込みも変更もしません。自動移行はありません。タスクの状態は利用者が変更します。PR の作成やマージで状態が変わることはありません。
+**v0.2.0 の変更点**　SQLite は使わなくなりました。既存の `~/.fury/fury.db` は読み込みも変更もしません。自動移行はありません。タスクの状態は利用者が変更します。PR の作成やマージで状態が変わることはありません。
 
 ## インストール
 
@@ -64,8 +66,30 @@ fury browser --no-open
 
 - 作成時は inbox または todo を選べます。`--file task.md` は YAML の title または冒頭の見出しを読みます。`--stdin` は Markdown や JSON、`--body-file -` は本文やノートの標準入力に対応します。
 - `task edit --status` で inbox、todo、in-progress、in-review、done、dismissed を指定します。レビューは任意です。`fury task edit TASK-1 TASK-2 --status todo` のような一括操作は状態変更だけに使えます。
-- CLI、Web、保存済みビューの検索構文は共通です。空白区切りは AND、引用符はフレーズ、先頭の `-` は除外です。例は `updated:<3d -type:bug`。既定の検索範囲に完了・却下を含めるには `is:open,closed` を加えます。`--any` は肯定の自由語だけを OR にします。`--file src/auth.ts` で本文とノートを絞れます。
-- Web は外部編集を自動反映します。J/K で移動、Space で Inbox の選択、1〜6 で状態変更、U で直前のトリアージを一括で戻せます。Undo は作業ツリーと操作者ごとに記録され、変更対象の状態・優先度・ラベルが一致する場合だけ実行できます。
+- `task list -q` と保存済みビューの検索構文は共通です。空白区切りは AND、引用符はフレーズ、先頭の `-` は除外です。例は `updated:<3d -type:bug`。既定の検索範囲に完了・却下を含めるには `is:open,closed` を加えます。`--any` は肯定の自由語だけを OR にします。`--file src/auth.ts` で本文とノートを絞れます。
+
+## Web UI
+
+`fury browser` は `127.0.0.1:4747` で Web UI を起動して開きます（ポートは `--port` で変更できます）。コードのリポジトリ内で実行するとそのリポジトリを、それ以外の場所では `repos` の全リポジトリを表示します。同じポートで fury が起動済みなら、ページを開くだけです。CLI やエディタでの編集は自動で反映されます。
+
+- **Inbox** は新しいタスクを日付ごとに表示します。Space で選択してまとめてトリアージでき、U で直前の一括操作を戻せます。Undo は作業ツリーと操作者ごとに記録され、変更対象の状態・優先度・ラベルが一致する場合だけ実行できます。
+- **Tasks** は Inbox 以外のタスクを状態ごとに表示します。各グループは折りたためます。Done と Dismissed は最初から畳まれています。
+- サイドバーの **Views** は `fury.yaml` の保存済みビューです。開くと絞り込みのドロップダウンに条件が入ります。
+- **Pull Requests** は open なプルリクエストを表示します（[プルリクエスト](#プルリクエスト)を参照）。
+
+一覧の上のドロップダウンで、リポジトリ、状態、優先度、ラベルのグループごとに絞り込めます。サイドバーの検索欄はタイトル、本文、ノートを自由語で探します。検索構文を書いても絞り込みにはならず、文字列として探します。
+
+| キー | 操作 |
+| --- | --- |
+| `/` | 検索欄に移動 |
+| `J` / `K` または `↓` / `↑` | 移動 |
+| `Space` | 選択（Inbox） |
+| `Esc` | 選択を解除 |
+| `1`〜`6` | inbox、todo、in-progress、in-review、done、dismissed に変更 |
+| `A` / `X` | todo に受理 / 却下 |
+| `U` | 直前のトリアージを戻す |
+
+## 設定
 
 ### Git と共有設定
 
@@ -75,13 +99,13 @@ fury browser --no-open
 
 進行中は `tasks/`、完了は `done/`、却下は `dismissed/` に保存します。3 ディレクトリ全体の最大番号に 1 を加えて採番します。別の clone や worktree で同じ番号が発行された場合は両方の内容を保持し、片方のファイル名と YAML の id を空き番号に変更し、`fury doctor` で確認してください。
 
-### プルリクエスト
+## プルリクエスト
 
 Web UI の Pull Requests ページに、`repos` に登録した GitHub リポジトリの open なプルリクエスト（draft とマージキュー中のものを含む）を、次に必要な対応ごとに分けて表示します。`fury browser` はページを開いたときと、開いている間は数分おきに GitHub から取得します。取得結果は 1 分間使い回し、**Refresh from GitHub** で取り直します。ディスクには保存しません。CLI にプルリクエストのコマンドはありません。`gh pr list` や `gh pr status` を使ってください。
 
 ## 開発
 
-Go、Node.js、pnpm とリンターは [mise](https://mise.jdx.dev) で、git hooks は [hk](https://hk.jdx.dev) で管理しています。
+Go、Node.js、pnpm とリンターは [mise](https://mise.jdx.dev) で、git hooks は [hk](https://hk.jdx.dev) で管理しています。コーディングエージェントは構成とルールを [AGENTS.md](AGENTS.md) で確認してください。Go とフロントエンドのカバレッジはどちらも 100% を保つ必要があります。
 
 ```sh
 mise install
@@ -91,12 +115,11 @@ mise run build      # web/ と bin/fury をビルドする
 mise run test
 mise run coverage   # Go のテストと octocov のカバレッジレポート
 mise run lint
-(cd web && pnpm coverage)
+(cd web && pnpm coverage && pnpm typecheck)
 (cd web && pnpm lint && pnpm fmt:check && pnpm knip)   # oxlint、oxfmt と knip
 ```
 
 GitHub Actions はコミット SHA で固定し（`uses: actions/checkout@<sha> # v7.0.1`）、`.github/workflows/actions.lock` でロックしています。`uses:` の行を変えたら `gh actions-lock --no-narrow` を実行し、ロックファイルをコミットしてください。CI は arbitre、ghalint、zizmor でワークフローを検査し、ロックファイルを検証します。`mise.toml` のツールのバージョンを変えたら `mise lock` を実行してください。
-
 
 Web UI を開発するときは、`fury browser --no-open` を起動したまま `cd web && pnpm dev` を実行します。Vite の開発サーバーが API へのリクエストをポート 4747 に転送します。fury を起動せずに作業する場合は、代わりに `pnpm dev:mock` を実行します。開発サーバーがメモリ上のサンプルのタスクと PR で API に応答します。編集した内容は、開発サーバーを再起動すると元に戻ります。
 
