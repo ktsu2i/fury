@@ -239,11 +239,7 @@ it("shows PRs with an empty task tree and refreshes only on request", async () =
   expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
   expect(post).not.toHaveBeenCalled();
   await user.click(button(/Release/));
-  await user.click(
-    within(screen.getByRole("navigation")).getByRole("button", {
-      name: /org\/app/,
-    }),
-  );
+  await user.selectOptions(screen.getByLabelText("Repository"), "org/app");
   state.prs = [];
   await user.click(button(/Refresh from GitHub/));
   await screen.findByText(/No pull requests cached/);
@@ -346,34 +342,38 @@ it("folds done and dismissed tasks and restores them", async () => {
     screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ }),
   ).toHaveLength(0);
 });
-it("keeps the repository list in place when one is picked", async () => {
-  const { user, state, events } = mount();
+it("filters each list by repository from above it, not the sidebar", async () => {
+  const { user, state, events, fetch } = mount();
   await screen.findByText("Next");
   state.tasks = [
     { ...task, repo: "org/web" },
     { ...another, repo: "org/api" },
   ];
+  state.prs = [{ ...pr, repo: "org/cli" }];
   events.dispatchEvent(new Event("change"));
-  const nav = within(await screen.findByRole("navigation"));
-  const names = () =>
-    nav
-      .getAllByRole("button", { name: /^(All repositories|org\/)/ })
-      .map((b) => b.textContent);
+  // The sidebar names only pages and views.
+  const nav = within(screen.getByRole("navigation"));
+  expect(nav.queryByText(/org\//)).toBeNull();
+  const filter = () => screen.getByLabelText<HTMLSelectElement>("Repository");
+  const choices = () => [...filter().options].map((o) => o.textContent);
+  // The choices are fury.yaml's repos, then this page's, in a fixed order.
   await waitFor(() =>
-    expect(names()).toEqual([
-      "All repositories2",
-      "org/app0",
-      "org/api1",
-      "org/web1",
-    ]),
+    expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]),
   );
-  await user.click(nav.getByRole("button", { name: /org\/web/ }));
-  expect(names().map((n) => n!.replace(/\d+$/, ""))).toEqual([
-    "All repositories",
-    "org/app",
-    "org/api",
-    "org/web",
-  ]);
+  await user.selectOptions(filter(), "org/web");
+  await waitFor(() =>
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/tasks?q=status%3Ainbox&repo=org%2Fweb",
+      undefined,
+    ),
+  );
+  expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]);
+  // Sidebar counts stay those of every repository.
+  expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("2");
+  await user.selectOptions(filter(), "");
+  await user.click(button(/Pull Requests/));
+  await screen.findByRole("heading", { level: 2, name: "Release" });
+  expect(choices()).toEqual(["All repositories", "org/app", "org/cli"]);
 });
 it("orders PR groups and folds merged and closed ones", async () => {
   const { user, state, events } = mount();
