@@ -147,7 +147,7 @@ const tint = (color: string, amount: number) =>
 /** Inline colors for something that shows a status: text, border, fill. */
 export function statusTone(status: string) {
   const color = statusColor[status] ?? "#8a8f98";
-  return { color, borderColor: tint(color, 45), background: tint(color, 12) };
+  return { color, borderColor: tint(color, 45), backgroundColor: tint(color, 12) };
 }
 export function StatusMark({ status, size = 12 }: { status: string; size?: number }) {
   const color = statusColor[status] ?? "#8a8f98";
@@ -269,7 +269,7 @@ export function RepoFilter({
       aria-label="Repository"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={css.field + " max-w-56 cursor-pointer"}
+      className={css.field + " max-w-56 cursor-pointer pr-7"}
     >
       <option value="">All repositories</option>
       {repos.map((r) => (
