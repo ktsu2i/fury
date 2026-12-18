@@ -57,22 +57,22 @@ Statuses are inbox, todo, in-progress, in-review, done and dismissed. Inside a c
 
 ```yaml
 git:
-  auto_commit: false     # true commits each change to the affected files
-repos:                   # repositories to manage
+  auto_commit: false           # true commits each change to the affected files
+repos:                         # repositories to manage
   - owner/app
-labels:                  # labels are written group:value, e.g. type:bug
+labels:                        # labels are written group:value, e.g. type:bug
   type:
-    single: true         # at most one value per task
+    single: true               # at most one value per task
     values:
       - name: bug
       - name: feature
 priorities:
-  values: [high, medium, low]   # highest first
+  values: [high, medium, low]  # highest first
   default: medium
-views:                   # saved queries in the Web UI sidebar
+views:                         # saved queries in the Web UI sidebar
   - name: High priority
     query: priority:high
-template: |              # body for a new task created without one
+template: |                    # body for a new task created without one
   ## Acceptance criteria
 ```
 

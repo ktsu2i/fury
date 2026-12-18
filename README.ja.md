@@ -57,22 +57,22 @@ fury agent-guide                               # コーディングエージェ�
 
 ```yaml
 git:
-  auto_commit: false     # true にすると変更ごとに対象ファイルをコミット
-repos:                   # 管理するリポジトリ
+  auto_commit: false           # true にすると変更ごとに対象ファイルをコミット
+repos:                         # 管理するリポジトリ
   - owner/app
-labels:                  # ラベルは group:value で書く（例: type:bug）
+labels:                        # ラベルは group:value で書く（例: type:bug）
   type:
-    single: true         # 1 タスクに 1 つまで
+    single: true               # 1 タスクに 1 つまで
     values:
       - name: bug
       - name: feature
 priorities:
-  values: [high, medium, low]   # 高い順
+  values: [high, medium, low]  # 高い順
   default: medium
-views:                   # Web UI のサイドバーに出す保存済みクエリ
+views:                         # Web UI のサイドバーに出す保存済みクエリ
   - name: High priority
     query: priority:high
-template: |              # 本文なしで作ったタスクの本文
+template: |                    # 本文なしで作ったタスクの本文
   ## Acceptance criteria
 ```
 
