@@ -28,13 +28,7 @@ export function StatusMark({ status, size = 12 }: { status: string; size?: numbe
   const color = statusColor[status] ?? "#8a8f98";
   const filled = status === "done" || status === "dismissed";
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 12 12"
-      aria-hidden="true"
-      className="flex-none"
-    >
+    <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" className="flex-none">
       <circle
         cx="6"
         cy="6"
@@ -44,12 +38,8 @@ export function StatusMark({ status, size = 12 }: { status: string; size?: numbe
         strokeWidth="1.5"
         strokeDasharray={status === "inbox" ? "2 1.6" : undefined}
       />
-      {status === "in_progress" && (
-        <path d="M6 2.75a3.25 3.25 0 0 1 0 6.5z" fill={color} />
-      )}
-      {status === "in_review" && (
-        <path d="M6 6V2.75A3.25 3.25 0 1 1 2.75 6z" fill={color} />
-      )}
+      {status === "in_progress" && <path d="M6 2.75a3.25 3.25 0 0 1 0 6.5z" fill={color} />}
+      {status === "in_review" && <path d="M6 6V2.75A3.25 3.25 0 1 1 2.75 6z" fill={color} />}
       {status === "done" && (
         <path
           d="M3.8 6.1l1.5 1.5 2.9-3"

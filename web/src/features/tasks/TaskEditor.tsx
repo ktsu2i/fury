@@ -49,12 +49,7 @@ export function TaskEditor({
           >
             <label className={label}>
               Title
-              <input
-                name="title"
-                required
-                defaultValue={task?.title}
-                className={css.input}
-              />
+              <input name="title" required defaultValue={task?.title} className={css.input} />
             </label>
             <label className={label}>
               Body
@@ -109,9 +104,7 @@ export function TaskEditor({
                   labels={labels}
                   onToggle={(name, active, single) => {
                     const next = labels.filter(
-                      (l) =>
-                        l !== name &&
-                        (!single || l.split(":")[0] !== name.split(":")[0]),
+                      (l) => l !== name && (!single || l.split(":")[0] !== name.split(":")[0]),
                     );
                     setLabels(active ? next : [...next, name]);
                   }}

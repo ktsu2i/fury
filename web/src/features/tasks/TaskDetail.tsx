@@ -35,11 +35,7 @@ export function TaskDetail({
         <span className="truncate">{short(t.repo)}</span>
         <span className="flex-1" />
         {updated && <span>Updated {updated}</span>}
-        <button
-          type="button"
-          onClick={edit}
-          className={css.btn + " " + css.quiet + " h-7"}
-        >
+        <button type="button" onClick={edit} className={css.btn + " " + css.quiet + " h-7"}>
           Edit
         </button>
       </div>
@@ -69,9 +65,7 @@ export function TaskDetail({
           <LabelPicker
             cfg={cfg}
             labels={t.labels ?? []}
-            onToggle={(name, active) =>
-              change({ [active ? "remove" : "add"]: [name] })
-            }
+            onToggle={(name, active) => change({ [active ? "remove" : "add"]: [name] })}
           />
           <span className={css.key}>Repository</span>
           <span className="truncate">{t.repo}</span>
@@ -105,10 +99,7 @@ export function TaskDetail({
               className={css.input + " resize-y text-[13px]"}
             />
             <div className="flex justify-end">
-              <button
-                className={css.btn + " " + css.ghost}
-                disabled={busy || !note.trim()}
-              >
+              <button className={css.btn + " " + css.ghost} disabled={busy || !note.trim()}>
                 Append note
               </button>
             </div>
@@ -140,9 +131,7 @@ export function TaskDetail({
           <button
             type="button"
             disabled={busy}
-            onClick={() =>
-              change({ status: t.status === "dismissed" ? "inbox" : "todo" })
-            }
+            onClick={() => change({ status: t.status === "dismissed" ? "inbox" : "todo" })}
             className={css.btn + " " + css.primary}
           >
             {t.status === "dismissed" ? "Restore to Inbox" : "Reopen"}

@@ -62,9 +62,7 @@ function matcher(query: string) {
       rest === undefined
         ? [
             (t: Task) =>
-              (t.title + "\n" + t.body + "\n" + t.notes)
-                .toLowerCase()
-                .includes(key.toLowerCase()),
+              (t.title + "\n" + t.body + "\n" + t.notes).toLowerCase().includes(key.toLowerCase()),
           ]
         : rest.split(",").map(one);
     return (t: Task) => alternatives.some((a) => a(t)) !== neg;
@@ -97,8 +95,7 @@ function label(t: Task, add: string[] = [], remove: string[] = []) {
   for (const l of add) {
     const [group, value] = l.split(":") as [string, string?];
     const g = config.labels?.find((x) => x.name === group);
-    if (!g || !g.values.some((v) => v.name === value))
-      throw new Error(`unknown label "${l}"`);
+    if (!g || !g.values.some((v) => v.name === value)) throw new Error(`unknown label "${l}"`);
     if (g.single) labels = labels.filter((x) => !x.startsWith(group + ":"));
     if (!labels.includes(l)) labels.push(l);
   }
@@ -125,8 +122,14 @@ export function mockApi(): Plugin {
     const many = ids.length > 1;
     if (
       many &&
-      (!e.status || e.title !== undefined || e.body !== undefined || e.priority ||
-        e.note || e.add?.length || e.remove?.length || e.checklist)
+      (!e.status ||
+        e.title !== undefined ||
+        e.body !== undefined ||
+        e.priority ||
+        e.note ||
+        e.add?.length ||
+        e.remove?.length ||
+        e.checklist)
     )
       throw new Error("multiple IDs require a status-only edit");
     const result: Task[] = [];
@@ -162,8 +165,7 @@ export function mockApi(): Plugin {
   function create(c: Partial<Task> & { labels?: string[] }) {
     if (!c.title?.trim()) throw new Error("title required");
     const st = c.status || "inbox";
-    if (st !== "inbox" && st !== "todo")
-      throw new Error("initial status must be inbox or todo");
+    if (st !== "inbox" && st !== "todo") throw new Error("initial status must be inbox or todo");
     const t = touch({
       id: "TASK-" + next++,
       title: c.title,
@@ -230,13 +232,15 @@ export function mockApi(): Plugin {
         }
         case "prs": {
           const repo = url.searchParams.get("repo");
-          return send(200, prs().filter((p) => !repo || p.repo === repo));
+          return send(
+            200,
+            prs().filter((p) => !repo || p.repo === repo),
+          );
         }
       }
     }
     const action = posts[route];
-    if (req.method !== "POST" || !action)
-      return send(404, { error: "not found" });
+    if (req.method !== "POST" || !action) return send(404, { error: "not found" });
     let raw = "";
     for await (const chunk of req) raw += chunk;
     try {

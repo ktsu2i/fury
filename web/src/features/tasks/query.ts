@@ -23,9 +23,7 @@ export function fromView(query: string, cfg: Config) {
   const options: Record<string, string[]> = {
     status: statuses.filter((s) => s !== "inbox"),
     priority: cfg.priorities.values,
-    ...Object.fromEntries(
-      (cfg.labels ?? []).map((g) => [g.name, g.values.map((v) => v.name)]),
-    ),
+    ...Object.fromEntries((cfg.labels ?? []).map((g) => [g.name, g.values.map((v) => v.name)])),
   };
   const filters: Record<string, string> = {};
   const rest: string[] = [];
@@ -61,9 +59,7 @@ export function taskQuery({
 }) {
   return [
     inbox ? "status:inbox" : filters.status ? "" : "is:open,closed",
-    !inbox && !filters.status && !/(^|\s)-?status:/i.test(view)
-      ? "-status:inbox"
-      : "",
+    !inbox && !filters.status && !/(^|\s)-?status:/i.test(view) ? "-status:inbox" : "",
     view,
     ...Object.entries(filters)
       .filter(([k, v]) => v && !(inbox && k === "status"))

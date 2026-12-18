@@ -4,14 +4,12 @@ export const css = {
   primary: "border-0 bg-accent text-bg hover:bg-white",
   ghost: "border border-edge bg-transparent text-ink hover:bg-raised",
   quiet: "border border-[#232427] bg-transparent text-ink-soft hover:bg-raised",
-  field:
-    "h-7 min-w-0 rounded-md border border-edge-soft bg-panel px-2.5 text-[12.5px] text-ink",
+  field: "h-7 min-w-0 rounded-md border border-edge-soft bg-panel px-2.5 text-[12.5px] text-ink",
   /** A dropdown that changes a value in a detail pane. */
   select:
     "h-7 cursor-pointer rounded-md border border-edge-soft bg-panel pr-7 pl-2 text-[13px] text-ink",
   /** A text box or dropdown in a form. */
-  input:
-    "w-full rounded-[7px] border border-edge bg-bg px-[11px] py-[7px] text-sm text-ink",
+  input: "w-full rounded-[7px] border border-edge bg-bg px-[11px] py-[7px] text-sm text-ink",
   list: "relative flex min-h-0 min-w-0 flex-col border-line max-lg:h-[60vh] max-lg:flex-none lg:border-r lg:last:col-span-2",
   detail: "flex min-h-0 min-w-0 flex-col max-lg:flex-none max-lg:border-t max-lg:border-line",
   body: "flex flex-1 flex-col gap-5 overflow-auto px-6 pt-[22px] pb-6",

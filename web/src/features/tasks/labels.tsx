@@ -14,8 +14,7 @@ const named: Record<string, string> = {
   security: "#ec4899",
 };
 
-export const labelColor = (label: string) =>
-  named[label.split(":").at(-1)!] ?? hue(label);
+export const labelColor = (label: string) => named[label.split(":").at(-1)!] ?? hue(label);
 
 export const LabelChip = ({ label }: { label: string }) => (
   <Chip color={labelColor(label)}>{label}</Chip>
@@ -96,15 +95,21 @@ export function LabelPicker({
               onClick={() => onToggle(l, true)}
               className="flex size-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-mute hover:bg-raised hover:text-ink"
             >
-              <svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+              <svg
+                width="8"
+                height="8"
+                viewBox="0 0 8 8"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M1.5 1.5l5 5M6.5 1.5l-5 5" />
               </svg>
             </button>
           </span>
         ))}
-        {!labels.length && !editing && (
-          <span className="text-[13px] text-mute">No labels</span>
-        )}
+        {!labels.length && !editing && <span className="text-[13px] text-mute">No labels</span>}
         <button
           type="button"
           aria-expanded={editing}

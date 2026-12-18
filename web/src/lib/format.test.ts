@@ -11,8 +11,7 @@ it("formats relative times and date groups", () => {
   expect(ago(before(7200), now.getTime())).toBe("2 hr. ago");
   expect(ago(before(86400), now.getTime())).toBe("yesterday");
   const local = new Date(2026, 11, 18, 12);
-  const at = (days: number) =>
-    new Date(local.getTime() - days * 86400e3).toISOString();
+  const at = (days: number) => new Date(local.getTime() - days * 86400e3).toISOString();
   expect(day(at(0), local)).toBe("Today");
   expect(day(at(1), local)).toBe("Yesterday");
   expect(day(at(3), local)).toBe("This week");

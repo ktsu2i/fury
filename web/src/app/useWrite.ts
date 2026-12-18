@@ -10,8 +10,7 @@ export function useWrite() {
   const client = useQueryClient();
   const writing = useRef(false);
   const mutation = useMutation({
-    mutationFn: ({ path, data }: { path: string; data: object }) =>
-      request(path, data),
+    mutationFn: ({ path, data }: { path: string; data: object }) => request(path, data),
     onSettled: async () => {
       try {
         await client.invalidateQueries();

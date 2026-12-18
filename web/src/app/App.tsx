@@ -20,9 +20,7 @@ export function App() {
   const [view, setView] = useState("");
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
-  const [repo, setRepo] = useState(
-    new URLSearchParams(location.search).get("repo") ?? "",
-  );
+  const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
   // The repository the page was opened on; see usePulls.
   const [opened] = useState(repo);
   // Plain words from the sidebar's search box; they narrow every page.
@@ -52,20 +50,14 @@ export function App() {
   // listed, then those of this page's tasks or PRs alphabetically, then the
   // one picked from the URL if nothing names it.
   const repos = [
-    ...new Set([
-      ...(cfg?.repos ?? []),
-      ...data.map((t) => t.repo).toSorted(),
-      repo,
-    ]),
+    ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
   ].filter(Boolean);
   // Sidebar counts are of open work in every repository: open PRs, no done
   // or dismissed tasks. The repository filter narrows only the list it sits
   // above.
   const counts = {
     Inbox: all.data?.filter((t) => t.status === "inbox").length,
-    Tasks: all.data?.filter(
-      (t) => !["inbox", "done", "dismissed"].includes(t.status),
-    ).length,
+    Tasks: all.data?.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
     "Pull Requests": pulls.data?.length,
   };
   const shared = {
@@ -90,11 +82,7 @@ export function App() {
         editing={!!editor}
       />
       {prs ? (
-        <PullRequestsPage
-          {...shared}
-          opened={opened}
-          refresh={() => write("refresh", {})}
-        />
+        <PullRequestsPage {...shared} opened={opened} refresh={() => write("refresh", {})} />
       ) : (
         <TasksPage
           {...shared}
