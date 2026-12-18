@@ -15,9 +15,10 @@ import (
 
 	"modernc.org/sqlite"
 
-	"github.com/ktsu2i/fury/internal/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/store"
 )
 
 // ErrInjected is the error an armed Injector returns.
@@ -65,7 +66,7 @@ func open(t testing.TB, inj *Injector) (*sql.DB, *Injector) {
 	db := sql.OpenDB(&connector{dsn: store.DSN(":memory:"), inj: inj})
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
-	require.NoError(t, store.Migrate(context.Background(), db), "migrate")
+	require.NoError(t, store.Migrate(t.Context(), db), "migrate")
 	return db, inj
 }
 

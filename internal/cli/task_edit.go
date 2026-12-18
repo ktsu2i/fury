@@ -86,7 +86,7 @@ With flags, only those fields change and no editor opens (for Agents).`,
 			in.AddLabels, in.RemoveLabels = addLabels, removeLabels
 			interactive := in.Title == nil && in.Body == nil && in.Priority == nil && len(addLabels) == 0 && len(removeLabels) == 0
 			if interactive {
-				edited, err := editInEditor(a, taskEditDoc(before))
+				edited, err := editInEditor(cmd.Context(), a, taskEditDoc(before))
 				if err != nil {
 					return err
 				}
@@ -147,7 +147,7 @@ func taskEditDoc(t service.Task) string {
 var createTemp = os.CreateTemp
 
 // editInEditor opens content in $VISUAL / $EDITOR and returns the saved text.
-func editInEditor(a *app, content string) (string, error) {
+func editInEditor(ctx context.Context, a *app, content string) (string, error) {
 	editor := os.Getenv("VISUAL")
 	if editor == "" {
 		editor = os.Getenv("EDITOR")
@@ -165,7 +165,7 @@ func editInEditor(a *app, content string) (string, error) {
 		return "", err
 	}
 	// The editor value may carry arguments, e.g. "code --wait".
-	cmd := exec.Command("sh", "-c", editor+` "$1"`, "fury-editor", f.Name())
+	cmd := exec.CommandContext(ctx, "sh", "-c", editor+` "$1"`, "fury-editor", f.Name())
 	if in, ok := a.stdin.(*os.File); ok {
 		cmd.Stdin = in
 	} else {

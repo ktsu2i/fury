@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestRunsDatabaseFailures(t *testing.T) {
@@ -39,7 +40,7 @@ func TestRunsDatabaseFailures(t *testing.T) {
 		f := newFx(t)
 		c := f.claimed("x")
 		return f, func() error {
-			_, err := f.svc.UpdateRun(f.ctx, c.Run.ID, service.UpdateRunInput{SessionURL: ptr("https://s"), Extend: time.Hour})
+			_, err := f.svc.UpdateRun(f.ctx, c.Run.ID, service.UpdateRunInput{SessionURL: new("https://s"), Extend: time.Hour})
 			return err
 		}
 	})

@@ -3,11 +3,12 @@ package service_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestPRsDatabaseFailures(t *testing.T) {
@@ -46,7 +47,7 @@ func TestListPRsEdges(t *testing.T) {
 	f := newFx(t)
 	prs, err := f.svc.ListPRs(f.ctx, service.PRListOptions{})
 	require.NoError(t, err, "no PRs: %v", prs)
-	assert.Len(t, prs, 0, "no PRs: %v %v", prs, err)
+	assert.Empty(t, prs, "no PRs: %v %v", prs, err)
 	gh := &fakeGH{prs: []github.PR{pr(2, "closed", "x", ""), pr(1, "closed", "y", "")}}
 	_, err = f.svc.SyncPRs(f.ctx, gh, f.repo.ID, true)
 	require.NoError(t, err)

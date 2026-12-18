@@ -3,7 +3,6 @@ package cli
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 
@@ -79,7 +78,7 @@ func (a *app) currentRepo(ctx context.Context) (service.Repository, *config.Conf
 	}
 	detected, err := config.DetectRepo(ctx, a.dir)
 	if errors.Is(err, config.ErrNotRepository) {
-		return service.Repository{}, nil, fmt.Errorf("not inside a git repository; run in a repository or pass --repo owner/name")
+		return service.Repository{}, nil, errors.New("not inside a git repository; run in a repository or pass --repo owner/name")
 	}
 	if err != nil {
 		return service.Repository{}, nil, err

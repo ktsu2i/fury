@@ -6,15 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-func ptr(s string) *string { return &s }
 
 // fx is a service on a fault-injecting database with one repository.
 type fx struct {
@@ -38,7 +37,7 @@ func testConfig() *config.Config {
 func newFx(t testing.TB) *fx {
 	t.Helper()
 	db, inj := dbtest.Open(t)
-	f := &fx{t: t, ctx: context.Background(), svc: service.New(db), inj: inj, cfg: testConfig()}
+	f := &fx{t: t, ctx: t.Context(), svc: service.New(db), inj: inj, cfg: testConfig()}
 	f.repo = f.must1(f.svc.EnsureRepository(f.ctx, config.Repo{RemoteURL: "github.com/k/r", Owner: "k", Name: "r", Root: t.TempDir()}, f.cfg))
 	return f
 }
@@ -111,7 +110,7 @@ func exhaust(t *testing.T, name string, setup func(t testing.TB) (*fx, func() er
 
 func TestScanAllScanError(t *testing.T) {
 	db, _ := dbtest.Open(t)
-	rows, err := db.QueryContext(context.Background(), `SELECT 'not a number'`)
+	rows, err := db.QueryContext(t.Context(), `SELECT 'not a number'`)
 	_, err = service.ScanAll(rows, err, func(rows *sql.Rows, n *int64) error { return rows.Scan(n) })
 	assert.Error(t, err, "a failing scan should fail")
 }

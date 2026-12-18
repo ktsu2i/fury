@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -255,10 +256,5 @@ func (c *Config) CheckLabel(group, value string) error {
 
 // HasPriority reports whether p is a configured priority.
 func (c *Config) HasPriority(p string) bool {
-	for _, v := range c.Priorities.Values {
-		if v == p {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(c.Priorities.Values, p)
 }

@@ -1,15 +1,15 @@
-package cli
+package cli_test
 
 import (
-	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestRunLifecycle(t *testing.T) {
@@ -42,7 +42,7 @@ func TestRunLifecycle(t *testing.T) {
 	_, err := e.run("run", "finish", "TASK-1")
 	assert.Error(t, err, "finishing twice should fail")
 	out = e.mustRun("run", "list", "--active", "--compact")
-	assert.Equal(t, "", strings.TrimSpace(out), "no active runs expected:\n%s", out)
+	assert.Empty(t, strings.TrimSpace(out), "no active runs expected:\n%s", out)
 	// Claimed again after release.
 	out = e.mustRun("task", "claim", "--next", "--compact")
 	assert.True(t, strings.HasPrefix(out, "TASK-2 "), "reclaim: %s", out)
@@ -63,24 +63,24 @@ func TestRunCommandCases(t *testing.T) {
 		{name: "run update nothing", args: []string{"run", "update", "TASK-3"}, err: "--session-url"},
 		{name: "run list json", args: []string{"run", "list", "--json"}, out: `"agent": "claude"`},
 		{name: "run list none", args: []string{"run", "list", "--active"}, out: "No Runs", before: func(t *testing.T, e *testEnv) {
-			_, err := e.svc.FinishRun(context.Background(), 1, "", "claude")
+			_, err := e.svc.FinishRun(t.Context(), 1, "", "claude")
 			require.NoError(t, err)
 		}},
 		{name: "run list compact expired", args: []string{"run", "list", "--compact"}, out: "[expired]", before: func(t *testing.T, e *testEnv) {
-			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			_, err := e.svc.Claim(t.Context(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
 			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
 		}},
 		{name: "run list text expired", args: []string{"run", "list"}, out: "(expired)", before: func(t *testing.T, e *testEnv) {
-			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			_, err := e.svc.Claim(t.Context(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
 			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
 		}},
 		{name: "run list finished", args: []string{"run", "list"}, out: "finished", before: func(t *testing.T, e *testEnv) {
-			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			_, err := e.svc.Claim(t.Context(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
 			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
-			_, err = e.svc.FinishRun(context.Background(), 1, "", "claude")
+			_, err = e.svc.FinishRun(t.Context(), 1, "", "claude")
 			require.NoError(t, err)
 		}},
 	})

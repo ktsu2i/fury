@@ -1,39 +1,41 @@
-package domain
+package domain_test
 
 import (
 	"testing"
+
+	"github.com/ktsu2i/fury/internal/domain"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestTransition(t *testing.T) {
 	ok := []struct {
-		from, to Status
-		by       Trigger
+		from, to domain.Status
+		by       domain.Trigger
 	}{
-		{StatusInbox, StatusTodo, TriggerApprove},
-		{StatusDismissed, StatusTodo, TriggerApprove},
-		{StatusInbox, StatusDismissed, TriggerDismiss},
-		{StatusTodo, StatusDismissed, TriggerDismiss},
-		{StatusTodo, StatusInProgress, TriggerClaim},
-		{StatusInProgress, StatusInReview, TriggerPROpen},
-		{StatusInReview, StatusDone, TriggerPRMerge},
-		{StatusInProgress, StatusTodo, TriggerRequeue},
+		{domain.StatusInbox, domain.StatusTodo, domain.TriggerApprove},
+		{domain.StatusDismissed, domain.StatusTodo, domain.TriggerApprove},
+		{domain.StatusInbox, domain.StatusDismissed, domain.TriggerDismiss},
+		{domain.StatusTodo, domain.StatusDismissed, domain.TriggerDismiss},
+		{domain.StatusTodo, domain.StatusInProgress, domain.TriggerClaim},
+		{domain.StatusInProgress, domain.StatusInReview, domain.TriggerPROpen},
+		{domain.StatusInReview, domain.StatusDone, domain.TriggerPRMerge},
+		{domain.StatusInProgress, domain.StatusTodo, domain.TriggerRequeue},
 	}
 	for _, c := range ok {
-		assert.NoError(t, Transition(c.from, c.to, c.by), "%s %s→%s", c.by, c.from, c.to)
+		assert.NoError(t, domain.Transition(c.from, c.to, c.by), "%s %s→%s", c.by, c.from, c.to)
 	}
 	bad := []struct {
-		from, to Status
-		by       Trigger
+		from, to domain.Status
+		by       domain.Trigger
 	}{
-		{StatusInProgress, StatusTodo, TriggerApprove},
-		{StatusDone, StatusDismissed, TriggerDismiss},
-		{StatusInbox, StatusInProgress, TriggerClaim},
-		{StatusDone, StatusTodo, TriggerRequeue},
+		{domain.StatusInProgress, domain.StatusTodo, domain.TriggerApprove},
+		{domain.StatusDone, domain.StatusDismissed, domain.TriggerDismiss},
+		{domain.StatusInbox, domain.StatusInProgress, domain.TriggerClaim},
+		{domain.StatusDone, domain.StatusTodo, domain.TriggerRequeue},
 	}
 	for _, c := range bad {
-		err := Transition(c.from, c.to, c.by)
+		err := domain.Transition(c.from, c.to, c.by)
 		assert.Error(t, err, "%s %s→%s should fail", c.by, c.from, c.to)
 	}
 }

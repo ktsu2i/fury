@@ -1,18 +1,19 @@
-package dbtest
+package dbtest_test
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/dbtest"
 )
 
 func TestInjector(t *testing.T) {
-	ctx := context.Background()
-	db, inj := Open(t)
+	ctx := t.Context()
+	db, inj := dbtest.Open(t)
 	inj.Arm(0)
 	_, err := db.ExecContext(ctx, `SELECT 1`)
 	require.NoError(t, err)
@@ -20,20 +21,27 @@ func TestInjector(t *testing.T) {
 
 	inj.Arm(1)
 	_, err = db.ExecContext(ctx, `SELECT 1`)
-	assert.ErrorIs(t, err, ErrInjected, "exec")
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "exec")
 	inj.Arm(1)
-	_, err = db.QueryContext(ctx, `SELECT 1`)
-	assert.ErrorIs(t, err, ErrInjected, "query")
+	rows, err := db.QueryContext(ctx, `SELECT 1`)
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "query")
+	if err == nil {
+		defer rows.Close()
+		assert.NoError(t, rows.Err())
+	}
 	inj.Arm(1)
-	_, err = db.PrepareContext(ctx, `SELECT 1`)
-	assert.ErrorIs(t, err, ErrInjected, "prepare")
+	bad, err := db.PrepareContext(ctx, `SELECT 1`)
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "prepare")
+	if err == nil {
+		defer bad.Close()
+	}
 	inj.Arm(0)
 	st, err := db.PrepareContext(ctx, `SELECT 1`)
 	require.NoError(t, err)
-	_ = st.Close()
+	defer st.Close()
 	inj.Arm(1)
 	_, err = db.BeginTx(ctx, nil)
-	assert.ErrorIs(t, err, ErrInjected, "begin")
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "begin")
 
 	// A failed commit rolls back.
 	inj.Arm(3)
@@ -42,7 +50,7 @@ func TestInjector(t *testing.T) {
 	_, err = tx.ExecContext(ctx, `CREATE TABLE x (a)`)
 	require.NoError(t, err)
 	err = tx.Commit()
-	assert.ErrorIs(t, err, ErrInjected, "commit")
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "commit")
 	inj.Arm(0)
 	_, err = db.ExecContext(ctx, `SELECT * FROM x`)
 	assert.Error(t, err, "table of the failed commit exists")
@@ -58,26 +66,18 @@ func TestInjector(t *testing.T) {
 	c, err := db.Driver().Open("")
 	require.NoError(t, err)
 	_ = c.Close()
-	raw := &conn{inner: mustInner(t), inj: inj}
+	raw := dbtest.NewConn(t, inj)
 	inj.Arm(1)
 	_, err = raw.Prepare(`SELECT 1`)
-	assert.ErrorIs(t, err, ErrInjected, "Prepare")
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "Prepare")
 	inj.Arm(1)
 	_, err = raw.Begin()
-	assert.ErrorIs(t, err, ErrInjected, "Begin")
+	assert.ErrorIs(t, err, dbtest.ErrInjected, "Begin")
 	_ = raw.Close()
 }
 
-func mustInner(t *testing.T) innerConn {
-	t.Helper()
-	c, err := (&connector{dsn: ":memory:", inj: &Injector{}}).Connect(context.Background())
-	require.NoError(t, err)
-	return c.(*conn).inner
-}
-
 func TestConnectError(t *testing.T) {
-	c := &connector{dsn: "file:" + filepath.Join(t.TempDir(), "x") + "?_pragma=bogus(", inj: &Injector{}}
-	_, err := c.Connect(context.Background())
+	_, err := dbtest.Connect(t.Context(), "file:"+filepath.Join(t.TempDir(), "x")+"?_pragma=bogus(")
 	assert.Error(t, err, "bad DSN should fail")
 }
 
@@ -87,7 +87,7 @@ func TestOpenMigrateError(t *testing.T) {
 	for k := 6; k < 30 && !ft.failed; k++ {
 		func() {
 			defer func() { _ = recover() }()
-			open(ft, &Injector{failAt: k})
+			dbtest.OpenFailingAt(ft, k)
 		}()
 	}
 	assert.True(t, ft.failed, "a failing migration should fail the test")
@@ -103,9 +103,9 @@ func (f *fatalT) FailNow()              { f.failed = true; panic("fatal") }
 func (f *fatalT) Errorf(string, ...any) { f.errored = true }
 
 func TestExhaust(t *testing.T) {
-	ctx := context.Background()
-	Exhaust(t, func(t testing.TB) (*Injector, func() error) {
-		db, inj := Open(t)
+	ctx := t.Context()
+	dbtest.Exhaust(t, func(t testing.TB) (*dbtest.Injector, func() error) {
+		db, inj := dbtest.Open(t)
 		return inj, func() error {
 			if _, err := db.ExecContext(ctx, `SELECT 1`); err != nil {
 				return err
@@ -117,19 +117,19 @@ func TestExhaust(t *testing.T) {
 }
 
 func TestExhaustReportsProblems(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	ft := &fatalT{TB: t}
 	func() {
 		defer func() { _ = recover() }()
-		Exhaust(ft, func(t testing.TB) (*Injector, func() error) {
-			return &Injector{}, func() error { return errors.New("broken") }
+		dbtest.Exhaust(ft, func(t testing.TB) (*dbtest.Injector, func() error) {
+			return &dbtest.Injector{}, func() error { return errors.New("broken") }
 		})
 	}()
 	assert.True(t, ft.failed, "an operation failing on its own should be fatal")
 
 	ft = &fatalT{TB: t}
-	Exhaust(ft, func(t testing.TB) (*Injector, func() error) {
-		db, inj := Open(t)
+	dbtest.Exhaust(ft, func(t testing.TB) (*dbtest.Injector, func() error) {
+		db, inj := dbtest.Open(t)
 		return inj, func() error {
 			_, _ = db.ExecContext(ctx, `SELECT 1`) // swallowed
 			return nil

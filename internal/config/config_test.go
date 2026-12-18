@@ -1,4 +1,4 @@
-package config
+package config_test
 
 import (
 	"os"
@@ -6,12 +6,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ktsu2i/fury/internal/config"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestParse(t *testing.T) {
-	c, err := Parse([]byte(`
+	c, err := config.Parse([]byte(`
 labels:
   type:
     description: Kind
@@ -45,10 +47,10 @@ pr_sync:
 }
 
 func TestParseDefaults(t *testing.T) {
-	c, err := Parse([]byte(""))
+	c, err := config.Parse([]byte(""))
 	require.NoError(t, err)
 	require.Equal(t, "medium", c.Priorities.Default, "defaults wrong: %+v", c)
-	assert.Equal(t, DefaultPRSyncInterval, c.PRSync.Interval, "defaults wrong: %+v", c)
+	assert.Equal(t, config.DefaultPRSyncInterval, c.PRSync.Interval, "defaults wrong: %+v", c)
 }
 
 func TestParseErrors(t *testing.T) {
@@ -70,28 +72,28 @@ func TestParseErrors(t *testing.T) {
 		"priorities":   "priorities:\n  values: [P1, p2, p2]\n",
 		"bad interval": "pr_sync:\n  interval: soon\n",
 	} {
-		_, err := Parse([]byte(src))
+		_, err := config.Parse([]byte(src))
 		assert.Error(t, err, "%s: expected error", name)
 	}
 }
 
 func TestValidateEmptyPriorities(t *testing.T) {
-	c := Default()
+	c := config.Default()
 	c.Priorities.Values = nil
 	err := c.Validate()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "must not be empty", "got %v", err)
 	assert.False(t, c.HasPriority("medium"), "no priorities are defined")
-	c = Default()
-	g := LabelGroup{Name: "type", Values: []LabelValue{{Name: "bug"}}}
-	c.Labels = []LabelGroup{g, g}
+	c = config.Default()
+	g := config.LabelGroup{Name: "type", Values: []config.LabelValue{{Name: "bug"}}}
+	c.Labels = []config.LabelGroup{g, g}
 	err = c.Validate()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "duplicate group", "got %v", err)
 }
 
 func TestPriorityDefaultsToMiddle(t *testing.T) {
-	c, err := Parse([]byte("priorities:\n  values: [p0, p1, p2]\n"))
+	c, err := config.Parse([]byte("priorities:\n  values: [p0, p1, p2]\n"))
 	require.NoError(t, err, "got %+v", c)
 	assert.Equal(t, "p1", c.Priorities.Default, "got %+v %v", c, err)
 	err = c.CheckLabel("type", "bug")
@@ -99,17 +101,17 @@ func TestPriorityDefaultsToMiddle(t *testing.T) {
 }
 
 func TestLoad(t *testing.T) {
-	c, err := Load(t.TempDir())
+	c, err := config.Load(t.TempDir())
 	require.NoError(t, err, "missing file")
 	assert.Equal(t, "medium", c.Priorities.Default, "missing file: %v", err)
 	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, FileName), []byte("template: x\n"), 0o644))
-	c, err = Load(dir)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("template: x\n"), 0o644))
+	c, err = config.Load(dir)
 	require.NoError(t, err, "fury.yaml: %+v", c)
 	require.Equal(t, "x", c.Template, "fury.yaml: %+v %v", c, err)
 	assert.True(t, c.HasPriority("low"), "fury.yaml: %+v %v", c, err)
 	dir = t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(dir, FileName), 0o755))
-	_, err = Load(dir)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, config.FileName), 0o755))
+	_, err = config.Load(dir)
 	assert.Error(t, err, "an unreadable fury.yaml should fail")
 }

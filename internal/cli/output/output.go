@@ -164,7 +164,7 @@ func Task(w io.Writer, f Format, t service.Task) error {
 				who = " " + n.Author
 			}
 			fmt.Fprintf(w, "  %s%s\n", LocalTime(n.CreatedAt), who)
-			for _, l := range strings.Split(strings.TrimRight(n.Body, "\n"), "\n") {
+			for l := range strings.SplitSeq(strings.TrimRight(n.Body, "\n"), "\n") {
 				fmt.Fprintf(w, "    %s\n", l)
 			}
 		}

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -113,19 +114,14 @@ Done and dismissed tasks appear only with status:, is:open or is:closed.
 				}
 			}
 			if len(statuses) > 0 {
-				ph := ""
-				for i, s := range statuses {
+				for _, s := range statuses {
 					st, err := domain.ParseStatus(s)
 					if err != nil {
 						return err
 					}
-					if i > 0 {
-						ph += ","
-					}
-					ph += "?"
 					opts.Args = append(opts.Args, string(st))
 				}
-				opts.Where = "t.status IN (" + ph + ")"
+				opts.Where = "t.status IN (?" + strings.Repeat(",?", len(statuses)-1) + ")"
 				opts.IncludeClosed = true
 			}
 			ts, err := svc.ListTasks(ctx, opts)

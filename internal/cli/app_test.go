@@ -1,4 +1,4 @@
-package cli
+package cli_test
 
 import (
 	"bytes"
@@ -11,12 +11,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ktsu2i/fury/internal/cli"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // testEnv is an isolated database plus a git repository to run commands in.
@@ -49,7 +52,7 @@ func newTestEnv(t testing.TB) *testEnv {
 		{"init", "-q"},
 		{"remote", "add", "origin", "git@github.com:ktsu2i/blog.git"},
 	} {
-		out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput()
+		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", repo}, args...)...).CombinedOutput()
 		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
 	return &testEnv{t: t, repo: repo, gh: &fakeGitHub{}}
@@ -66,15 +69,10 @@ func (e *testEnv) runIn(dir, stdin string, args ...string) (string, error) {
 
 func (e *testEnv) runWith(dir string, stdin io.Reader, args ...string) (string, error) {
 	var out bytes.Buffer
-	a := newApp(&out, &out)
-	a.dir = dir
-	a.stdin = stdin
-	a.gh = e.gh
-	a.svc = e.svc
-	cmd := newRootCmd(a)
+	cmd, done := cli.NewTestRootCmd(cli.TestApp{Out: &out, Dir: dir, Stdin: stdin, GitHub: e.gh, Service: e.svc})
 	cmd.SetArgs(args)
 	err := cmd.Execute()
-	a.close()
+	done()
 	return out.String(), err
 }
 
@@ -99,7 +97,7 @@ func seededRepo(t *testing.T) *testEnv {
 // PR #8 not linked to any task.
 func faultEnv(t testing.TB, repo *testEnv) (*testEnv, *dbtest.Injector) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	db, inj := dbtest.Open(t)
 	svc := service.New(db)
 	e := &testEnv{t: t, repo: repo.repo, gh: &fakeGitHub{}, svc: svc}
@@ -202,7 +200,7 @@ func TestCommandsWithoutDatabase(t *testing.T) {
 }
 
 func TestGitHubClientDefault(t *testing.T) {
-	assert.NotNil(t, (&app{}).github(), "no default GitHub client")
+	assert.NotNil(t, cli.DefaultGitHub(), "no default GitHub client")
 }
 
 // dbCase is a command whose database error paths exhaustCommands walks.
@@ -238,7 +236,7 @@ func gitRepo(t testing.TB, origin, furyYAML string) string {
 		cmds = append(cmds, []string{"remote", "add", "origin", origin})
 	}
 	for _, args := range cmds {
-		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
 		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
 	if furyYAML != "" {

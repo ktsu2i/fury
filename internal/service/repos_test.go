@@ -5,10 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/config"
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/config"
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestReposDatabaseFailures(t *testing.T) {

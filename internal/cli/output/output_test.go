@@ -1,9 +1,11 @@
-package output
+package output_test
 
 import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/ktsu2i/fury/internal/cli/output"
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
@@ -24,9 +26,9 @@ func sample() service.Task {
 }
 
 func TestFlags(t *testing.T) {
-	for args, want := range map[string]Format{"": Text, "--json": JSON, "--compact": Compact, "--md": MD} {
+	for args, want := range map[string]output.Format{"": output.Text, "--json": output.JSON, "--compact": output.Compact, "--md": output.MD} {
 		cmd := &cobra.Command{Run: func(*cobra.Command, []string) {}}
-		get := Flags(cmd)
+		get := output.Flags(cmd)
 		if args != "" {
 			cmd.SetArgs([]string{args})
 		} else {
@@ -41,18 +43,18 @@ func TestTasks(t *testing.T) {
 	plain := sample()
 	plain.Labels, plain.Unseen, plain.Stalled = nil, false, false
 	ts := []service.Task{sample(), plain}
-	for _, f := range []Format{Text, Compact, JSON, MD} {
+	for _, f := range []output.Format{output.Text, output.Compact, output.JSON, output.MD} {
 		for _, showRepo := range []bool{false, true} {
 			var b bytes.Buffer
-			require.NoError(t, Tasks(&b, f, ts, showRepo))
+			require.NoError(t, output.Tasks(&b, f, ts, showRepo))
 			require.Contains(t, b.String(), "TASK-1", "%s showRepo=%v", f, showRepo)
-			assert.Equal(t, (showRepo || f == JSON), strings.Contains(b.String(), "k/r"), "%s showRepo=%v:\n%s", f, showRepo, b.String())
+			assert.Equal(t, (showRepo || f == output.JSON), strings.Contains(b.String(), "k/r"), "%s showRepo=%v:\n%s", f, showRepo, b.String())
 		}
 	}
 	var b bytes.Buffer
-	_ = Tasks(&b, Text, nil, false)
+	_ = output.Tasks(&b, output.Text, nil, false)
 	assert.Contains(t, b.String(), "No matching tasks", "empty")
-	got := CompactTask(sample(), true)
+	got := output.CompactTask(sample(), true)
 	assert.Equal(t, "TASK-1 k/r in-progress/high Fix (type:bug) [stalled]", got, "compact")
 }
 
@@ -60,19 +62,19 @@ func TestTask(t *testing.T) {
 	plain := sample()
 	plain.Run.SessionURL = ""
 	for _, task := range []service.Task{sample(), plain} {
-		for _, f := range []Format{Text, Compact, JSON, MD} {
+		for _, f := range []output.Format{output.Text, output.Compact, output.JSON, output.MD} {
 			var b bytes.Buffer
-			require.NoError(t, Task(&b, f, task))
+			require.NoError(t, output.Task(&b, f, task))
 			assert.Contains(t, b.String(), "Fix", "%s", f)
 		}
 	}
-	md := TaskMarkdown(sample())
+	md := output.TaskMarkdown(sample())
 	for _, want := range []string{"- Labels: type:bug", "- PR: [#2 pr](u) (open)", "## Notes", "(me)", "body"} {
 		assert.Contains(t, md, want, "markdown")
 	}
 }
 
 func TestLocalTime(t *testing.T) {
-	assert.Equal(t, "-", LocalTime(""), "empty time")
-	assert.NotEqual(t, "-", LocalTime("2026-12-18T00:00:00.000Z"), "stored time")
+	assert.Equal(t, "-", output.LocalTime(""), "empty time")
+	assert.NotEqual(t, "-", output.LocalTime("2026-12-18T00:00:00.000Z"), "stored time")
 }

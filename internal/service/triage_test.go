@@ -1,20 +1,20 @@
 package service_test
 
 import (
-	"context"
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/store"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestRequeueReleasesRun(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "fury.db"))
 	require.NoError(t, err)
 	defer db.Close()

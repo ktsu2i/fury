@@ -1,19 +1,20 @@
-package store
+package store_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/ktsu2i/fury/internal/store"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestOpenMigrates(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	path := filepath.Join(t.TempDir(), "sub", "fury.db")
-	db, err := Open(ctx, path)
+	db, err := store.Open(ctx, path)
 	require.NoError(t, err)
 	defer db.Close()
 
@@ -32,7 +33,7 @@ func TestOpenMigrates(t *testing.T) {
 	db.Close()
 
 	// Reopening is a no-op migration.
-	db2, err := Open(ctx, path)
+	db2, err := store.Open(ctx, path)
 	require.NoError(t, err)
 	db2.Close()
 }
@@ -40,29 +41,29 @@ func TestOpenMigrates(t *testing.T) {
 func TestDefaultPath(t *testing.T) {
 	t.Setenv("FURY_DB", "")
 	t.Setenv("FURY_HOME", "/h")
-	p, _ := DefaultPath()
+	p, _ := store.DefaultPath()
 	assert.Equal(t, filepath.Join("/h", "fury.db"), p, "FURY_HOME")
 	t.Setenv("FURY_HOME", "")
 	t.Setenv("HOME", "/home/u")
-	p, _ = DefaultPath()
+	p, _ = store.DefaultPath()
 	assert.Equal(t, filepath.Join("/home/u", ".fury", "fury.db"), p, "HOME")
 	t.Setenv("HOME", "")
-	_, err := DefaultPath()
+	_, err := store.DefaultPath()
 	assert.Error(t, err, "no home directory should fail")
 }
 
 func TestOpenErrors(t *testing.T) {
-	ctx := context.Background()
-	db, err := Open(ctx, ":memory:")
+	ctx := t.Context()
+	db, err := store.Open(ctx, ":memory:")
 	require.NoError(t, err)
 	db.Close()
 
 	file := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(file, []byte("not a database, not at all, really not"), 0o600))
-	_, err = Open(ctx, filepath.Join(file, "fury.db"))
+	_, err = store.Open(ctx, filepath.Join(file, "fury.db"))
 	assert.Error(t, err, "a database under a file should fail")
-	_, err = Open(ctx, file)
+	_, err = store.Open(ctx, file)
 	assert.Error(t, err, "a file that is not a database should fail")
-	err = Migrate(ctx, nil)
+	err = store.Migrate(ctx, nil)
 	assert.Error(t, err, "migrating no database should fail")
 }

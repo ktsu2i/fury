@@ -58,10 +58,10 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 
 			ln, err := listen("tcp", addr)
 			if err != nil {
-				if isFury(base) {
+				if isFury(ctx, base) {
 					fmt.Fprintf(a.stdout, "fury browser is already running at %s\n", base)
 					if !noOpen {
-						return openBrowser(base + page)
+						return openBrowser(ctx, base+page)
 					}
 					return nil
 				}
@@ -93,7 +93,7 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 
 			fmt.Fprintf(a.stdout, "fury browser: %s (Ctrl+C to stop)\n", base)
 			if !noOpen {
-				if err := openBrowser(base + page); err != nil {
+				if err := openBrowser(ctx, base+page); err != nil {
 					fmt.Fprintf(a.stderr, "Could not open the browser: %v\n", err)
 				}
 			}
@@ -116,15 +116,22 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 
 // Seams for tests: the listener, the built Web UI and the browser launcher.
 var (
-	listen      = net.Listen
-	webUI       = func() (fs.FS, bool) { return web.Dist(), web.Built() }
-	openBrowser = func(u string) error { return browserCmd(runtime.GOOS, u).Start() }
+	listen = net.Listen
+	webUI  = func() (fs.FS, bool) { return web.Dist(), web.Built() }
+	// The launcher must outlive the command, so it ignores cancellation.
+	openBrowser = func(ctx context.Context, u string) error {
+		return browserCmd(context.WithoutCancel(ctx), runtime.GOOS, u).Start()
+	}
 )
 
 // isFury reports whether a fury browser answers at base.
-func isFury(base string) bool {
+func isFury(ctx context.Context, base string) bool {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/health", http.NoBody)
+	if err != nil {
+		return false
+	}
 	c := &http.Client{Timeout: 2 * time.Second}
-	res, err := c.Get(base + "/api/health")
+	res, err := c.Do(req)
 	if err != nil {
 		return false
 	}
@@ -134,12 +141,12 @@ func isFury(base string) bool {
 }
 
 // browserCmd is the command that opens u in the default browser on goos.
-func browserCmd(goos, u string) *exec.Cmd {
+func browserCmd(ctx context.Context, goos, u string) *exec.Cmd {
 	switch goos {
 	case "darwin":
-		return exec.Command("open", u)
+		return exec.CommandContext(ctx, "open", u)
 	case "windows":
-		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+		return exec.CommandContext(ctx, "rundll32", "url.dll,FileProtocolHandler", u)
 	}
-	return exec.Command("xdg-open", u)
+	return exec.CommandContext(ctx, "xdg-open", u)
 }

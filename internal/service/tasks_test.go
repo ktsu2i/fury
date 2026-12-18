@@ -3,9 +3,10 @@ package service_test
 import (
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestTasksDatabaseFailures(t *testing.T) {

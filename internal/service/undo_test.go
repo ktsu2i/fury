@@ -3,9 +3,10 @@ package service_test
 import (
 	"testing"
 
-	"github.com/ktsu2i/fury/internal/service"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 func TestUndoDatabaseFailures(t *testing.T) {
@@ -14,7 +15,7 @@ func TestUndoDatabaseFailures(t *testing.T) {
 		a, b := f.task("a", "inbox", "type:bug"), f.task("b", "inbox")
 		_, err := f.svc.Dismiss(f.ctx, []int64{a.Number, b.Number}, "dup", "me")
 		f.must(err)
-		_, err = f.svc.UpdateTask(f.ctx, a.Number, f.cfg, service.UpdateTaskInput{Priority: ptr("high")}, "me")
+		_, err = f.svc.UpdateTask(f.ctx, a.Number, f.cfg, service.UpdateTaskInput{Priority: new("high")}, "me")
 		f.must(err)
 		return f, func() error {
 			if _, err := f.svc.Undo(f.ctx, "me"); err != nil {

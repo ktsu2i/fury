@@ -1,4 +1,4 @@
-package github
+package github_test
 
 import (
 	"context"
@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/ktsu2i/fury/internal/github"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,9 +46,9 @@ func TestFetchPRs(t *testing.T) {
 		_, _ = io.WriteString(w, page1)
 	}))
 	defer srv.Close()
-	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
+	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
 
-	prs, viewer, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{})
+	prs, viewer, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{})
 	require.NoError(t, err)
 	require.Equal(t, "ktsu2i", viewer, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
 	require.Len(t, prs, 2, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
@@ -61,10 +63,10 @@ func TestFetchPRs(t *testing.T) {
 	assert.Equal(t, "fix", p.CommitMessages[0], "converted: %+v", p)
 	require.Equal(t, "merged", prs[1].State, "second: %+v", prs[1])
 	require.Equal(t, "none", prs[1].CIState, "second: %+v", prs[1])
-	assert.Equal(t, "", prs[1].ReviewDecision, "second: %+v", prs[1])
+	assert.Empty(t, prs[1].ReviewDecision, "second: %+v", prs[1])
 
 	calls = 0
-	prs, _, err = c.FetchPRs(context.Background(), "k", "b", FetchOptions{Since: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
+	prs, _, err = c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{Since: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
 	require.NoError(t, err, "since: %d PRs, %d calls,", len(prs), calls)
 	require.Len(t, prs, 1, "since: %d PRs, %d calls, %v", len(prs), calls, err)
 	assert.Equal(t, 2, calls, "since: %d PRs, %d calls, %v", len(prs), calls, err)
@@ -75,28 +77,28 @@ func TestFetchErrors(t *testing.T) {
 		_, _ = io.WriteString(w, `{"data":{"viewer":{"login":"x"},"repository":null},"errors":[{"message":"Could not resolve"}]}`)
 	}))
 	defer srv.Close()
-	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	_, _, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{})
+	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
+	_, _, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Could not resolve", "got %v", err)
 }
 
 func TestNew(t *testing.T) {
-	c := New()
+	c := github.New()
 	require.Equal(t, "https://api.github.com/graphql", c.Endpoint, "got %+v", c)
 	assert.NotNil(t, c.Token, "got %+v", c)
 }
 
 func TestToken(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv("GITHUB_TOKEN", "env")
-	tok, err := GHToken(ctx)
+	tok, err := github.GHToken(ctx)
 	require.Equal(t, "env", tok, "GHToken: %q %v", tok, err)
 	assert.NoError(t, err, "GHToken: %q", tok)
 	t.Setenv("GITHUB_TOKEN", "")
-	cmd := ghTokenCmd
-	t.Cleanup(func() { ghTokenCmd = cmd })
+	cmd := *github.GHTokenCmd
+	t.Cleanup(func() { *github.GHTokenCmd = cmd })
 	for _, c := range []struct {
 		cmd  []string
 		want string
@@ -106,15 +108,15 @@ func TestToken(t *testing.T) {
 		{[]string{"true"}, "", false},
 		{[]string{"false"}, "", false},
 	} {
-		ghTokenCmd = c.cmd
-		tok, err := lookupToken(ctx)
+		*github.GHTokenCmd = c.cmd
+		tok, err := github.LookupToken(ctx)
 		require.Equal(t, c.want, tok, "%v: %q %v", c.cmd, tok, err)
 		assert.Equal(t, c.ok, (err == nil), "%v: %q %v", c.cmd, tok, err)
 	}
 }
 
 func TestFetchFailures(t *testing.T) {
-	ctx := context.Background()
+	ctx := t.Context()
 	tok := func(context.Context) (string, error) { return "tok", nil }
 	serve := func(status int, body string) *httptest.Server {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +126,7 @@ func TestFetchFailures(t *testing.T) {
 		t.Cleanup(srv.Close)
 		return srv
 	}
-	cases := map[string]*Client{
+	cases := map[string]*github.Client{
 		"token":    {Endpoint: "http://x", HTTP: http.DefaultClient, Token: func(context.Context) (string, error) { return "", io.EOF }},
 		"endpoint": {Endpoint: "://bad", HTTP: http.DefaultClient, Token: tok},
 		"status":   {Endpoint: serve(500, "").URL, HTTP: http.DefaultClient, Token: tok},
@@ -133,9 +135,9 @@ func TestFetchFailures(t *testing.T) {
 	}
 	down := serve(200, "")
 	down.Close()
-	cases["network"] = &Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
+	cases["network"] = &github.Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
 	for name, c := range cases {
-		_, _, err := c.FetchPRs(ctx, "k", "b", FetchOptions{})
+		_, _, err := c.FetchPRs(ctx, "k", "b", github.FetchOptions{})
 		assert.Error(t, err, "%s: expected an error", name)
 	}
 }
@@ -149,8 +151,8 @@ func TestFetchMaxAndCIStates(t *testing.T) {
 		node(1, "SUCCESS") + `,` + node(2, "PENDING") + `,` + node(3, "ERROR") + `]}}}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
 	defer srv.Close()
-	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	prs, _, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{Max: 2})
+	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
+	prs, _, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{Max: 2})
 	require.NoError(t, err, "got %+v", prs)
 	require.Len(t, prs, 2, "got %+v %v", prs, err)
 	require.Equal(t, "success", prs[0].CIState, "got %+v %v", prs, err)
