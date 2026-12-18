@@ -4,8 +4,7 @@ import type { Config } from "../src/features/config/config";
 import type { PR } from "../src/features/prs/pulls";
 import type { Task } from "../src/features/tasks/tasks";
 
-const ago = (minutes: number) =>
-  new Date(Date.now() - minutes * 60_000).toISOString();
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 export const config: Config = {
   repos: ["acme/app", "acme/web"],
@@ -99,8 +98,7 @@ export const tasks = (): Task[] => [
     status: "in_progress",
     priority: "high",
     labels: ["type:feature", "area:cli"],
-    notes:
-      "### 2026-12-18 10:02 · mock\nStarted with exponential backoff capped at 30s.\n",
+    notes: "### 2026-12-18 10:02 · mock\nStarted with exponential backoff capped at 30s.\n",
   }),
   task(8, 300, {
     title: "Cache the dashboard queries",

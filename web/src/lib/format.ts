@@ -1,6 +1,5 @@
 export const readable = (s: string) => s.replaceAll("_", " ");
-export const title = (s: string) =>
-  readable(s).replace(/\b\w/g, (c) => c.toUpperCase());
+export const title = (s: string) => readable(s).replace(/\b\w/g, (c) => c.toUpperCase());
 export const short = (repo: string) => repo.split("/").at(-1)!;
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
@@ -17,8 +16,7 @@ export function ago(time: string | undefined, now = Date.now()) {
     style: "short",
   });
   for (const [unit, size] of units)
-    if (Math.abs(seconds) >= size)
-      return format.format(Math.round(seconds / size), unit);
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   return "just now";
 }
 /** The Inbox's date groups: Today, Yesterday, This week, Earlier. */

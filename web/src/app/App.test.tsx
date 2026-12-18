@@ -1,10 +1,4 @@
-import {
-  render,
-  screen,
-  within,
-  waitFor,
-  fireEvent,
-} from "@testing-library/react";
+import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { it, expect, vi } from "vitest";
@@ -13,9 +7,7 @@ import { App } from "./App";
 const config = {
   repos: ["org/app"],
   priorities: { default: "low", values: ["high", "low"] },
-  labels: [
-    { name: "type", single: true, values: [{ name: "bug" }, { name: "test" }] },
-  ],
+  labels: [{ name: "type", single: true, values: [{ name: "bug" }, { name: "test" }] }],
   views: [{ name: "Bugs", query: "type:bug" }],
 };
 const task = {
@@ -77,19 +69,13 @@ function mount() {
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
     if (opts) {
       post(path, JSON.parse(String(opts.body)));
-      if (state.fail === "text")
-        return new Response("forbidden origin\n", { status: 403 });
+      if (state.fail === "text") return new Response("forbidden origin\n", { status: 403 });
       if (state.fail === "empty")
         return new Response("", { status: 502, statusText: "Bad Gateway" });
-      if (state.fail)
-        return Response.json({ error: "stale edit" }, { status: 409 });
+      if (state.fail) return Response.json({ error: "stale edit" }, { status: 409 });
     }
     return Response.json(
-      path === "/api/config"
-        ? config
-        : path.startsWith("/api/prs")
-          ? state.prs
-          : state.tasks,
+      path === "/api/config" ? config : path.startsWith("/api/prs") ? state.prs : state.tasks,
     );
   });
   vi.stubGlobal("fetch", fetch);
@@ -101,7 +87,7 @@ function mount() {
   return { user: userEvent.setup(), post, events, state, fetch };
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const key = (key: string) => fireEvent.keyDown(window, { key });
+const key = (k: string) => fireEvent.keyDown(window, { key: k });
 it("triages a selection, supports keys and refreshes external edits", async () => {
   const { user, post, state, events, fetch } = mount();
   await screen.findByText("Next");
@@ -229,10 +215,7 @@ it("creates, edits and annotates tasks", async () => {
   await user.type(screen.getByLabelText("Note"), "note");
   await user.click(button("Append note"));
   await ready();
-  expect(post).toHaveBeenLastCalledWith(
-    "/api/edit",
-    expect.objectContaining({ note: "note" }),
-  );
+  expect(post).toHaveBeenLastCalledWith("/api/edit", expect.objectContaining({ note: "note" }));
 });
 it("shows PRs with an empty task tree and refreshes on request", async () => {
   const { state, user, post, fetch } = mount();
@@ -257,10 +240,7 @@ it("asks for the PRs of the repository the page was opened on", async () => {
     state.prs = [{ ...pr, repo: "org/elsewhere", title: "Elsewhere" }];
     await user.click(button(/Pull Requests/));
     await screen.findByRole("heading", { name: "Elsewhere" });
-    expect(fetch).toHaveBeenCalledWith(
-      "/api/prs?repo=org%2Felsewhere",
-      undefined,
-    );
+    expect(fetch).toHaveBeenCalledWith("/api/prs?repo=org%2Felsewhere", undefined);
   } finally {
     history.replaceState(null, "", "/");
   }
@@ -271,10 +251,7 @@ it("accepts and dismisses from the selection bar, the detail pane and keys", asy
   const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
   const last = (ids: string[], status: string) =>
     waitFor(() =>
-      expect(post).toHaveBeenLastCalledWith(
-        "/api/edit",
-        expect.objectContaining({ ids, status }),
-      ),
+      expect(post).toHaveBeenLastCalledWith("/api/edit", expect.objectContaining({ ids, status })),
     );
   const bar = () => within(screen.getByRole("toolbar"));
   await user.click(screen.getByLabelText("Select TASK-1"));
@@ -324,9 +301,7 @@ it("folds done and dismissed tasks and restores them", async () => {
   await user.click(button(/^Tasks/));
   // Group bands are the buttons that fold; rows also name their status.
   const band = (name: RegExp) =>
-    screen
-      .getAllByRole("button", { name })
-      .find((b) => b.hasAttribute("aria-expanded"))!;
+    screen.getAllByRole("button", { name }).find((b) => b.hasAttribute("aria-expanded"))!;
   await waitFor(() => expect(band(/Dismissed/)).toBeTruthy());
   const dismissed = band(/Dismissed/);
   expect(dismissed).toHaveAttribute("aria-expanded", "false");
@@ -356,9 +331,7 @@ it("folds done and dismissed tasks and restores them", async () => {
   state.tasks = [{ ...another, status: "dismissed" }];
   await user.selectOptions(screen.getByLabelText("Filter by status"), "dismissed");
   await screen.findByRole("heading", { name: /Dismissed/ });
-  expect(
-    screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ }),
-  ).toHaveLength(0);
+  expect(screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ })).toHaveLength(0);
 });
 it("leaves inbox tasks to the Inbox and folds any status group", async () => {
   const { user, fetch, state, events } = mount();
@@ -370,26 +343,21 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
   await user.click(button(/^Tasks/));
   await waitFor(() =>
     expect(fetch).toHaveBeenLastCalledWith(
-      "/api/tasks?" +
-        new URLSearchParams({ q: "is:open,closed -status:inbox", repo: "" }),
+      "/api/tasks?" + new URLSearchParams({ q: "is:open,closed -status:inbox", repo: "" }),
       undefined,
     ),
   );
   // The sidebar counts open work outside the Inbox.
   events.dispatchEvent(new Event("change"));
   const nav = within(screen.getByRole("navigation"));
-  await waitFor(() =>
-    expect(nav.getByRole("button", { name: /^Tasks/ })).toHaveTextContent("2"),
-  );
+  await waitFor(() => expect(nav.getByRole("button", { name: /^Tasks/ })).toHaveTextContent("2"));
   // Inbox is not a status the Tasks page can be narrowed to.
-  const options = [
-    ...screen.getByLabelText<HTMLSelectElement>("Filter by status").options,
-  ].map((o) => o.value);
+  const options = [...screen.getByLabelText<HTMLSelectElement>("Filter by status").options].map(
+    (o) => o.value,
+  );
   expect(options).not.toContain("inbox");
   const band = (name: RegExp) =>
-    screen
-      .getAllByRole("button", { name })
-      .find((b) => b.hasAttribute("aria-expanded"))!;
+    screen.getAllByRole("button", { name }).find((b) => b.hasAttribute("aria-expanded"))!;
   await waitFor(() => expect(band(/Todo/)).toHaveAttribute("aria-expanded", "true"));
   await user.click(band(/Todo/));
   expect(band(/Todo/)).toHaveAttribute("aria-expanded", "false");
@@ -404,9 +372,9 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
   await user.selectOptions(screen.getByLabelText("Filter by status"), "todo");
   await screen.findByRole("heading", { level: 2, name: "Planned" });
   expect(
-    screen.queryAllByRole("button", { name: /Todo/ }).filter((b) =>
-      b.hasAttribute("aria-expanded"),
-    ),
+    screen
+      .queryAllByRole("button", { name: /Todo/ })
+      .filter((b) => b.hasAttribute("aria-expanded")),
   ).toHaveLength(0);
 });
 it("filters each list by repository from above it, not the sidebar", async () => {
@@ -429,10 +397,7 @@ it("filters each list by repository from above it, not the sidebar", async () =>
   );
   await user.selectOptions(filter(), "org/web");
   await waitFor(() =>
-    expect(fetch).toHaveBeenCalledWith(
-      "/api/tasks?q=status%3Ainbox&repo=org%2Fweb",
-      undefined,
-    ),
+    expect(fetch).toHaveBeenCalledWith("/api/tasks?q=status%3Ainbox&repo=org%2Fweb", undefined),
   );
   expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]);
   // Sidebar counts stay those of every repository.
@@ -458,21 +423,13 @@ it("orders PR groups and counts every open PR", async () => {
     at(9, "ready_to_merge"),
   ];
   await user.click(button(/Pull Requests/));
-  const bands = () =>
-    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  const bands = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
   await waitFor(() =>
-    expect(bands()).toEqual([
-      "Ready to merge1",
-      "Queued to merge1",
-      "Draft1",
-      "Unknown1",
-    ]),
+    expect(bands()).toEqual(["Ready to merge1", "Queued to merge1", "Draft1", "Unknown1"]),
   );
   // Every PR is counted, and the first one is shown.
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
-  expect(
-    screen.getByRole("button", { name: /^Pull Requests/ }),
-  ).toHaveTextContent("4");
+  expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
   expect(screen.getByRole("heading", { level: 2, name: "PR 9" })).toBeVisible();
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();

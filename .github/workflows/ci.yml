@@ -105,6 +105,11 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile && pnpm build
 
+      - name: Lint and format check frontend
+        if: ${{ hashFiles('web/package.json') != '' }}
+        working-directory: web
+        run: pnpm lint && pnpm fmt:check
+
       - name: Test frontend (100% coverage)
         if: ${{ hashFiles('web/package.json') != '' }}
         working-directory: web

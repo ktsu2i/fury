@@ -5,9 +5,7 @@ import { fromView, taskQuery, words } from "./query";
 const cfg: Config = {
   repos: ["org/app"],
   priorities: { default: "low", values: ["high", "low"] },
-  labels: [
-    { name: "type", single: true, values: [{ name: "bug" }, { name: "test" }] },
-  ],
+  labels: [{ name: "type", single: true, values: [{ name: "bug" }, { name: "test" }] }],
   views: [{ name: "Bugs", query: "type:bug" }],
 };
 
@@ -39,14 +37,12 @@ it("quotes each searched word", () => {
 
 it("asks the Inbox for inbox tasks and Tasks for the rest", () => {
   const base = { view: "", filters: {}, search: "" };
-  expect(taskQuery({ ...base, inbox: true, filters: { status: "todo" } })).toBe(
-    "status:inbox",
-  );
+  expect(taskQuery({ ...base, inbox: true, filters: { status: "todo" } })).toBe("status:inbox");
   expect(taskQuery({ ...base, inbox: false })).toBe("is:open,closed -status:inbox");
   expect(taskQuery({ ...base, inbox: false, view: "status:inbox" })).toBe(
     "is:open,closed status:inbox",
   );
-  expect(
-    taskQuery({ ...base, inbox: false, filters: { status: "done", type: "" } }),
-  ).toBe("status:done");
+  expect(taskQuery({ ...base, inbox: false, filters: { status: "done", type: "" } })).toBe(
+    "status:done",
+  );
 });

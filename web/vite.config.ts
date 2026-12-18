@@ -11,17 +11,20 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), ...(mode === "mock" ? [mockApi()] : [])],
   server: {
     port: 5173,
-    proxy: mode === "mock" ? undefined : {
-      "/api": {
-        target: api,
-        changeOrigin: true,
-        // fury refuses writes from other origins; this page is its own.
-        configure: (proxy) =>
-          proxy.on("proxyReq", (req) => {
-            if (req.getHeader("origin")) req.setHeader("origin", api);
-          }),
-      },
-    },
+    proxy:
+      mode === "mock"
+        ? undefined
+        : {
+            "/api": {
+              target: api,
+              changeOrigin: true,
+              // fury refuses writes from other origins; this page is its own.
+              configure: (proxy) =>
+                proxy.on("proxyReq", (req) => {
+                  if (req.getHeader("origin")) req.setHeader("origin", api);
+                }),
+            },
+          },
   },
   build: { outDir: "dist", emptyOutDir: false, sourcemap: false },
   test: {

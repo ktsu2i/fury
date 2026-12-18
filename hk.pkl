@@ -5,6 +5,21 @@ local linters = new Mapping<String, Step> {
   // Go
   ["golangci-lint"] = Builtins.golangci_lint
 
+  // Web UI
+  ["oxlint"] {
+    dir = "web"
+    glob = List("**/*.ts", "**/*.tsx")
+    check = "pnpm exec oxlint --deny-warnings {{files}}"
+    fix = "pnpm exec oxlint --fix {{files}}"
+  }
+  ["oxfmt"] {
+    dir = "web"
+    glob = List("**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "**/*.html")
+    exclude = List("pnpm-lock.yaml", "dist/**")
+    check = "pnpm exec oxfmt --check {{files}}"
+    fix = "pnpm exec oxfmt {{files}}"
+  }
+
   // GitHub Actions
   ["arbitre"] {
     glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock", ".github/dependabot.y*ml")

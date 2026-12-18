@@ -39,17 +39,14 @@ export function TaskRow({
           </span>
         )}
         <Priority value={t.priority} />
-        <span className="w-[72px] flex-none font-mono text-xs text-mute">
-          {t.id}
-        </span>
+        <span className="w-[72px] flex-none font-mono text-xs text-mute">{t.id}</span>
         <span className="min-w-0 flex-1 truncate">{t.title}</span>
         <span className="flex flex-none gap-1.5 max-md:hidden">
-          {t.labels?.map((l) => <LabelChip key={l} label={l} />)}
+          {t.labels?.map((l) => (
+            <LabelChip key={l} label={l} />
+          ))}
         </span>
-        <span
-          className="w-20 flex-none truncate text-right text-xs text-mute"
-          title={t.repo}
-        >
+        <span className="w-20 flex-none truncate text-right text-xs text-mute" title={t.repo}>
           {short(t.repo)}
         </span>
         <span className="w-[72px] flex-none text-right text-xs text-mute max-sm:hidden">

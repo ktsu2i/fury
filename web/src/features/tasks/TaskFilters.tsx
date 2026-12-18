@@ -34,9 +34,7 @@ export function TaskFilters({
         <Filter
           label="Filter by status"
           all="Any status"
-          options={statuses
-            .filter((s) => s !== "inbox")
-            .map((s) => [s, title(s)])}
+          options={statuses.filter((s) => s !== "inbox").map((s) => [s, title(s)])}
           {...by("status")}
         />
       )}

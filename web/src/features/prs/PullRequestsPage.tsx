@@ -20,8 +20,7 @@ const groups: Record<string, [string, string]> = {
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 /** Groups in this order; any the server adds later go last. */
 const order = Object.keys(groups);
-const rank = (g: string) =>
-  order.includes(g) ? order.indexOf(g) : order.length;
+const rank = (g: string) => (order.includes(g) ? order.indexOf(g) : order.length);
 
 const checks: Record<string, [string, string, string]> = {
   success: ["#3fb950", icons.ok, "CI passed"],
@@ -79,11 +78,9 @@ export function PullRequestsPage({
   const [url, setUrl] = useState("");
   const words = search.toLowerCase().split(/\s+/);
   const items = (pulls.data ?? []).filter(
-    (p) =>
-      (!repo || p.repo === repo) &&
-      words.every((w) => p.title.toLowerCase().includes(w)),
+    (p) => (!repo || p.repo === repo) && words.every((w) => p.title.toLowerCase().includes(w)),
   );
-  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).sort(
+  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).toSorted(
     ([a], [b]) => rank(a) - rank(b),
   );
   const shown = buckets.flatMap(([, rows]) => rows!);
@@ -130,9 +127,7 @@ export function PullRequestsPage({
                   aria-current={p === pr}
                   onClick={() => setUrl(p.url)}
                 >
-                  <span className="w-12 flex-none font-mono text-xs text-mute">
-                    #{p.number}
-                  </span>
+                  <span className="w-12 flex-none font-mono text-xs text-mute">#{p.number}</span>
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
                   <span
                     className="w-20 flex-none truncate text-right text-xs text-mute"

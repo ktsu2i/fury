@@ -7,7 +7,6 @@ export function isShortcut(e: KeyboardEvent) {
     e.altKey ||
     e.ctrlKey ||
     e.metaKey ||
-    (e.target instanceof HTMLElement &&
-      e.target.matches("input,select,textarea"))
+    (e.target instanceof HTMLElement && e.target.matches("input,select,textarea"))
   );
 }

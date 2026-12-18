@@ -84,14 +84,11 @@ export function TasksPage({
   // through them in the order shown.
   const order = inbox ? days : statuses;
   const groups = Object.entries(
-    Object.groupBy(tasks.data ?? [], (t) =>
-      inbox ? day(t.updated_at) : t.status,
-    ),
-  ).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+    Object.groupBy(tasks.data ?? [], (t) => (inbox ? day(t.updated_at) : t.status)),
+  ).toSorted(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   // A lone group has nothing to fold under, so it is always open.
   const folding = !inbox && groups.length > 1;
-  const folded = (name: string) =>
-    folding && (folds[name] ?? ["done", "dismissed"].includes(name));
+  const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
   const batch = rows.filter((t) => selected.includes(t.id));
@@ -103,9 +100,7 @@ export function TasksPage({
       done?.();
     });
   function toggle(id: string) {
-    setSelected((s) =>
-      s.includes(id) ? s.filter((x) => x !== id) : [...s, id],
-    );
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
   function changeStatus(status: string) {
     const targets = batch.length ? batch : current ? [current] : [];
@@ -139,9 +134,7 @@ export function TasksPage({
             <button
               type="button"
               className={css.btn + " " + css.quiet}
-              onClick={() =>
-                setSelected(batch.length ? [] : rows.map((t) => t.id))
-              }
+              onClick={() => setSelected(batch.length ? [] : rows.map((t) => t.id))}
             >
               {batch.length ? "Clear selection" : "Select all"}
             </button>
@@ -183,9 +176,7 @@ export function TasksPage({
                 open={!folded(name)}
                 tone={inbox ? undefined : statusColor[name]}
                 onToggle={
-                  folding
-                    ? () => setFolds((f) => ({ ...f, [name]: !folded(name) }))
-                    : undefined
+                  folding ? () => setFolds((f) => ({ ...f, [name]: !folded(name) })) : undefined
                 }
               >
                 {!inbox && <StatusMark status={name} />}
