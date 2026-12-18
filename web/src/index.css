@@ -65,6 +65,14 @@ body {
   select {
     font: inherit;
   }
+  /* Our own chevron, inset from the edge; each select's class adds the
+     right padding it sits in (pr-7). */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%238a8f98' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l2.5 2.5L7.5 4'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+  }
   input::placeholder,
   textarea::placeholder {
     color: var(--color-mute);

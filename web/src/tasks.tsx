@@ -22,7 +22,7 @@ import {
 } from "./ui";
 
 const select =
-  "h-7 cursor-pointer rounded-md border border-edge-soft bg-panel px-2 text-[13px] text-ink";
+  "h-7 cursor-pointer rounded-md border border-edge-soft bg-panel pr-7 pl-2 text-[13px] text-ink";
 
 export function Status({
   value,
@@ -293,7 +293,7 @@ export function Editor({
                     <select
                       name="priority"
                       defaultValue={cfg.priorities.default}
-                      className={field}
+                      className={field + " pr-7"}
                     >
                       {cfg.priorities.values.map((p) => (
                         <option key={p}>{p}</option>
@@ -302,7 +302,7 @@ export function Editor({
                   </label>
                   <label className={label}>
                     Status
-                    <select name="status" className={field}>
+                    <select name="status" className={field + " pr-7"}>
                       <option value="inbox">Inbox</option>
                       <option value="todo">Todo</option>
                     </select>

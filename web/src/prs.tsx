@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type PR, readable } from "./api";
 import { Band, Chip, Dot, Icon, css, hue, icons, short, title } from "./ui";
 
@@ -49,10 +49,13 @@ function CI({ state }: { state: string }) {
 
 export function PullRequests({
   items,
+  filter,
   sync,
   busy,
 }: {
   items: PR[];
+  /** The repository filter, shown above the list. */
+  filter: ReactNode;
   sync: () => void;
   busy: boolean;
 }) {
@@ -84,6 +87,7 @@ export function PullRequests({
             Refresh from GitHub
           </button>
         </header>
+        <div className={css.filters}>{filter}</div>
         <div className="flex-1 overflow-auto">
           {!items.length && (
             <p className={css.empty}>

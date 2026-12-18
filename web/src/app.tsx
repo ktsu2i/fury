@@ -20,8 +20,8 @@ import {
   css,
   day,
   icons,
-  palette,
   title,
+  RepoFilter,
 } from "./ui";
 
 const days = ["Today", "Yesterday", "This week", "Earlier"];
@@ -190,14 +190,9 @@ export function App() {
   });
   const data = prs ? (pulls.data ?? []) : (all.data ?? []);
   const scoped = data.filter((t) => !repo || t.repo === repo);
-  // Sidebar counts are of open work: no merged or closed PRs, no done or
-  // dismissed tasks.
-  const live: { repo: string }[] = prs
-    ? (pulls.data ?? []).filter((p) => !finished.includes(p.group))
-    : (all.data ?? []).filter((t) => !["done", "dismissed"].includes(t.status));
-  // A fixed order, so picking a repository never moves it (or its color):
-  // fury.yaml's repos as listed, then any others alphabetically, then the
-  // one picked from the URL if no task or PR names it.
+  // The repository filter's choices, in a fixed order: fury.yaml's repos as
+  // listed, then those of this page's tasks or PRs alphabetically, then the
+  // one picked from the URL if nothing names it.
   const repos = [
     ...new Set([
       ...(cfg?.repos ?? []),
@@ -208,18 +203,28 @@ export function App() {
   const error =
     config.error ?? (prs ? pulls.error : tasks.error) ?? mutation.error;
   const busy = mutation.isPending;
+  // Sidebar counts are of open work in every repository: no merged or closed
+  // PRs, no done or dismissed tasks. The repository filter narrows only the
+  // list it sits above.
   const count = (name: string) =>
     name === "Pull Requests"
-      ? pulls.data?.filter(
-          (p) => (!repo || p.repo === repo) && !finished.includes(p.group),
-        ).length
-      : all.data?.filter(
-          (t) =>
-            (!repo || t.repo === repo) &&
-            (name === "Inbox"
-              ? t.status === "inbox"
-              : !["done", "dismissed"].includes(t.status)),
+      ? pulls.data?.filter((p) => !finished.includes(p.group)).length
+      : all.data?.filter((t) =>
+          name === "Inbox"
+            ? t.status === "inbox"
+            : !["done", "dismissed"].includes(t.status),
         ).length;
+  const filter = (
+    <RepoFilter
+      repos={repos}
+      value={repo}
+      onChange={(r) => {
+        setRepo(r);
+        setSelected([]);
+        setActive("");
+      }}
+    />
+  );
   const nav =
     "flex h-[30px] w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
   const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute max-lg:hidden";
@@ -282,30 +287,6 @@ export function App() {
             <span className="flex-1">{v.name}</span>
           </button>
         ))}
-        <h2 className={heading}>Repositories</h2>
-        {["", ...repos].map((r, i) => (
-          <button
-            key={r}
-            type="button"
-            className={nav}
-            aria-current={repo === r}
-            onClick={() => {
-              setRepo(r);
-              setSelected([]);
-              setActive("");
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className="mx-1 size-2 flex-none rounded-xs"
-              style={{ background: r ? palette[(i - 1) % palette.length] : "#8a8f98" }}
-            />
-            <span className="flex-1 truncate">{r || "All repositories"}</span>
-            <span className="text-xs text-mute">
-              {r ? live.filter((t) => t.repo === r).length : live.length}
-            </span>
-          </button>
-        ))}
         <div className="mt-auto flex flex-col gap-1 border-t border-line px-2.5 pt-3 pb-0.5 text-xs leading-relaxed text-mute max-lg:hidden">
           {!prs && (
             <dl className="m-0 mb-1 grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1">
@@ -339,6 +320,7 @@ export function App() {
       {prs ? (
         <PullRequests
           items={scoped as PR[]}
+          filter={filter}
           sync={() => write("sync", { repo })}
           busy={busy}
         />
@@ -369,7 +351,8 @@ export function App() {
                 Undo <Kbd>U</Kbd>
               </button>
             </header>
-            <div className="flex min-h-11 flex-none flex-wrap items-center gap-2.5 border-b border-line px-5 py-2">
+            <div className={css.filters}>
+              {filter}
               <label htmlFor="query" className="text-xs whitespace-nowrap text-mute">
                 Query
               </label>
