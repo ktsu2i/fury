@@ -41,8 +41,9 @@ mise run coverage           # Go coverage report (CI requires 100%)
 mise run lint               # golangci-lint, arbitre, ghalint, zizmor
 cd web && pnpm test         # vitest
 cd web && pnpm coverage     # vitest with coverage (CI requires 100%)
-cd web && pnpm typecheck
-cd web && pnpm lint         # oxlint (config: web/.oxlintrc.json)
+cd web && pnpm typecheck    # src (tsconfig.app.json), mock and vite.config.ts (tsconfig.node.json)
+cd web && pnpm lint         # oxlint, type-aware (config: web/.oxlintrc.json)
+cd web && pnpm knip         # unused files, exports and dependencies
 cd web && pnpm fmt          # oxfmt; pnpm fmt:check only checks
 cd web && pnpm dev:mock     # Web UI against sample data, no fury needed
 ```

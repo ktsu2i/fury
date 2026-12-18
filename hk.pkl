@@ -9,8 +9,19 @@ local linters = new Mapping<String, Step> {
   ["oxlint"] {
     dir = "web"
     glob = List("**/*.ts", "**/*.tsx")
-    check = "pnpm exec oxlint --deny-warnings {{files}}"
-    fix = "pnpm exec oxlint --fix {{files}}"
+    check = "pnpm exec oxlint --type-aware --deny-warnings --report-unused-disable-directives {{files}}"
+    fix = "pnpm exec oxlint --type-aware --fix {{files}}"
+  }
+  ["typecheck"] {
+    dir = "web"
+    glob = List("**/*.ts", "**/*.tsx", "tsconfig*.json")
+    check = "pnpm typecheck"
+  }
+  // Unused files, exports and dependencies; knip reads the whole project.
+  ["knip"] {
+    dir = "web"
+    glob = List("**/*.ts", "**/*.tsx", "package.json")
+    check = "pnpm knip"
   }
   ["oxfmt"] {
     dir = "web"

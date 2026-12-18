@@ -35,9 +35,7 @@ function matcher(query: string) {
     // A "quoted" word is looked for as written, never read as key:value.
     const quoted = /^"(.*)"$/s.exec(term);
     const neg = !quoted && term.startsWith("-");
-    const [key, rest] = quoted
-      ? [quoted[1]!, undefined]
-      : (term.replace(/^-/, "").split(/:(.*)/s) as [string, string?]);
+    const [key = "", rest] = quoted ? [quoted[1]] : term.replace(/^-/, "").split(/:(.*)/s);
     const one = (v: string): ((t: Task) => boolean) => {
       switch (key) {
         case "status":
@@ -71,6 +69,10 @@ function matcher(query: string) {
   return (t: Task) => (byStatus || !closed(t)) && tests.every((f) => f(t));
 }
 
+function message(err: unknown) {
+  return err instanceof Error ? err.message : String(err);
+}
+
 function setChecklist(body: string, index: number, checked: boolean) {
   let n = 0;
   let fence = false;
@@ -93,7 +95,7 @@ function setChecklist(body: string, index: number, checked: boolean) {
 function label(t: Task, add: string[] = [], remove: string[] = []) {
   let labels = (t.labels ?? []).filter((l) => !remove.includes(l));
   for (const l of add) {
-    const [group, value] = l.split(":") as [string, string?];
+    const [group = "", value] = l.split(":");
     const g = config.labels?.find((x) => x.name === group);
     if (!g || !g.values.some((v) => v.name === value)) throw new Error(`unknown label "${l}"`);
     if (g.single) labels = labels.filter((x) => !x.startsWith(group + ":"));
@@ -227,7 +229,7 @@ export function mockApi(): Plugin {
               data.filter((t) => (!repo || t.repo === repo) && match(t)),
             );
           } catch (err) {
-            return send(400, { error: (err as Error).message });
+            return send(400, { error: message(err) });
           }
         }
         case "prs": {
@@ -244,10 +246,11 @@ export function mockApi(): Plugin {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     try {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the mock trusts the Web UI's request bodies.
       const out = action(JSON.parse(raw || "{}") as never);
       send(200, out);
     } catch (err) {
-      send(409, { error: (err as Error).message });
+      send(409, { error: message(err) });
     }
     changed();
   }

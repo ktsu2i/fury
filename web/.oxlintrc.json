@@ -18,7 +18,9 @@
     // Test helpers sit next to the test that reads them.
     "unicorn/consistent-function-scoping": "off",
     // vi.fn() is typed by where it is passed.
-    "vitest/require-mock-type-parameters": "off"
+    "vitest/require-mock-type-parameters": "off",
+    // An effect returns a cleanup only when it has subscribed to something.
+    "typescript/consistent-return": "off"
   },
   "ignorePatterns": ["dist/**", "coverage/**"]
 }
