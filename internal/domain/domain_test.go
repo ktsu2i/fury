@@ -41,3 +41,5 @@ func TestParseTimeRFC3339(t *testing.T) {
 	got := domain.ParseTime("2026-12-18T09:00:00+09:00")
 	assert.Equal(t, "2026-12-18T00:00:00.000Z", domain.FormatTime(got), "got %v", got)
 }
+
+func TestEmptyTime(t *testing.T) { assert.True(t, domain.ParseTime("").IsZero()) }

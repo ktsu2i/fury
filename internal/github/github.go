@@ -34,7 +34,6 @@ type PR struct {
 	Mergeable       string // mergeable / conflicting / unknown
 	Additions       int64
 	Deletions       int64
-	CommitMessages  []string // recent commits, for Task-ID trailers
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 }
@@ -98,7 +97,7 @@ const prQuery = `query($owner: String!, $name: String!, $cursor: String) {
         headRefName headRefOid state isDraft reviewDecision mergeable
         additions deletions createdAt updatedAt
         reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
-        commits(last: 20) { nodes { commit { message statusCheckRollup { state } } } }
+        commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
       }
     }
   }
@@ -144,7 +143,6 @@ type gqlPR struct {
 	Commits struct {
 		Nodes []struct {
 			Commit struct {
-				Message           string
 				StatusCheckRollup *struct{ State string }
 			}
 		}
@@ -214,9 +212,6 @@ func convert(n gqlPR, viewer string) PR {
 		if r.RequestedReviewer != nil && viewer != "" && strings.EqualFold(r.RequestedReviewer.Login, viewer) {
 			p.ReviewRequested = true
 		}
-	}
-	for _, c := range n.Commits.Nodes {
-		p.CommitMessages = append(p.CommitMessages, c.Commit.Message)
 	}
 	if k := len(n.Commits.Nodes); k > 0 {
 		if roll := n.Commits.Nodes[k-1].Commit.StatusCheckRollup; roll != nil {

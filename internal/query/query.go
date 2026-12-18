@@ -1,5 +1,4 @@
-// Package query parses fury's search syntax and compiles it to a SQL WHERE
-// clause over tasks (alias t). The CLI (-q), the Web UI query bar and the
+// Package query parses task filters. The CLI (-q), the Web UI query bar and the
 // saved views in fury.yaml all share it.
 //
 // Syntax (terms are ANDed; a leading - negates a term):
@@ -10,7 +9,7 @@
 //	type:bug area:auth              any other key:value is a label
 //	created:today created:yesterday created:7d created:>2026-12-01
 //	created:2026-12-01..2026-12-10 updated:<3d
-//	is:unseen is:seen is:updated is:open is:closed is:stalled
+//	is:open is:closed
 //	id:TASK-142
 //	refresh "refresh token"        free text: full-text search
 package query
@@ -36,7 +35,7 @@ type Query struct {
 }
 
 var isValues = map[string]bool{
-	"unseen": true, "seen": true, "updated": true, "open": true, "closed": true, "stalled": true,
+	"open": true, "closed": true,
 }
 
 // Parse parses a query string.
@@ -97,7 +96,7 @@ func validate(t Term) error {
 	case "is":
 		for _, v := range t.Values {
 			if !isValues[strings.ToLower(v)] {
-				return fmt.Errorf("is:%s is unknown (want unseen, seen, updated, open, closed or stalled)", v)
+				return fmt.Errorf("is:%s is unknown (want open or closed)", v)
 			}
 		}
 	case "sort":
@@ -142,7 +141,7 @@ func (q *Query) FiltersStatus() bool {
 		}
 		if t.Key == "is" {
 			for _, v := range t.Values {
-				if v == "open" || v == "closed" {
+				if isValues[strings.ToLower(v)] {
 					return true
 				}
 			}

@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -59,7 +60,10 @@ func stubUI(t *testing.T, static fs.FS, ok bool) {
 // runBrowser runs fury browser with args in dir until stop is called.
 func runBrowser(e *testEnv, dir string, args ...string) (out *lockedBuffer, stop func() error) {
 	out = &lockedBuffer{}
-	cmd, _ := cli.NewTestRootCmd(cli.TestApp{Out: out, Dir: dir, Stdin: strings.NewReader(""), GitHub: e.gh})
+	cmd := cli.NewRootCmd(out, out)
+	if dir == e.repo {
+		args = append(args, "--repo", "ktsu2i/blog")
+	}
 	cmd.SetArgs(append([]string{"browser"}, args...))
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -78,7 +82,7 @@ func freePort(t *testing.T) (net.Listener, int) {
 
 func TestBrowserServes(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustInit()
+
 	opened := stubBrowser(t, errors.New("no display"))
 	stubUI(t, fstest.MapFS{"index.html": {Data: []byte("app")}}, true)
 
@@ -155,13 +159,11 @@ func TestBrowserServeError(t *testing.T) {
 	assert.Contains(t, err.Error(), "accept failed", "got %v", err)
 }
 
-func TestBrowserDatabaseError(t *testing.T) {
+func TestBrowserRepositoryError(t *testing.T) {
 	e := newTestEnv(t)
-	for k, v := range brokenDB(t) {
-		t.Setenv(k, v)
-	}
+	t.Setenv("FURY_DIR", t.TempDir())
 	_, err := e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", "0")
-	assert.Error(t, err, "a broken database should fail")
+	assert.Error(t, err, "an invalid directory should fail")
 }
 
 func TestBrowserLaunchers(t *testing.T) {
@@ -176,4 +178,23 @@ func TestBrowserLaunchers(t *testing.T) {
 	assert.Error(t, err, "no launcher on PATH should fail")
 	static, _ := (*cli.WebUI)()
 	assert.NotNil(t, static, "webUI returned no file system")
+}
+
+type testEnv struct{ repo string }
+
+func newTestEnv(t *testing.T) *testEnv {
+	t.Helper()
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("FURY_DIR", dir)
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q").Run())
+	return &testEnv{dir}
+}
+
+func (*testEnv) runIn(_, input string, args ...string) (string, error) {
+	var out bytes.Buffer
+	cmd := cli.WithInput(&out, strings.NewReader(input))
+	cmd.SetArgs(args)
+	err := cmd.Execute()
+	return out.String(), err
 }

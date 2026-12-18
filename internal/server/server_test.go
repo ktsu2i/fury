@@ -26,7 +26,8 @@ func do(t *testing.T, h http.Handler, method, target, host string, body io.Reade
 }
 
 func TestHostCheck(t *testing.T) {
-	s, _ := server.NewTestServer(t, nil)
+	s := server.New(nil, server.Options{Port: 4747})
+	assert.Equal(t, http.StatusUnsupportedMediaType, do(t, s, "POST", "/api/create", "localhost:4747", http.NoBody, nil).Code)
 	for host, want := range map[string]int{
 		"127.0.0.1:4747":    200,
 		"localhost:4747":    200,
@@ -42,10 +43,10 @@ func TestHostCheck(t *testing.T) {
 }
 
 func TestSPA(t *testing.T) {
-	s, _ := server.NewTestServer(t, fstest.MapFS{
+	s := server.New(nil, server.Options{Port: 4747, Static: fstest.MapFS{
 		"index.html":      {Data: []byte("<html>app</html>")},
 		"assets/app-1.js": {Data: []byte("js")},
-	})
+	}})
 	rec := do(t, s, "GET", "/inbox?repo=x", "127.0.0.1:4747", nil, nil)
 	assert.Contains(t, rec.Body.String(), "app", "fallback: %d %s", rec.Code, rec.Body)
 	rec = do(t, s, "GET", "/assets/app-1.js", "127.0.0.1:4747", nil, nil)
@@ -53,13 +54,7 @@ func TestSPA(t *testing.T) {
 	assert.Contains(t, rec.Header().Get("Cache-Control"), "immutable", "asset: %s %v", rec.Body, rec.Header())
 	rec = do(t, s, "GET", "/api/nope", "127.0.0.1:4747", nil, nil)
 	assert.Equal(t, 404, rec.Code, "unknown api")
-	s2, _ := server.NewTestServer(t, nil)
+	s2 := server.New(nil, server.Options{Port: 4747})
 	rec = do(t, s2, "GET", "/", "127.0.0.1:4747", nil, nil)
 	assert.Contains(t, rec.Body.String(), "has no Web UI", "no ui: %s", rec.Body)
-}
-
-func TestOrigin(t *testing.T) {
-	s := server.New(nil, server.Options{Port: 4747})
-	require.False(t, s.AllowedOrigin("https://127.0.0.1:4747"), "only http origins on an allowed host pass")
-	assert.True(t, s.AllowedOrigin("http://127.0.0.1:4747"), "only http origins on an allowed host pass")
 }

@@ -1,8 +1,11 @@
 package service
 
-import "database/sql"
-
-// ScanAll exposes scanAll to the external tests.
-func ScanAll[T any](rows *sql.Rows, err error, scan func(*sql.Rows, *T) error) ([]T, error) {
-	return scanAll(rows, err, scan)
-}
+var (
+	GitOutput     = &gitOutput
+	InstallIndex  = &installIndex
+	CloseLock     = &closeLock
+	MarshalHeader = &marshalHeader
+	WriteTemp     = &writeTemp
+	PublishNew    = &publishNew
+	Save          = save
+)

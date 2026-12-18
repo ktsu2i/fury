@@ -6,147 +6,215 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/goccy/go-yaml"
+	"github.com/spf13/cobra"
 
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
-	"github.com/ktsu2i/fury/internal/store"
 )
 
-// app holds what commands share: output streams and lazily opened state.
+var writeTemplate = (*os.File).WriteString
+
 type app struct {
 	stdout, stderr io.Writer
 	stdin          io.Reader
-	dir            string // working directory used for repository detection
-	repoFlag       string // --repo owner/name
-
-	svc   *service.Service
-	cfg   *config.Config    // fury.yaml, loaded by config
-	ownDB bool              // svc's database was opened here, so close closes it
-	gh    service.PRFetcher // nil = github.New()
+	repoFlag       string
+	svc            *service.Service
 }
 
-// github returns the PR fetcher (tests swap it for a fake).
-func (a *app) github() service.PRFetcher {
-	if a.gh == nil {
-		a.gh = github.New()
-	}
-	return a.gh
+func newApp(out, err io.Writer) *app     { return &app{stdout: out, stderr: err, stdin: os.Stdin} }
+func (a *app) github() service.PRFetcher { return github.New() }
+
+type personal struct {
+	Dir string `yaml:"dir"`
 }
 
-func newApp(stdout, stderr io.Writer) *app {
-	dir, _ := os.Getwd()
-	return &app{stdout: stdout, stderr: stderr, stdin: os.Stdin, dir: dir}
+func localPath() (string, error) {
+	home, err := os.UserHomeDir()
+	return filepath.Join(home, ".config", "fury", "config.yaml"), err
 }
 
-// service opens the database on first use.
-func (a *app) service(ctx context.Context) (*service.Service, error) {
-	if a.svc != nil {
-		return a.svc, nil
+func directory() (string, error) {
+	dir := os.Getenv("FURY_DIR")
+	if dir == "" {
+		path, err := localPath()
+		if err != nil {
+			return "", err
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return "", fmt.Errorf("run fury init or set FURY_DIR: %w", err)
+		}
+		var p personal
+		if err = yaml.UnmarshalWithOptions(data, &p, yaml.Strict()); err != nil {
+			return "", err
+		}
+		dir = p.Dir
 	}
-	path, err := store.DefaultPath()
-	if err != nil {
-		return nil, err
+	if dir == "" {
+		return "", errors.New("missing dir in personal config")
 	}
-	db, err := store.Open(ctx, path)
-	if err != nil {
-		return nil, err
+	if strings.HasPrefix(dir, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		dir = filepath.Join(home, dir[2:])
 	}
-	a.svc, a.ownDB = service.New(db), true
+	return filepath.Abs(dir)
+}
+
+func (a *app) service(context.Context) (*service.Service, error) {
+	if a.svc == nil {
+		dir, err := directory()
+		if err != nil {
+			return nil, err
+		}
+		svc, err := service.Open(dir)
+		if err != nil {
+			return nil, err
+		}
+		a.svc = svc
+	}
 	return a.svc, nil
 }
 
-func (a *app) close() {
-	if a.ownDB {
-		_ = a.svc.DB().Close()
-	}
-}
-
-// config loads the shared fury.yaml once per command and applies it to the
-// database (listed repositories, priority order).
 func (a *app) config(ctx context.Context) (*config.Config, error) {
-	if a.cfg != nil {
-		return a.cfg, nil
-	}
-	svc, err := a.service(ctx)
+	s, err := a.service(ctx)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := svc.Config(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if err := svc.ApplyConfig(ctx, cfg); err != nil {
-		return nil, err
-	}
-	a.cfg = cfg
-	return cfg, nil
+	return s.Config, nil
 }
 
-// errConfigRepo is detectRepo's error in the repository holding fury.yaml.
-var errConfigRepo = fmt.Errorf("%w: it holds fury.yaml", config.ErrNotRepository)
+type selection struct{ FullName string }
 
-// detectRepo finds the git repository of the working directory. The
-// directory holding fury.yaml is not a repository tasks are filed in, so
-// inside it detectRepo reports config.ErrNotRepository too.
-func (a *app) detectRepo(ctx context.Context) (config.Repo, error) {
-	svc, err := a.service(ctx)
-	if err != nil {
-		return config.Repo{}, err
-	}
-	detected, err := config.DetectRepo(ctx, a.dir)
-	if err != nil {
-		return detected, err
-	}
-	dir, err := svc.ConfigDir(ctx)
-	if err != nil {
-		return config.Repo{}, err
-	}
-	if dir == detected.Root {
-		return config.Repo{}, errConfigRepo
-	}
-	return detected, nil
-}
-
-// currentRepo resolves the repository a command acts on: --repo if given,
-// else the git repository of the working directory, registering it on the
-// way so that commands work without listing it in fury.yaml.
-func (a *app) currentRepo(ctx context.Context) (service.Repository, *config.Config, error) {
-	cfg, err := a.config(ctx)
-	if err != nil {
-		return service.Repository{}, nil, err
+func (a *app) optionalRepo(ctx context.Context) (selection, bool, error) {
+	if _, err := a.service(ctx); err != nil {
+		return selection{}, false, err
 	}
 	if a.repoFlag != "" {
-		r, err := a.svc.FindRepository(ctx, a.repoFlag)
-		return r, cfg, err
+		r, err := config.ParseRepoRef(a.repoFlag)
+		return selection{r.FullName()}, true, err
 	}
-	detected, err := a.detectRepo(ctx)
-	if errors.Is(err, errConfigRepo) {
-		return service.Repository{}, nil, errors.New("this repository holds fury.yaml, not tasks; pass --repo owner/name")
+	r, err := config.DetectRepo(ctx, ".")
+	if err != nil || r.Root == a.svc.Dir {
+		return selection{}, false, nil
 	}
-	if errors.Is(err, config.ErrNotRepository) {
-		return service.Repository{}, nil, errors.New("not inside a git repository; run in a repository or pass --repo owner/name")
-	}
-	if err != nil {
-		return service.Repository{}, nil, err
-	}
-	r, err := a.svc.EnsureRepository(ctx, detected, cfg)
-	return r, cfg, err
+	return selection{r.FullName()}, true, nil
 }
 
-// optionalRepo is currentRepo for commands that also work across all
-// repositories: outside a git repository, or in the one holding fury.yaml,
-// it reports ok=false.
-func (a *app) optionalRepo(ctx context.Context) (service.Repository, bool, error) {
-	if a.repoFlag == "" {
-		_, err := a.detectRepo(ctx)
-		if errors.Is(err, config.ErrNotRepository) {
-			return service.Repository{}, false, nil
+func (a *app) scope(cmd *cobra.Command, all bool) (string, error) {
+	if all {
+		if a.repoFlag != "" {
+			return "", errors.New("choose --repo or --all-repos")
 		}
-		if err != nil {
-			return service.Repository{}, false, err
-		}
+		return "", nil
 	}
-	r, _, err := a.currentRepo(ctx)
-	return r, err == nil, err
+	repo, _, err := a.optionalRepo(cmd.Context())
+	return repo.FullName, err
+}
+
+func newInitCmd(a *app) *cobra.Command {
+	return &cobra.Command{Use: "init", Short: "Use this local Git repository for tasks", GroupID: groupSetup, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		dir := "."
+		if os.Getenv("FURY_DIR") != "" {
+			d, err := directory()
+			if err != nil {
+				return err
+			}
+			dir = d
+		}
+		root, err := config.RepoRoot(cmd.Context(), dir)
+		if err != nil {
+			return err
+		}
+		for _, name := range service.Folders {
+			if err = os.MkdirAll(filepath.Join(root, name), 0755); err != nil {
+				return err
+			}
+		}
+		f, err := os.OpenFile(filepath.Join(root, config.FileName), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
+		if err == nil {
+			_, err = writeTemplate(f, config.InitTemplate)
+			if e := f.Close(); e != nil || err != nil {
+				return errors.Join(err, e)
+			}
+		} else if !errors.Is(err, os.ErrExist) {
+			return err
+		}
+		if _, err = service.Open(root); err != nil {
+			return err
+		}
+		path, err := localPath()
+		if err != nil {
+			return err
+		}
+		if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return err
+		}
+		data, _ := yaml.Marshal(personal{root}) // a single string is always encodable
+		if err = os.WriteFile(path, data, 0600); err != nil {
+			return err
+		}
+		fmt.Fprintln(a.stdout, root)
+		return nil
+	}}
+}
+
+func newDoctorCmd(a *app) *cobra.Command {
+	return &cobra.Command{Use: "doctor", Short: "Check Markdown IDs, paths and front matter", GroupID: groupSetup, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		s, err := a.service(cmd.Context())
+		if err != nil {
+			return err
+		}
+		items, err := s.List(service.Filter{Query: "is:open,closed"})
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(a.stdout, "OK (%d tasks)\n", len(items))
+		return nil
+	}}
+}
+
+var readGuideConfig = os.ReadFile
+
+func newAgentGuideCmd(a *app) *cobra.Command {
+	return &cobra.Command{Use: "agent-guide", Short: "Print the CLI and configuration as Markdown", GroupID: groupSetup, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		s, err := a.service(cmd.Context())
+		if err != nil {
+			return err
+		}
+		data, err := readGuideConfig(filepath.Join(s.Dir, config.FileName))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		fmt.Fprintf(a.stdout, `# fury
+
+Task directory %s
+
+~~~yaml
+%s
+~~~
+
+Use --repo owner/name or --all-repos for lists. Status values are inbox, todo, in-progress, in-review, done and dismissed. Search titles, bodies and notes with -q. Include closed tasks with is:open,closed. Git synchronization is manual.
+
+~~~sh
+fury task create 'Title' --status todo
+fury task list -q 'status:todo' --json
+fury task view TASK-1
+fury task edit TASK-1 --status in-progress
+fury task append TASK-1 'Note'
+fury label list
+fury doctor
+fury pr sync
+fury pr list
+~~~
+`, s.Dir, data)
+		return nil
+	}}
 }

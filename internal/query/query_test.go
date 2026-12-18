@@ -1,7 +1,6 @@
 package query_test
 
 import (
-	"database/sql"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,7 +21,7 @@ func TestParse(t *testing.T) {
 	assert.Equal(t, "auth flow", q.Terms[4].Values[0], "quoted value: %+v", q.Terms[4])
 	require.Equal(t, "priority", q.Sort(), "sort / status detection")
 	assert.True(t, q.FiltersStatus(), "sort / status detection")
-	for _, bad := range []string{`"unclosed`, `is:nope`, `status:`, `sort:x`} {
+	for _, bad := range []string{`"unclosed`, `is:nope`, `-sort:priority`, `type:"bad`, `status:`, `sort:x`} {
 		_, err := query.Parse(bad)
 		assert.Error(t, err, "%q: expected error", bad)
 	}
@@ -31,32 +30,13 @@ func TestParse(t *testing.T) {
 	assert.Equal(t, "src/auth/refresh.ts", q.Terms[0].Text, "path as text: %+v", q.Terms[0])
 }
 
-func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
-	t.Helper()
-	q := "SELECT t.id FROM tasks t"
-	if c.Where != "" {
-		q += " WHERE " + c.Where
-	}
-	rows, err := db.QueryContext(t.Context(), q+" ORDER BY t.id", c.Args...)
-	require.NoError(t, err, "%s", q)
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var id int64
-		require.NoError(t, rows.Scan(&id))
-		out = append(out, id)
-	}
-	require.NoError(t, rows.Err())
-	return out
-}
-
 func TestQueryHelpers(t *testing.T) {
 	q, _ := query.Parse(`a+b:c is:closed`)
 	require.Equal(t, "a+b:c", q.Terms[0].Text, "terms: %+v", q.Terms)
 	assert.True(t, q.FiltersStatus(), "terms: %+v", q.Terms)
-	q, _ = query.Parse(`is:seen`)
-	require.False(t, q.FiltersStatus(), "is:seen: no status filter, no sort, only the is key")
-	require.Empty(t, q.Sort(), "is:seen: no status filter, no sort, only the is key")
-	require.True(t, q.HasKey("is"), "is:seen: no status filter, no sort, only the is key")
-	assert.False(t, q.HasKey("repo"), "is:seen: no status filter, no sort, only the is key")
+	q, _ = query.Parse(`type:bug`)
+	require.False(t, q.FiltersStatus(), "type:bug: no status filter, no sort, only the type key")
+	require.Empty(t, q.Sort(), "type:bug: no status filter, no sort, only the type key")
+	require.True(t, q.HasKey("type"), "type:bug: no status filter, no sort, only the type key")
+	assert.False(t, q.HasKey("repo"), "type:bug: no status filter, no sort, only the type key")
 }

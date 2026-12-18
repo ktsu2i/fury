@@ -58,29 +58,11 @@ linters:
           deny:
             - pkg: github.com/ktsu2i/fury/internal
               desc: internal/github is a leaf and must not import other internal packages
-        store:
-          list-mode: lax
-          files:
-            - "**/internal/store/**"
-          allow:
-            - github.com/ktsu2i/fury/internal/store
-          deny:
-            - pkg: github.com/ktsu2i/fury/internal
-              desc: internal/store may only import its own subpackages
-        dbtest-in-tests:
-          list-mode: lax
-          files:
-            - "$all"
-            - "!$test"
-          deny:
-            - pkg: github.com/ktsu2i/fury/internal/dbtest
-              desc: internal/dbtest is only for tests
     errcheck:
       exclude-functions:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
-        - (*database/sql.Rows).Close
     forbidigo:
       forbid:
         - pattern: ^(t|b|tb)\.(Error|Errorf|Fatal|Fatalf|Fail|FailNow)$
@@ -113,8 +95,6 @@ linters:
     rules:
       - path: _test\.go
         linters: [errcheck]
-    paths:
-      - internal/store/sqlc
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
