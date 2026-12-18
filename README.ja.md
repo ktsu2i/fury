@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>Git と Markdown で管理するタスクと独立した PR 一覧</strong>
+  <strong>人と AI エージェントが、複数リポジトリのタスクと PR を管理するためのツール</strong>
   <br>
   <br>
   <a href="#インストール">インストール</a>

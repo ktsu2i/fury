@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  <strong>Markdown tasks in Git and an independent pull request inbox.</strong>
+  <strong>A tool for humans and AI agents to manage tasks and pull requests across repositories</strong>
   <br>
   <br>
   <a href="#install">Install</a>
