@@ -91,6 +91,69 @@ function Labels({
   );
 }
 
+/**
+ * The detail pane's labels: only the task's own, each removable, with the
+ * full list a click away for adding or switching.
+ */
+function LabelPicker({
+  cfg,
+  labels,
+  onToggle,
+}: {
+  cfg: Config;
+  labels: string[];
+  onToggle: (name: string, active: boolean) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const small =
+    "inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-full border border-edge-soft bg-transparent px-2 text-[11.5px] whitespace-nowrap text-mute hover:text-ink";
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {labels.map((l) => (
+          <span
+            key={l}
+            className="inline-flex h-[22px] items-center gap-[5px] rounded-full border border-edge-soft pr-1 pl-2 text-[11.5px] whitespace-nowrap text-ink-soft"
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full"
+              style={{ background: labelColor(l) }}
+            />
+            {l}
+            <button
+              type="button"
+              aria-label={"Remove " + l}
+              onClick={() => onToggle(l, true)}
+              className="flex size-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-mute hover:bg-raised hover:text-ink"
+            >
+              <svg width="8" height="8" viewBox="0 0 8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M1.5 1.5l5 5M6.5 1.5l-5 5" />
+              </svg>
+            </button>
+          </span>
+        ))}
+        {!labels.length && !editing && (
+          <span className="text-[13px] text-mute">No labels</span>
+        )}
+        <button
+          type="button"
+          aria-expanded={editing}
+          onClick={() => setEditing(!editing)}
+          className={small}
+        >
+          {editing ? "Done" : "Edit labels"}
+        </button>
+      </div>
+      {editing && (
+        <div className="rounded-lg border border-line bg-panel p-2">
+          <Labels cfg={cfg} labels={labels} onToggle={onToggle} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** One line of the Inbox or Tasks list. */
 export function Row({
   task: t,
@@ -336,7 +399,7 @@ export function Detail({
             </select>
           </span>
           <span className={css.key + " self-start pt-0.5"}>Labels</span>
-          <Labels
+          <LabelPicker
             cfg={cfg}
             labels={t.labels ?? []}
             onToggle={(name, active) =>

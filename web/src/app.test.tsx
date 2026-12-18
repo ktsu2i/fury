@@ -201,6 +201,9 @@ it("creates, edits and annotates tasks", async () => {
   await ready();
   await user.selectOptions(screen.getByLabelText("Set status"), "todo");
   await ready();
+  // Only the task's own labels show until the list is opened.
+  expect(screen.queryByRole("button", { name: "type:test" })).toBeNull();
+  await user.click(button("Edit labels"));
   await user.click(button("type:bug"));
   await ready();
   expect(post).toHaveBeenLastCalledWith(
@@ -208,6 +211,17 @@ it("creates, edits and annotates tasks", async () => {
     expect.objectContaining({ remove: ["type:bug"] }),
   );
   await user.click(button("type:test"));
+  await ready();
+  await user.click(button("Done"));
+  expect(screen.queryByRole("button", { name: "type:test" })).toBeNull();
+  await user.click(button("Remove type:bug"));
+  await ready();
+  expect(post).toHaveBeenLastCalledWith(
+    "/api/edit",
+    expect.objectContaining({ remove: ["type:bug"] }),
+  );
+  await user.click(button(/Next/));
+  expect(screen.getByText("No labels")).toBeVisible();
   await ready();
   await user.type(screen.getByLabelText("Note"), "note");
   await user.click(button("Append note"));
@@ -329,7 +343,7 @@ it("folds done and dismissed tasks and restores them", async () => {
   await user.type(screen.getByRole("searchbox"), "status:dismissed");
   await screen.findByRole("heading", { name: /Dismissed/ });
   expect(
-    screen.queryAllByRole("button", { expanded: false }),
+    screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ }),
   ).toHaveLength(0);
 });
 it("keeps the repository list in place when one is picked", async () => {
