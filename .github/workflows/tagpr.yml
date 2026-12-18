@@ -1,5 +1,6 @@
 name: tagpr
 
+# Tags pushed with GITHUB_TOKEN do not trigger other workflows, so the release runs here.
 on:
   push:
     branches:
@@ -8,64 +9,73 @@ on:
 
 permissions: {}
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
-  group: ${{ github.workflow }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   tagpr:
-    runs-on: ubuntu-latest
+    name: Release PR
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
-    outputs:
-      tagpr-tag: ${{ steps.run-tagpr.outputs.tag }}
     permissions:
       contents: write
-      pull-requests: write
       issues: read
+      pull-requests: write
+    outputs:
+      tagpr-tag: ${{ steps.run-tagpr.outputs.tag }}
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - id: run-tagpr
-        name: Run tagpr
-        uses: Songmu/tagpr@v1.22.0
+      - name: Run tagpr
+        id: run-tagpr
+        uses: Songmu/tagpr@047aec4b6c0ce166f52958b5a97f5a3d927fd65b # v1.22.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   assets:
+    name: Build and publish release assets
     needs: tagpr
-    if: needs.tagpr.outputs.tagpr-tag != ''
-    runs-on: ubuntu-latest
+    if: ${{ needs.tagpr.outputs.tagpr-tag != '' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: write
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7.0.1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      # No cache, to avoid cache poisoning in published assets.
       - name: Set up Go
-        uses: actions/setup-go@v7.1.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
 
       # GoReleaser's before hooks build web/ so the Web UI is embedded.
-      - uses: pnpm/action-setup@v6.1.1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.26.0
 
-      - uses: actions/setup-node@v7.2.0
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.13.1
           package-manager-cache: false
 
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v7.3.0
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
           version: "~> v2"

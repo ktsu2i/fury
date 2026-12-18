@@ -1,11 +1,4 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/arbitre/main/schema/arbitre-config.json
-# Lints GitHub Actions workflows. See https://arbitre.jdx.dev/config
-profile: default
-
+profile: pedantic
 rules:
-  missing-timeout:
-    level: error
-    default-minutes: 15
-
-config-variables: []
-config-secrets: []
+  undocumented-permissions: off
