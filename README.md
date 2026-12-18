@@ -38,7 +38,7 @@ Pull requests are fetched with the token from `gh auth token`; run `gh auth logi
 
 ```sh
 fury init                                   # use the current Git repository for tasks
-fury task create "Fix login" --label type:bug
+fury task create "Fix login" --label type:bug  # create a task
 fury task list -q 'status:todo -type:docs'  # search open tasks
 fury task view TASK-1                       # show a task and its notes
 fury task edit TASK-1 --status in-progress  # edit a task or change its status

@@ -38,7 +38,7 @@ brew install ktsu2i/tap/fury
 
 ```sh
 fury init                                   # 今の Git リポジトリをタスクの保存先にする
-fury task create "Fix login" --label type:bug
+fury task create "Fix login" --label type:bug  # タスクを作成
 fury task list -q 'status:todo -type:docs'  # open なタスクを検索
 fury task view TASK-1                       # タスクとノートを表示
 fury task edit TASK-1 --status in-progress  # タスクの編集や状態の変更
