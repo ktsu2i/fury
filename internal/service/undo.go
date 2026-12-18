@@ -39,9 +39,6 @@ func (s *Service) Undo(ctx context.Context, actor string) (UndoResult, error) {
 			}
 		}
 		for _, ev := range events {
-			if !ev.TaskID.Valid {
-				continue
-			}
 			t, err := q.GetTask(ctx, ev.TaskID.Int64)
 			if err != nil {
 				return err

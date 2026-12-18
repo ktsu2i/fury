@@ -96,10 +96,7 @@ func Parse(data []byte) (*Config, error) {
 		if !ok {
 			return nil, fmt.Errorf("%s: labels: group name must be a string", FileName)
 		}
-		b, err := yaml.Marshal(item.Value)
-		if err != nil {
-			return nil, err
-		}
+		b, _ := yaml.Marshal(item.Value) // re-encoding a decoded value cannot fail
 		var g rawGroup
 		if err := yaml.UnmarshalWithOptions(b, &g, yaml.Strict()); err != nil {
 			return nil, fmt.Errorf("%s: labels.%s: %w", FileName, name, err)

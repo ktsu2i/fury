@@ -1,7 +1,13 @@
 package main
 
-import "github.com/ktsu2i/fury/internal/cli"
+import (
+	"os"
+
+	"github.com/ktsu2i/fury/internal/cli"
+)
+
+var exit = os.Exit // tests replace it
 
 func main() {
-	cli.Execute()
+	exit(cli.Main(os.Args[1:], os.Stdout, os.Stderr))
 }

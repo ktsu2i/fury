@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,29 +11,32 @@ import (
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/github"
+	"github.com/ktsu2i/fury/internal/service"
 )
 
 // testEnv is an isolated database plus a git repository to run commands in.
 type testEnv struct {
-	t    *testing.T
+	t    testing.TB
 	repo string
 	gh   *fakeGitHub
+	svc  *service.Service // nil: commands open $FURY_DB themselves
 }
 
-// fakeGitHub serves a fixed PR list.
+// fakeGitHub serves a fixed PR list (or fails with err).
 type fakeGitHub struct {
 	prs   []github.PR
 	calls []github.FetchOptions
+	err   error
 }
 
 func (f *fakeGitHub) FetchPRs(_ context.Context, _, _ string, opts github.FetchOptions) ([]github.PR, string, error) {
 	f.calls = append(f.calls, opts)
 	out := make([]github.PR, len(f.prs))
 	copy(out, f.prs)
-	return out, "ktsu2i", nil
+	return out, "ktsu2i", f.err
 }
 
-func newTestEnv(t *testing.T) *testEnv {
+func newTestEnv(t testing.TB) *testEnv {
 	t.Helper()
 	t.Setenv("FURY_DB", filepath.Join(t.TempDir(), "fury.db"))
 	repo := t.TempDir()
@@ -53,11 +57,16 @@ func (e *testEnv) run(args ...string) (string, error) {
 }
 
 func (e *testEnv) runIn(dir, stdin string, args ...string) (string, error) {
+	return e.runWith(dir, strings.NewReader(stdin), args...)
+}
+
+func (e *testEnv) runWith(dir string, stdin io.Reader, args ...string) (string, error) {
 	var out bytes.Buffer
 	a := newApp(&out, &out)
 	a.dir = dir
-	a.stdin = strings.NewReader(stdin)
+	a.stdin = stdin
 	a.gh = e.gh
+	a.svc = e.svc
 	cmd := newRootCmd(a)
 	cmd.SetArgs(args)
 	err := cmd.Execute()

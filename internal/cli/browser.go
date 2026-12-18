@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -55,7 +56,7 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 			addr := fmt.Sprintf("127.0.0.1:%d", port)
 			base := "http://" + addr
 
-			ln, err := net.Listen("tcp", addr)
+			ln, err := listen("tcp", addr)
 			if err != nil {
 				if isFury(base) {
 					fmt.Fprintf(a.stdout, "fury browser is already running at %s\n", base)
@@ -73,8 +74,8 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 				return err
 			}
 			opts := server.Options{Port: port, GitHub: a.github(), Logger: slog.New(slog.NewTextHandler(a.stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))}
-			if web.Built() {
-				opts.Static = web.Dist()
+			if static, ok := webUI(); ok {
+				opts.Static = static
 			} else {
 				fmt.Fprintln(a.stderr, "This build has no Web UI (installed with go install); serving the API only")
 			}
@@ -108,6 +109,13 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 	return cmd
 }
 
+// Seams for tests: the listener, the built Web UI and the browser launcher.
+var (
+	listen      = net.Listen
+	webUI       = func() (fs.FS, bool) { return web.Dist(), web.Built() }
+	openBrowser = func(u string) error { return browserCmd(runtime.GOOS, u).Start() }
+)
+
 // isFury reports whether a fury browser answers at base.
 func isFury(base string) bool {
 	c := &http.Client{Timeout: 2 * time.Second}
@@ -120,15 +128,13 @@ func isFury(base string) bool {
 	return json.NewDecoder(res.Body).Decode(&h) == nil && h.App == "fury"
 }
 
-func openBrowser(u string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
+// browserCmd is the command that opens u in the default browser on goos.
+func browserCmd(goos, u string) *exec.Cmd {
+	switch goos {
 	case "darwin":
-		cmd = exec.Command("open", u)
+		return exec.Command("open", u)
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
-	default:
-		cmd = exec.Command("xdg-open", u)
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
 	}
-	return cmd.Start()
+	return exec.Command("xdg-open", u)
 }

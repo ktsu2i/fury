@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
@@ -96,21 +97,15 @@ LEFT JOIN priorities p ON p.repository_id = t.repository_id AND p.value = t.prio
 // attaches labels, runs and PRs.
 func (s *Service) queryTasks(ctx context.Context, q string, args ...any) ([]Task, error) {
 	rows, err := s.db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, fmt.Errorf("list tasks: %w", err)
-	}
-	defer rows.Close()
-	var out []Task
-	for rows.Next() {
+	out, err := scanAll(rows, err, func(rows *sql.Rows, t *Task) error {
 		var r sqlc.Task
 		var repo string
-		if err := rows.Scan(&r.ID, &r.RepositoryID, &r.Title, &r.Body, &r.Status, &r.Priority, &r.SeenAt, &r.CreatedAt, &r.UpdatedAt, &repo); err != nil {
-			return nil, err
-		}
-		out = append(out, s.toTask(r, repo))
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+		err := rows.Scan(&r.ID, &r.RepositoryID, &r.Title, &r.Body, &r.Status, &r.Priority, &r.SeenAt, &r.CreatedAt, &r.UpdatedAt, &repo)
+		*t = s.toTask(r, repo)
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list tasks: %w", err)
 	}
 	if err := s.attachLabels(ctx, out); err != nil {
 		return nil, err
@@ -138,24 +133,22 @@ func (s *Service) attachLabels(ctx context.Context, ts []Task) error {
 		idx[t.Number] = i
 		ids[i] = fmt.Sprint(t.Number)
 	}
+	type label struct {
+		task int64
+		g, v string
+	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT task_id, group_name, value FROM task_labels
 		 WHERE task_id IN (SELECT value FROM json_each(?)) ORDER BY group_name, value`,
 		"["+strings.Join(ids, ",")+"]")
-	if err != nil {
-		return err
+	labels, err := scanAll(rows, err, func(rows *sql.Rows, l *label) error {
+		return rows.Scan(&l.task, &l.g, &l.v)
+	})
+	for _, l := range labels {
+		i := idx[l.task]
+		ts[i].Labels = append(ts[i].Labels, l.g+":"+l.v)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		var g, v string
-		if err := rows.Scan(&id, &g, &v); err != nil {
-			return err
-		}
-		i := idx[id]
-		ts[i].Labels = append(ts[i].Labels, g+":"+v)
-	}
-	return rows.Err()
+	return err
 }
 
 // ParseIDs parses task ids given on the command line or in the API.

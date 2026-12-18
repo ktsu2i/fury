@@ -97,12 +97,8 @@ func (s *Server) allowedHost(host string) bool {
 }
 
 func (s *Server) allowedOrigin(origin string) bool {
-	for _, scheme := range []string{"http://"} {
-		if rest, ok := strings.CutPrefix(origin, scheme); ok {
-			return s.allowedHost(rest)
-		}
-	}
-	return false
+	rest, ok := strings.CutPrefix(origin, "http://")
+	return ok && s.allowedHost(rest)
 }
 
 // serveSPA serves static files and falls back to index.html for client routes.

@@ -31,6 +31,10 @@ run = [
 [tasks.test]
 run = "go test ./..."
 
+[tasks.coverage]
+description = "Run the Go tests and require 100% coverage of handwritten code"
+run = "./scripts/go-coverage.sh"
+
 [tasks.lint]
 run = ["golangci-lint run ./...", "arbitre", "ghalint run", "zizmor ."]
 

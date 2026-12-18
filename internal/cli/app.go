@@ -20,8 +20,9 @@ type app struct {
 	dir            string // working directory used for repository detection
 	repoFlag       string // --repo owner/name
 
-	svc *service.Service
-	gh  service.PRFetcher // nil = github.New()
+	svc   *service.Service
+	ownDB bool              // svc's database was opened here, so close closes it
+	gh    service.PRFetcher // nil = github.New()
 }
 
 // github returns the PR fetcher (tests swap it for a fake).
@@ -50,12 +51,12 @@ func (a *app) service(ctx context.Context) (*service.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.svc = service.New(db)
+	a.svc, a.ownDB = service.New(db), true
 	return a.svc, nil
 }
 
 func (a *app) close() {
-	if a.svc != nil {
+	if a.ownDB {
 		_ = a.svc.DB().Close()
 	}
 }
@@ -99,11 +100,19 @@ func (a *app) repoConfig(r service.Repository) (*config.Config, error) {
 // optionalRepo is currentRepo for commands that also work across all
 // repositories: outside a git repository it reports ok=false.
 func (a *app) optionalRepo(ctx context.Context) (service.Repository, bool, error) {
-	if a.repoFlag == "" {
-		if _, err := config.DetectRepo(ctx, a.dir); errors.Is(err, config.ErrNotRepository) {
-			return service.Repository{}, false, nil
-		}
+	if !a.inRepo(ctx) {
+		return service.Repository{}, false, nil
 	}
 	r, _, err := a.currentRepo(ctx)
 	return r, err == nil, err
+}
+
+// inRepo reports whether the command acts on one repository: --repo is
+// given or the working directory is inside a git repository.
+func (a *app) inRepo(ctx context.Context) bool {
+	if a.repoFlag != "" {
+		return true
+	}
+	_, err := config.DetectRepo(ctx, a.dir)
+	return !errors.Is(err, config.ErrNotRepository)
 }

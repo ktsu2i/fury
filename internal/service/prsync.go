@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -103,10 +105,15 @@ func (s *Service) SyncPRs(ctx context.Context, gh PRFetcher, repoID int64, full 
 			}
 			res.PRs++
 			for id, by := range TaskRefs(p) {
-				if _, err := q.GetTask(ctx, id); err != nil {
+				if _, err := q.GetTask(ctx, id); errors.Is(err, sql.ErrNoRows) {
 					continue // a reference to a task that does not exist
+				} else if err != nil {
+					return err
 				}
-				before, _ := q.ListPullRequestsForTask(ctx, id)
+				before, err := q.ListPullRequestsForTask(ctx, id)
+				if err != nil {
+					return err
+				}
 				if err := q.LinkTaskPullRequest(ctx, sqlc.LinkTaskPullRequestParams{TaskID: id, PrID: row.ID, LinkedBy: by}); err != nil {
 					return err
 				}
@@ -163,14 +170,12 @@ func (s *Service) applyPR(ctx context.Context, q txn, t sqlc.Task, pr sqlc.PullR
 	}
 	if to == domain.StatusDone || to == domain.StatusTodo {
 		// The work is over: end a Run still holding the task.
-		if run, err := q.GetActiveRunForTask(ctx, t.ID); err == nil {
-			state := "finished"
-			if to == domain.StatusTodo {
-				state = "released"
-			}
-			if _, err := q.EndRun(ctx, sqlc.EndRunParams{State: state, EndedAt: sqlNullString(s.now()), ID: run.ID}); err != nil {
-				return nil, err
-			}
+		state := "finished"
+		if to == domain.StatusTodo {
+			state = "released"
+		}
+		if err := s.endActiveRun(ctx, q, t.ID, state); err != nil {
+			return nil, err
 		}
 	}
 	if err := s.setStatus(ctx, q, t, to, "", "github", string(by)); err != nil {
@@ -209,22 +214,21 @@ func (s *Service) attachPRs(ctx context.Context, ts []*Task) error {
 	rows, err := s.db.QueryContext(ctx, `
 SELECT tp.task_id, `+prColumns+` FROM task_pull_requests tp JOIN pull_requests pr ON pr.id = tp.pr_id
 WHERE tp.task_id IN (SELECT value FROM json_each(?)) ORDER BY pr.number`, "["+strings.Join(ids, ",")+"]")
-	if err != nil {
-		return err
+	type link struct {
+		task int64
+		pr   sqlc.PullRequest
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var taskID int64
-		var p sqlc.PullRequest
-		if err := rows.Scan(append([]any{&taskID}, prScanDest(&p)...)...); err != nil {
-			return err
-		}
-		t := idx[taskID]
+	links, err := scanAll(rows, err, func(rows *sql.Rows, l *link) error {
+		return rows.Scan(append([]any{&l.task}, prScanDest(&l.pr)...)...)
+	})
+	for _, l := range links {
+		p := l.pr
+		t := idx[l.task]
 		t.PullRequests = append(t.PullRequests, PRSummary{
 			Number: p.Number, Title: p.Title, URL: p.Url, State: p.State, Group: string(domain.GroupOf(prFacts(p))),
 		})
 	}
-	return rows.Err()
+	return err
 }
 
 const prColumns = `pr.id, pr.repository_id, pr.number, pr.title, pr.url, pr.author, pr.head_ref, pr.head_sha, pr.body,

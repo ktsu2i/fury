@@ -37,12 +37,6 @@ SELECT * FROM task_labels WHERE task_id = ? ORDER BY group_name, value;
 -- name: AddTaskLabel :exec
 INSERT OR IGNORE INTO task_labels (task_id, group_name, value) VALUES (?, ?, ?);
 
--- name: RemoveTaskLabel :exec
-DELETE FROM task_labels WHERE task_id = ? AND group_name = ? AND value = ?;
-
--- name: RemoveTaskLabelGroup :exec
-DELETE FROM task_labels WHERE task_id = ? AND group_name = ?;
-
 -- name: InsertEvent :one
 INSERT INTO events (task_id, kind, payload, actor, created_at, batch) VALUES (?, ?, ?, ?, ?, ?)
 RETURNING id;

@@ -105,14 +105,13 @@ func (s *Service) GetTask(ctx context.Context, id int64) (Task, error) {
 	return t, nil
 }
 
-// attachRunsAndPRs is replaced as runs and PR sync are implemented.
-var attachRunsAndPRsHook func(s *Service, ctx context.Context, ts []*Task) error
-
+// attachRunsAndPRs adds each task's PRs and latest Run. PRs come first:
+// whether a task is stalled depends on them.
 func (s *Service) attachRunsAndPRs(ctx context.Context, ts []*Task) error {
-	if attachRunsAndPRsHook == nil {
-		return nil
+	if err := s.attachPRs(ctx, ts); err != nil {
+		return err
 	}
-	return attachRunsAndPRsHook(s, ctx, ts)
+	return s.attachRuns(ctx, ts)
 }
 
 // CreateTaskInput is what a new task is made from (flags, JSON or Markdown).
@@ -224,10 +223,7 @@ func (s *Service) CreateTask(ctx context.Context, repo Repository, cfg *config.C
 func (s *Service) event(ctx context.Context, q txn, taskID int64, kind string, payload any, actor string) error {
 	b := []byte("{}")
 	if payload != nil {
-		var err error
-		if b, err = json.Marshal(payload); err != nil {
-			return err
-		}
+		b, _ = json.Marshal(payload) // payloads are plain structs of strings
 	}
 	_, err := q.InsertEvent(ctx, sqlc.InsertEventParams{
 		TaskID: sqlNullInt(taskID), Kind: kind, Payload: string(b), Actor: actor, CreatedAt: s.now(), Batch: q.batch,

@@ -22,7 +22,7 @@ func (f *fakeGH) FetchPRs(context.Context, string, string, github.FetchOptions) 
 
 const host = "127.0.0.1:4747"
 
-func seed(t *testing.T, svc *service.Service) {
+func seed(t testing.TB, svc *service.Service) {
 	t.Helper()
 	ctx := context.Background()
 	cfg, err := config.Parse([]byte(config.InitTemplate))

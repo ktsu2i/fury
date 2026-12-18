@@ -131,16 +131,6 @@ func BranchName(id int64, title string) string {
 	return b
 }
 
-func init() {
-	attachRunsAndPRsHook = func(s *Service, ctx context.Context, ts []*Task) error {
-		// PRs first: whether a task is stalled depends on them.
-		if err := s.attachPRs(ctx, ts); err != nil {
-			return err
-		}
-		return s.attachRuns(ctx, ts)
-	}
-}
-
 // attachRuns adds each task's latest Run and the Stalled flag.
 func (s *Service) attachRuns(ctx context.Context, ts []*Task) error {
 	if len(ts) == 0 {
@@ -156,21 +146,15 @@ func (s *Service) attachRuns(ctx context.Context, ts []*Task) error {
 SELECT id, task_id, agent, branch, session_url, state, lease_expires_at, started_at, ended_at FROM runs
 WHERE id IN (SELECT max(id) FROM runs WHERE task_id IN (SELECT value FROM json_each(?)) GROUP BY task_id)`,
 		"["+strings.Join(ids, ",")+"]")
+	runs, err := scanAll(rows, err, func(rows *sql.Rows, r *sqlc.Run) error {
+		return rows.Scan(&r.ID, &r.TaskID, &r.Agent, &r.Branch, &r.SessionUrl, &r.State, &r.LeaseExpiresAt, &r.StartedAt, &r.EndedAt)
+	})
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var r sqlc.Run
-		if err := rows.Scan(&r.ID, &r.TaskID, &r.Agent, &r.Branch, &r.SessionUrl, &r.State, &r.LeaseExpiresAt, &r.StartedAt, &r.EndedAt); err != nil {
-			return err
-		}
+	for _, r := range runs {
 		run := s.toRun(r)
-		t := idx[r.TaskID]
-		t.Run = &run
-	}
-	if err := rows.Err(); err != nil {
-		return err
+		idx[r.TaskID].Run = &run
 	}
 	for _, t := range ts {
 		if t.Status == domain.StatusInProgress.Display() {
@@ -326,21 +310,16 @@ FROM runs ru JOIN tasks t ON t.id = ru.task_id JOIN repositories r ON r.id = t.r
 		q += fmt.Sprintf(` LIMIT %d`, limit)
 	}
 	rows, err := s.db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []RunWithTask{}
-	for rows.Next() {
+	out, err := scanAll(rows, err, func(rows *sql.Rows, x *RunWithTask) error {
 		var r sqlc.Run
-		var x RunWithTask
-		if err := rows.Scan(&r.ID, &r.TaskID, &r.Agent, &r.Branch, &r.SessionUrl, &r.State, &r.LeaseExpiresAt, &r.StartedAt, &r.EndedAt,
-			&x.TaskTitle, &x.Repository, &x.TaskStatus); err != nil {
-			return nil, err
-		}
+		err := rows.Scan(&r.ID, &r.TaskID, &r.Agent, &r.Branch, &r.SessionUrl, &r.State, &r.LeaseExpiresAt, &r.StartedAt, &r.EndedAt,
+			&x.TaskTitle, &x.Repository, &x.TaskStatus)
 		x.Run = s.toRun(r)
 		x.TaskStatus = domain.Status(x.TaskStatus).Display()
-		out = append(out, x)
+		return err
+	})
+	if out == nil {
+		out = []RunWithTask{}
 	}
-	return out, rows.Err()
+	return out, err
 }

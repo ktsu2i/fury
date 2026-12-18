@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -80,18 +79,20 @@ const (
 	groupPR    = "pr"
 )
 
-// Execute runs the CLI and exits the process with a suitable code.
-func Execute() {
-	cmd := NewRootCmd(os.Stdout, os.Stderr)
-	if err := cmd.ExecuteContext(context.Background()); err != nil {
-		var ee *exitError
-		if errors.As(err, &ee) {
-			if !ee.quiet {
-				fmt.Fprintln(os.Stderr, "Error:", err)
-			}
-			os.Exit(ee.code)
-		}
-		fmt.Fprintln(os.Stderr, "Error:", err)
-		os.Exit(1)
+// Main runs the CLI with args and returns the process exit code.
+func Main(args []string, stdout, stderr io.Writer) int {
+	cmd := NewRootCmd(stdout, stderr)
+	cmd.SetArgs(args)
+	err := cmd.ExecuteContext(context.Background())
+	if err == nil {
+		return 0
 	}
+	var ee *exitError
+	if !errors.As(err, &ee) {
+		ee = &exitError{code: 1, err: err}
+	}
+	if !ee.quiet {
+		fmt.Fprintln(stderr, "Error:", ee)
+	}
+	return ee.code
 }

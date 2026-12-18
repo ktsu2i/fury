@@ -80,3 +80,80 @@ func TestFetchErrors(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
+
+func TestNew(t *testing.T) {
+	if c := New(); c.Endpoint != "https://api.github.com/graphql" || c.Token == nil {
+		t.Errorf("got %+v", c)
+	}
+}
+
+func TestToken(t *testing.T) {
+	ctx := context.Background()
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "env")
+	if tok, err := GHToken(ctx); tok != "env" || err != nil {
+		t.Errorf("GHToken: %q %v", tok, err)
+	}
+	t.Setenv("GITHUB_TOKEN", "")
+	cmd := ghTokenCmd
+	t.Cleanup(func() { ghTokenCmd = cmd })
+	for _, c := range []struct {
+		cmd  []string
+		want string
+		ok   bool
+	}{
+		{[]string{"echo", " gh "}, "gh", true},
+		{[]string{"true"}, "", false},
+		{[]string{"false"}, "", false},
+	} {
+		ghTokenCmd = c.cmd
+		tok, err := lookupToken(ctx)
+		if tok != c.want || (err == nil) != c.ok {
+			t.Errorf("%v: %q %v", c.cmd, tok, err)
+		}
+	}
+}
+
+func TestFetchFailures(t *testing.T) {
+	ctx := context.Background()
+	tok := func(context.Context) (string, error) { return "tok", nil }
+	serve := func(status int, body string) *httptest.Server {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, body)
+		}))
+		t.Cleanup(srv.Close)
+		return srv
+	}
+	cases := map[string]*Client{
+		"token":    {Endpoint: "http://x", HTTP: http.DefaultClient, Token: func(context.Context) (string, error) { return "", io.EOF }},
+		"endpoint": {Endpoint: "://bad", HTTP: http.DefaultClient, Token: tok},
+		"status":   {Endpoint: serve(500, "").URL, HTTP: http.DefaultClient, Token: tok},
+		"decode":   {Endpoint: serve(200, "{").URL, HTTP: http.DefaultClient, Token: tok},
+		"missing":  {Endpoint: serve(200, `{"data":{"repository":null}}`).URL, HTTP: http.DefaultClient, Token: tok},
+	}
+	down := serve(200, "")
+	down.Close()
+	cases["network"] = &Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
+	for name, c := range cases {
+		if _, _, err := c.FetchPRs(ctx, "k", "b", FetchOptions{}); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestFetchMaxAndCIStates(t *testing.T) {
+	node := func(n int, state string) string {
+		return `{"number":` + string(rune('0'+n)) + `,"state":"OPEN","mergeable":"MERGEABLE","createdAt":"2026-12-18T01:00:00Z","updatedAt":"2026-12-18T01:00:00Z",
+"commits":{"nodes":[{"commit":{"message":"m","statusCheckRollup":{"state":"` + state + `"}}}]}}`
+	}
+	body := `{"data":{"viewer":{"login":"v"},"repository":{"pullRequests":{"pageInfo":{"hasNextPage":true},"nodes":[` +
+		node(1, "SUCCESS") + `,` + node(2, "PENDING") + `,` + node(3, "ERROR") + `]}}}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
+	defer srv.Close()
+	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
+	prs, _, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{Max: 2})
+	if err != nil || len(prs) != 2 || prs[0].CIState != "success" || prs[1].CIState != "pending" {
+		t.Errorf("got %+v %v", prs, err)
+	}
+}
