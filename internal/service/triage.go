@@ -61,6 +61,14 @@ func (s *Service) triage(ctx context.Context, ids []int64, to domain.Status, by 
 			if domain.Status(t.Status) == to {
 				continue
 			}
+			if by == domain.TriggerRequeue {
+				// The task goes back to the queue: free it for the next claim.
+				if run, err := q.GetActiveRunForTask(ctx, t.ID); err == nil {
+					if _, err := q.EndRun(ctx, sqlc.EndRunParams{State: "released", EndedAt: sqlNullString(s.now()), ID: run.ID}); err != nil {
+						return err
+					}
+				}
+			}
 			if err := s.setStatus(ctx, q, t, to, note, actor, string(by)); err != nil {
 				return err
 			}

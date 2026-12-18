@@ -61,3 +61,11 @@ export function labelColor(label: string): string {
 
 /** The short repository name shown in rows (owner/name → name). */
 export const shortRepo = (full: string) => full.split("/").pop() ?? full;
+
+/** Local date and time, "12/18 14:05". */
+export function clock(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}

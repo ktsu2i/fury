@@ -79,7 +79,8 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
         <span>{shortRepo(t.repository)}</span>
         <span className="flex-1" />
         <span>
-          {ago(t.created_at)}に起票{t.unseen ? " · 未読" : ""}
+          起票 {ago(t.created_at)}
+          {t.unseen ? " · 未読" : ""}
         </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto px-6 pt-[22px] pb-6">
@@ -137,7 +138,7 @@ export function TaskDetail({ id, levels, footer, banner }: { id: string; levels:
                 />
                 <span className="w-[76px] flex-none font-mono text-xs text-ink-soft">#{t.run.id}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-body">
-                  {t.run.agent} · {ago(t.run.started_at)}に開始 · {t.run.state}
+                  {t.run.agent} · 開始 {ago(t.run.started_at)} · {t.run.state}
                   {t.run.expired ? "（lease切れ）" : ""}
                 </span>
                 {t.run.session_url && (

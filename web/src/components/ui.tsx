@@ -130,13 +130,21 @@ export function PaneHeader({ children }: { children: ReactNode }) {
   return <header className="flex h-12 flex-none items-center gap-2.5 border-b border-line px-5">{children}</header>;
 }
 
-export function GroupHeader({ children, count, dot }: { children: ReactNode; count?: number; dot?: string }) {
-  return (
-    <div className="flex h-8 items-center gap-2 border-b border-line-soft bg-panel pr-5 pl-4 text-xs font-medium text-ink-soft">
-      {dot && <span aria-hidden className="size-2 rounded-full" style={{ background: dot }} />}
+export function GroupHeader({ children, count, dot, onClick }: { children: ReactNode; count?: number; dot?: ReactNode; onClick?: () => void }) {
+  const inner = (
+    <>
+      {typeof dot === "string" ? <span aria-hidden className="size-2 rounded-full" style={{ background: dot }} /> : dot}
       {children}
       {count !== undefined && <span className="font-normal text-mute">{count}</span>}
-    </div>
+    </>
+  );
+  const cls = "flex h-8 w-full items-center gap-2 border-0 border-b border-solid border-line-soft bg-panel pr-5 pl-4 text-left text-xs font-medium text-ink-soft";
+  return onClick ? (
+    <button type="button" onClick={onClick} className={cls + " cursor-pointer hover:text-ink"}>
+      {inner}
+    </button>
+  ) : (
+    <div className={cls}>{inner}</div>
   );
 }
 
