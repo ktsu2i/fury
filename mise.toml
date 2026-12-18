@@ -5,7 +5,7 @@ pnpm = "12.26.0"
 golangci-lint = "2.15.0"
 sqlc = "1.31.1"
 hk = "2.11.1"
-"go:github.com/gzuidhof/tygo" = "latest"
+"go:github.com/gzuidhof/tygo" = "0.2.21"
 
 [tasks.build]
 description = "Build the frontend and the fury binary"
