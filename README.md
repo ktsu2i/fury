@@ -53,7 +53,7 @@ fury browser                                   # open the Web UI
 fury agent-guide                               # print the CLI and settings for coding agents
 ```
 
-Statuses: inbox, todo, in-progress, in-review, done, dismissed. Run inside a code repository, the commands work on that repository's tasks.
+Task statuses are inbox, todo, in-progress, in-review, done and dismissed.
 
 ## fury.yaml
 

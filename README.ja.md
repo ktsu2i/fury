@@ -53,7 +53,7 @@ fury browser                                   # Web UI を開く
 fury agent-guide                               # コーディングエージェント向けに CLI と設定を出力
 ```
 
-状態は inbox、todo、in-progress、in-review、done、dismissed です。コードリポジトリの中で実行すると、そのリポジトリのタスクが対象になります。
+タスクのステータスは inbox、todo、in-progress、in-review、done、dismissed です。
 
 ## fury.yaml
 
