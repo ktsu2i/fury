@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,6 +23,40 @@ func (s *Server) AllowedOrigin(origin string) bool { return s.allowedOrigin(orig
 
 // SetGitHub replaces the client the server syncs pull requests with.
 func (s *Server) SetGitHub(gh service.PRFetcher) { s.gh = gh }
+
+// SetPort sets the port the host check allows; 0 allows any.
+func (s *Server) SetPort(port int) { s.port = port }
+
+func (s *Server) SetLogger(l *slog.Logger) { s.log = l }
+
+// SetSyncInterval overrides fury.yaml's pr_sync.interval; 0 uses it.
+func (s *Server) SetSyncInterval(d time.Duration) { s.sync.interval = d }
+
+func (s *Server) Watch(ctx context.Context) { s.watch(ctx) }
+
+func (s *Server) SyncDue(ctx context.Context) { s.syncDue(ctx) }
+
+func (s *Server) SyncLoop(ctx context.Context) { s.syncLoop(ctx) }
+
+func (s *Server) HandleEvents(w http.ResponseWriter, r *http.Request) { s.handleEvents(w, r) }
+
+// Broker fans change notifications out to the event streams.
+type Broker = broker
+
+func (s *Server) Events() *Broker { return s.events }
+
+func (b *broker) Subscribe() chan struct{} { return b.subscribe() }
+
+func (b *broker) Unsubscribe(ch chan struct{}) { b.unsubscribe(ch) }
+
+func (b *broker) Publish() { b.publish() }
+
+// WatchInterval is how often the server polls the database for changes.
+func WatchInterval() time.Duration { return watchInterval }
+
+// SetTimers sets the heartbeat, watch and sync timers. Call it before any
+// server runs, so no goroutine reads them while they change.
+func SetTimers(d time.Duration) { heartbeat, watchInterval, syncTick = d, d, d }
 
 // FakeGH serves a fixed list of pull requests.
 type FakeGH struct{ PRs []github.PR }

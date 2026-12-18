@@ -1,4 +1,4 @@
-package server
+package server_test
 
 import (
 	"bufio"
@@ -19,20 +19,21 @@ import (
 
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
+	"github.com/ktsu2i/fury/internal/server"
 	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/store"
 )
 
 func TestSSEOnExternalWrite(t *testing.T) {
-	s, svc := NewTestServer(t, nil)
-	Seed(t, svc)
+	s, svc := server.NewTestServer(t, nil)
+	server.Seed(t, svc)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	go s.watch(ctx)
+	go s.Watch(ctx)
 
 	srv := httptest.NewServer(s)
 	defer srv.Close()
-	s.port = 0 // the test server picks its own port
+	s.SetPort(0) // the test server picks its own port
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/events", nil)
 	req.Host = strings.Replace(srv.Listener.Addr().String(), "127.0.0.1", "localhost", 1)
 	res, err := http.DefaultClient.Do(req)
@@ -62,7 +63,7 @@ func TestSSEOnExternalWrite(t *testing.T) {
 		}
 	}
 	waitFor("event: hello")
-	time.Sleep(2 * watchInterval)
+	time.Sleep(2 * server.WatchInterval())
 
 	// A write through a separate connection, as the CLI would make.
 	other, err := store.Open(ctx, dbPath(t, svc))
@@ -82,15 +83,15 @@ func dbPath(t *testing.T, svc *service.Service) string {
 }
 
 func TestSyncDue(t *testing.T) {
-	s, svc := NewTestServer(t, nil)
-	Seed(t, svc)
+	s, svc := server.NewTestServer(t, nil)
+	server.Seed(t, svc)
 	gh := &countingGH{}
-	s.gh = gh
-	s.syncDue(t.Context())
-	s.syncDue(t.Context())
+	s.SetGitHub(gh)
+	s.SyncDue(t.Context())
+	s.SyncDue(t.Context())
 	assert.Equal(t, 1, gh.n, "second check within the interval should not sync")
-	s.sync.interval = time.Nanosecond
-	s.syncDue(t.Context())
+	s.SetSyncInterval(time.Nanosecond)
+	s.SyncDue(t.Context())
 	assert.Equal(t, 2, gh.n, "due repository should sync")
 }
 
@@ -127,17 +128,17 @@ func waitUntil(t *testing.T, what string, cond func() bool) {
 func TestWatchErrors(t *testing.T) {
 	db, inj := dbtest.Open(t)
 	var log syncLog
-	s := New(service.New(db), Options{Logger: slog.New(slog.NewTextHandler(&log, nil))})
+	s := server.New(service.New(db), server.Options{Logger: slog.New(slog.NewTextHandler(&log, nil))})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	s.watch(ctx) // no connection with a canceled context
+	s.Watch(ctx) // no connection with a canceled context
 	assert.True(t, log.has("level=ERROR msg=watch"), "log: %s", log.b.String())
 
 	ctx, cancel = context.WithCancel(t.Context())
 	done := make(chan struct{})
 	inj.Arm(2) // Conn takes no statement; the first poll fails
-	go func() { s.watch(ctx); close(done) }()
+	go func() { s.Watch(ctx); close(done) }()
 	waitUntil(t, "a failed poll", func() bool { return log.has("level=WARN msg=watch") })
 	cancel()
 	<-done
@@ -156,13 +157,13 @@ func (g *errGH) FetchPRs(context.Context, string, string, github.FetchOptions) (
 func TestSyncLoopAndRun(t *testing.T) {
 	// Run's watcher holds a connection of its own, so this needs a real
 	// database rather than dbtest's single connection.
-	s, svc := NewTestServer(t, nil)
-	Seed(t, svc)
+	s, svc := server.NewTestServer(t, nil)
+	server.Seed(t, svc)
 	var log syncLog
-	s.log = slog.New(slog.NewTextHandler(&log, nil))
+	s.SetLogger(slog.New(slog.NewTextHandler(&log, nil)))
 	gh := &errGH{calls: make(chan struct{}, 1)}
-	s.gh = gh
-	s.sync.interval = time.Nanosecond
+	s.SetGitHub(gh)
+	s.SetSyncInterval(time.Nanosecond)
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
@@ -174,13 +175,13 @@ func TestSyncLoopAndRun(t *testing.T) {
 	<-done
 
 	// No GitHub client: the loop does not start.
-	s.gh = nil
-	s.syncLoop(t.Context())
+	s.SetGitHub(nil)
+	s.SyncLoop(t.Context())
 
 	// fury.yaml's interval applies when the server sets none.
-	s.gh = gh
-	s.sync.interval = 0
-	s.syncDue(t.Context())
+	s.SetGitHub(gh)
+	s.SetSyncInterval(0)
+	s.SyncDue(t.Context())
 
 	select { // drop the call of the round above
 	case <-gh.calls:
@@ -188,11 +189,11 @@ func TestSyncLoopAndRun(t *testing.T) {
 	}
 
 	// A failing repository list skips the round.
-	fs, _, inj := FaultServer(t)
-	fs.gh = gh
-	fs.sync.interval = time.Nanosecond
+	fs, _, inj := server.FaultServer(t)
+	fs.SetGitHub(gh)
+	fs.SetSyncInterval(time.Nanosecond)
 	inj.Arm(1)
-	fs.syncDue(t.Context())
+	fs.SyncDue(t.Context())
 	select {
 	case <-gh.calls:
 		assert.Fail(t, "nothing should sync without the repository list")
@@ -201,22 +202,22 @@ func TestSyncLoopAndRun(t *testing.T) {
 }
 
 func TestEventsHeartbeat(t *testing.T) {
-	s, _ := NewTestServer(t, nil)
-	b := s.events
-	ch := b.subscribe()
-	b.publish()
-	b.publish() // already pending: dropped
+	s, _ := server.NewTestServer(t, nil)
+	b := s.Events()
+	ch := b.Subscribe()
+	b.Publish()
+	b.Publish() // already pending: dropped
 	assert.Len(t, ch, 1, "pending notifications")
-	b.unsubscribe(ch)
+	b.Unsubscribe(ch)
 
 	// A writer that cannot flush cannot stream.
 	rec := &noFlush{header: http.Header{}}
-	s.handleEvents(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/events", nil))
+	s.HandleEvents(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/events", nil))
 	assert.Equal(t, 500, rec.code, "no flusher")
 
 	srv := httptest.NewServer(s)
 	defer srv.Close()
-	s.port = 0
+	s.SetPort(0)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/api/events", nil)
@@ -246,8 +247,6 @@ func (w *noFlush) WriteHeader(code int) { w.code = code }
 func TestMain(m *testing.M) {
 	// Fast timers so loops and heartbeats run within a test. They are set
 	// before any test starts, so no goroutine reads them while they change.
-	heartbeat = 20 * time.Millisecond
-	watchInterval = 20 * time.Millisecond
-	syncTick = 20 * time.Millisecond
+	server.SetTimers(20 * time.Millisecond)
 	os.Exit(m.Run())
 }
