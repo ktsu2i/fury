@@ -20,11 +20,11 @@ type Edit = {
   repo?: string;
 };
 
-const statuses = ["inbox", "todo", "in_progress", "in_review", "done", "dismissed"];
+const statuses = new Set(["inbox", "todo", "in_progress", "in_review", "done", "dismissed"]);
 const closed = (t: Task) => t.status === "done" || t.status === "dismissed";
 const status = (v: string) => {
   const s = v.toLowerCase().replaceAll("-", "_");
-  if (!statuses.includes(s)) throw new Error(`unknown status "${v}"`);
+  if (!statuses.has(s)) throw new Error(`unknown status "${v}"`);
   return s;
 };
 

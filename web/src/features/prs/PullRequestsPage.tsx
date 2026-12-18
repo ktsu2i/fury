@@ -83,7 +83,7 @@ export function PullRequestsPage({
       (!repo || p.repo === repo) &&
       words.every((w) => p.title.toLowerCase().includes(w)),
   );
-  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).sort(
+  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).toSorted(
     ([a], [b]) => rank(a) - rank(b),
   );
   const shown = buckets.flatMap(([, rows]) => rows!);

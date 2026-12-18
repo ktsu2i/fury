@@ -92,6 +92,7 @@ mise run test
 mise run coverage   # Go tests and the octocov coverage report
 mise run lint
 (cd web && pnpm coverage)
+(cd web && pnpm lint && pnpm fmt:check)   # oxlint and oxfmt
 ```
 
 GitHub Actions are pinned to commit SHAs (`uses: actions/checkout@<sha> # v7.0.1`) and locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock --no-narrow` and commit the lock file. CI lints the workflows with arbitre, ghalint and zizmor and verifies the lock file. After changing a tool version in `mise.toml`, run `mise lock`.

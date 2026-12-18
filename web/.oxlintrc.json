@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "rules": {
+    // The automatic JSX runtime needs no React import.
+    "react/react-in-jsx-scope": "off",
+    // Side-effect imports load CSS and test matchers.
+    "import/no-unassigned-import": "off",
+    // Test helpers sit next to the test that reads them.
+    "unicorn/consistent-function-scoping": "off",
+    // vi.fn() is typed by where it is passed.
+    "vitest/require-mock-type-parameters": "off"
+  },
+  "ignorePatterns": ["dist/**", "coverage/**"]
+}

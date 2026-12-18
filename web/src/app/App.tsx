@@ -54,7 +54,7 @@ export function App() {
   const repos = [
     ...new Set([
       ...(cfg?.repos ?? []),
-      ...data.map((t) => t.repo).sort(),
+      ...data.map((t) => t.repo).toSorted(),
       repo,
     ]),
   ].filter(Boolean);

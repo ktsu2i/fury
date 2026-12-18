@@ -42,6 +42,8 @@ mise run lint               # golangci-lint, arbitre, ghalint, zizmor
 cd web && pnpm test         # vitest
 cd web && pnpm coverage     # vitest with coverage (CI requires 100%)
 cd web && pnpm typecheck
+cd web && pnpm lint         # oxlint (config: web/.oxlintrc.json)
+cd web && pnpm fmt          # oxfmt; pnpm fmt:check only checks
 cd web && pnpm dev:mock     # Web UI against sample data, no fury needed
 ```
 

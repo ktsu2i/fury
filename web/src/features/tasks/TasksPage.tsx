@@ -87,7 +87,7 @@ export function TasksPage({
     Object.groupBy(tasks.data ?? [], (t) =>
       inbox ? day(t.updated_at) : t.status,
     ),
-  ).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+  ).toSorted(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   // A lone group has nothing to fold under, so it is always open.
   const folding = !inbox && groups.length > 1;
   const folded = (name: string) =>

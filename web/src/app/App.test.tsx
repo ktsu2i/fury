@@ -101,7 +101,7 @@ function mount() {
   return { user: userEvent.setup(), post, events, state, fetch };
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const key = (key: string) => fireEvent.keyDown(window, { key });
+const key = (k: string) => fireEvent.keyDown(window, { key: k });
 it("triages a selection, supports keys and refreshes external edits", async () => {
   const { user, post, state, events, fetch } = mount();
   await screen.findByText("Next");
