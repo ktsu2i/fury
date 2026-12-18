@@ -154,12 +154,9 @@ export const prs = (): PR[] => [
   pr("acme/app", 129, "Move pricing out of the order service", "waiting_for_ci", {
     ci: "pending",
   }),
-  pr("acme/web", 65, "Settings page dark mode", "draft", { ci: "none" }),
-  pr("acme/app", 120, "Upgrade the date library", "merged", {
+  pr("acme/app", 120, "Upgrade the date library", "queued_to_merge", {
+    ci: "pending",
     review: "approved",
   }),
-  pr("acme/web", 60, "Internet Explorer polyfills", "closed", {
-    ci: "none",
-    mergeable: "unknown",
-  }),
+  pr("acme/web", 65, "Settings page dark mode", "draft", { ci: "none" }),
 ];

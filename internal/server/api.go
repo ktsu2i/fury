@@ -61,10 +61,16 @@ func (s *Server) apiRoutes() {
 		}
 		writeJSON(w, http.StatusOK, items)
 	})
+	// Open PRs of fury.yaml's repositories, plus repo if it names another.
 	s.mux.HandleFunc("GET /api/prs", func(w http.ResponseWriter, r *http.Request) {
-		rows, err := service.PRs(r.URL.Query().Get("repo"), "", 0)
+		repos, err := s.svc.PRRepos(r.URL.Query().Get("repo"))
 		if err != nil {
-			writeError(w, http.StatusInternalServerError, err)
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		rows, err := s.prs.List(r.Context(), repos)
+		if err != nil {
+			writeError(w, http.StatusBadGateway, err)
 			return
 		}
 		writeJSON(w, http.StatusOK, rows)
@@ -77,7 +83,9 @@ func (s *Server) apiRoutes() {
 		return s.svc.Edit(in)
 	})
 	post(s, "undo", func(_ *http.Request, _ struct{}) (any, error) { return s.svc.Undo() })
-	post(s, "sync", func(r *http.Request, in struct{ Repo string }) (any, error) {
-		return s.svc.Sync(r.Context(), s.gh, in.Repo)
+	// Clients refetch PRs on the change event that every post sends.
+	post(s, "refresh", func(_ *http.Request, _ struct{}) (any, error) {
+		s.prs.Forget()
+		return struct{}{}, nil
 	})
 }

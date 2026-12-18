@@ -1,6 +1,6 @@
 package domain
 
-// PRGroup is the bucket a PR is shown in. It is decided only from what
+// PRGroup is the bucket an open PR is shown in. It is decided only from what
 // GitHub reports about the PR; whether an Agent is fixing it is not known.
 type PRGroup string
 
@@ -9,13 +9,12 @@ const (
 	GroupNeedsMyReview PRGroup = "needs_my_review"
 	GroupNeedsFixes    PRGroup = "needs_fixes"
 	GroupWaitingForCI  PRGroup = "waiting_for_ci"
+	GroupQueued        PRGroup = "queued_to_merge"
 	GroupDraft         PRGroup = "draft"
-	GroupMerged        PRGroup = "merged"
-	GroupClosed        PRGroup = "closed"
 )
 
-// OpenGroups are the groups of open PRs in display order.
-var OpenGroups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupDraft}
+// Groups are the groups in display order.
+var Groups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupQueued, GroupDraft}
 
 // Label is the heading shown for the group.
 func (g PRGroup) Label() string {
@@ -28,29 +27,26 @@ func (g PRGroup) Label() string {
 		return "Needs fixes"
 	case GroupWaitingForCI:
 		return "Waiting for CI"
+	case GroupQueued:
+		return "Queued to merge"
 	case GroupDraft:
 		return "Draft"
-	case GroupMerged:
-		return "Merged"
-	case GroupClosed:
-		return "Closed"
 	}
 	return string(g)
 }
 
-// PRFacts is what grouping looks at.
+// PRFacts is what grouping looks at. Only open PRs are grouped.
 type PRFacts struct {
-	State           string // open / closed / merged
-	Draft           bool
-	CI              string // pending / success / failure / none
-	Review          string // approved / changes_requested / review_required / ""
-	ReviewRequested bool   // the viewer is a requested reviewer
-	Mergeable       string // mergeable / conflicting / unknown
+	Queued    bool // in the merge queue
+	Draft     bool
+	CI        string // pending / success / failure / none
+	Review    string // approved / changes_requested / review_required / ""
+	Mergeable string // mergeable / conflicting / unknown
 }
 
-// GroupOf buckets a PR. Rules, first match wins:
+// GroupOf buckets an open PR. Rules, first match wins:
 //
-//	merged / closed           → Merged / Closed
+//	in the merge queue        → Queued to merge
 //	draft                     → Draft
 //	CI failed, changes requested or conflicting → Needs fixes
 //	CI running                → Waiting for CI
@@ -58,10 +54,8 @@ type PRFacts struct {
 //	otherwise (green, not yet approved) → Needs my review
 func GroupOf(p PRFacts) PRGroup {
 	switch {
-	case p.State == "merged":
-		return GroupMerged
-	case p.State == "closed":
-		return GroupClosed
+	case p.Queued:
+		return GroupQueued
 	case p.Draft:
 		return GroupDraft
 	case p.CI == "failure" || p.Review == "changes_requested" || p.Mergeable == "conflicting":

@@ -13,6 +13,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
 )
@@ -20,7 +21,7 @@ import (
 // Server holds what handlers need.
 type Server struct {
 	svc    *service.Service
-	gh     service.PRFetcher
+	prs    *service.PRSource
 	static fs.FS
 	port   int
 	log    *slog.Logger
@@ -41,12 +42,15 @@ func New(svc *service.Service, opts Options) *Server {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
-	s := &Server{svc: svc, gh: opts.GitHub, static: opts.Static, port: opts.Port, log: opts.Logger,
+	s := &Server{svc: svc, prs: service.NewPRSource(opts.GitHub, keepPRs), static: opts.Static, port: opts.Port, log: opts.Logger,
 		mux: http.NewServeMux(), events: newBroker()}
 
 	s.routes()
 	return s
 }
+
+// keepPRs is how long fetched PRs are served before GitHub is asked again.
+const keepPRs = time.Minute
 
 // Version is reported by /api/health.
 var Version = "dev"

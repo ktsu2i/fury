@@ -1,4 +1,4 @@
-// Package github fetches pull requests from the GitHub GraphQL API.
+// Package github fetches open pull requests from the GitHub GraphQL API.
 // Authentication is left to the gh CLI: the token comes from `gh auth token`
 // (or GH_TOKEN / GITHUB_TOKEN), read once per process.
 package github
@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// PR is a pull request as fury stores it.
+// PR is a pull request as GitHub reports it.
 type PR struct {
 	Number          int64
 	Title           string
@@ -28,6 +28,7 @@ type PR struct {
 	HeadSHA         string
 	State           string // open / closed / merged
 	IsDraft         bool
+	InMergeQueue    bool
 	CIState         string // pending / success / failure / none
 	ReviewDecision  string // approved / changes_requested / review_required / ""
 	ReviewRequested bool   // the viewer is asked to review
@@ -89,12 +90,12 @@ func lookupToken(ctx context.Context) (string, error) {
 const prQuery = `query($owner: String!, $name: String!, $cursor: String) {
   viewer { login }
   repository(owner: $owner, name: $name) {
-    pullRequests(first: 50, after: $cursor, orderBy: {field: UPDATED_AT, direction: DESC}) {
+    pullRequests(first: 50, after: $cursor, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
         number title url body
         author { login }
-        headRefName headRefOid state isDraft reviewDecision mergeable
+        headRefName headRefOid state isDraft isInMergeQueue reviewDecision mergeable
         additions deletions createdAt updatedAt
         reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -129,6 +130,7 @@ type gqlPR struct {
 	HeadRefOid     string
 	State          string
 	IsDraft        bool
+	IsInMergeQueue bool
 	ReviewDecision *string
 	Mergeable      string
 	Additions      int64
@@ -151,14 +153,12 @@ type gqlPR struct {
 
 // FetchOptions bounds a fetch.
 type FetchOptions struct {
-	// Since stops paging at PRs not updated since then. Zero fetches up to Max.
-	Since time.Time
 	// Max caps the number of PRs (default 200).
 	Max int
 }
 
-// FetchPRs returns PRs of owner/name, most recently updated first, and the
-// login of the authenticated user.
+// FetchPRs returns the open PRs of owner/name, most recently updated first,
+// and the login of the authenticated user.
 func (c *Client) FetchPRs(ctx context.Context, owner, name string, opts FetchOptions) ([]PR, string, error) {
 	if opts.Max <= 0 {
 		opts.Max = 200
@@ -181,9 +181,6 @@ func (c *Client) FetchPRs(ctx context.Context, owner, name string, opts FetchOpt
 		viewer = resp.Data.Viewer.Login
 		page := resp.Data.Repository.PullRequests
 		for _, n := range page.Nodes {
-			if !opts.Since.IsZero() && n.UpdatedAt.Before(opts.Since) {
-				return out, viewer, nil
-			}
 			out = append(out, convert(n, viewer))
 			if len(out) >= opts.Max {
 				return out, viewer, nil
@@ -199,7 +196,7 @@ func (c *Client) FetchPRs(ctx context.Context, owner, name string, opts FetchOpt
 func convert(n gqlPR, viewer string) PR {
 	p := PR{
 		Number: n.Number, Title: n.Title, URL: n.URL, Body: n.Body, HeadRef: n.HeadRefName, HeadSHA: n.HeadRefOid,
-		State: strings.ToLower(n.State), IsDraft: n.IsDraft, Mergeable: strings.ToLower(n.Mergeable),
+		State: strings.ToLower(n.State), IsDraft: n.IsDraft, InMergeQueue: n.IsInMergeQueue, Mergeable: strings.ToLower(n.Mergeable),
 		Additions: n.Additions, Deletions: n.Deletions, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, CIState: "none",
 	}
 	if n.Author != nil {

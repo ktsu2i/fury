@@ -7,19 +7,15 @@ const groups: Record<string, [string, string]> = {
   needs_my_review: ["Needs my review", "#3e9bf2"],
   needs_fixes: ["Needs fixes", "#f5a524"],
   waiting_for_ci: ["Waiting for CI", "#8a8f98"],
+  // GitHub's purple for merged PRs: these are on their way.
+  queued_to_merge: ["Queued to merge", "#a371f7"],
   draft: ["Draft", "#5b5f66"],
-  // GitHub's purple for merged PRs.
-  merged: ["Merged", "#a371f7"],
-  // GitHub's red for closed PRs.
-  closed: ["Closed", "#f85149"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 /** Groups in this order; any the server adds later go last. */
 const order = Object.keys(groups);
 const rank = (g: string) =>
   order.includes(g) ? order.indexOf(g) : order.length;
-/** Finished PRs, folded until opened. */
-export const finished = ["merged", "closed"];
 
 const checks: Record<string, [string, string, string]> = {
   success: ["#3fb950", icons.ok, "CI passed"],
@@ -47,11 +43,13 @@ function CI({ state }: { state: string }) {
   );
 }
 
+/** Open pull requests, fetched from GitHub by the server. */
 export function PullRequests({
   items,
   filter,
-  sync,
+  refresh,
   busy,
+  loading,
   searching,
 }: {
   items: PR[];
@@ -59,33 +57,30 @@ export function PullRequests({
   searching?: boolean;
   /** The repository filter, shown above the list. */
   filter: ReactNode;
-  sync: () => void;
+  refresh: () => void;
+  /** Disables Refresh while a write or a fetch is under way. */
   busy: boolean;
+  /** Nothing has been fetched yet. */
+  loading?: boolean;
 }) {
   const [url, setUrl] = useState("");
-  const [unfolded, setUnfolded] = useState<string[]>([]);
   const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).sort(
     ([a], [b]) => rank(a) - rank(b),
   );
-  // Fold finished PRs, unless they are all there is.
-  const folds = (g: string) =>
-    finished.includes(g) && buckets.some(([o]) => !finished.includes(o));
-  const folded = (g: string) => folds(g) && !unfolded.includes(g);
-  const shown = buckets.flatMap(([g, rows]) => (folded(g) ? [] : rows!));
+  const shown = buckets.flatMap(([, rows]) => rows!);
   const pr = items.find((p) => p.url === url) ?? shown[0];
-  const open = items.filter((p) => !finished.includes(p.group)).length;
   return (
     <>
       <main className={css.list}>
         <header className={css.bar}>
           <h1 className={css.h1}>Pull Requests</h1>
-          <span className="text-[13px] text-mute">{open}</span>
+          <span className="text-[13px] text-mute">{items.length}</span>
           <span className="flex-1" />
           <button
             type="button"
             className={css.btn + " " + css.quiet}
             disabled={busy}
-            onClick={sync}
+            onClick={refresh}
           >
             Refresh from GitHub
           </button>
@@ -94,29 +89,20 @@ export function PullRequests({
         <div className="flex-1 overflow-auto">
           {!items.length && (
             <p className={css.empty}>
-              {searching
-                ? "No pull requests match the search"
-                : "No pull requests cached. Refresh to load from GitHub."}
+              {loading
+                ? "Loading…"
+                : searching
+                  ? "No pull requests match the search"
+                  : "No open pull requests"}
             </p>
           )}
           {buckets.map(([g, rows]) => (
             <section key={g}>
-              <Band
-                count={rows!.length}
-                open={!folded(g)}
-                onToggle={
-                  folds(g)
-                    ? () =>
-                        setUnfolded((u) =>
-                          u.includes(g) ? u.filter((x) => x !== g) : [...u, g],
-                        )
-                    : undefined
-                }
-              >
+              <Band count={rows!.length}>
                 <Dot color={group(g)[1]} size={8} />
                 {group(g)[0]}
               </Band>
-              {!folded(g) && rows!.map((p) => (
+              {rows!.map((p) => (
                 <button
                   key={p.url}
                   type="button"

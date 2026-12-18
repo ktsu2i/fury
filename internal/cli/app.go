@@ -211,9 +211,9 @@ fury task edit TASK-1 --status in-progress
 fury task append TASK-1 'Note'
 fury label list
 fury doctor
-fury pr sync
-fury pr list
 ~~~
+
+Open pull requests are on the Web UI's Pull Requests page (fury browser).
 `, s.Dir, data)
 		return nil
 	}}

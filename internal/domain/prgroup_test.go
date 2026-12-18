@@ -14,21 +14,21 @@ func TestGroupOf(t *testing.T) {
 		in   domain.PRFacts
 		want domain.PRGroup
 	}{
-		{"merged", domain.PRFacts{State: "merged", CI: "failure"}, domain.GroupMerged},
-		{"closed", domain.PRFacts{State: "closed"}, domain.GroupClosed},
-		{"draft wins over failure", domain.PRFacts{State: "open", Draft: true, CI: "failure"}, domain.GroupDraft},
-		{"ci failure", domain.PRFacts{State: "open", CI: "failure", Review: "approved"}, domain.GroupNeedsFixes},
-		{"changes requested", domain.PRFacts{State: "open", CI: "success", Review: "changes_requested"}, domain.GroupNeedsFixes},
-		{"conflict", domain.PRFacts{State: "open", CI: "success", Review: "approved", Mergeable: "conflicting"}, domain.GroupNeedsFixes},
-		{"pending", domain.PRFacts{State: "open", CI: "pending"}, domain.GroupWaitingForCI},
-		{"approved green", domain.PRFacts{State: "open", CI: "success", Review: "approved", Mergeable: "mergeable"}, domain.GroupReadyToMerge},
-		{"approved no ci", domain.PRFacts{State: "open", CI: "none", Review: "approved"}, domain.GroupReadyToMerge},
-		{"green unreviewed", domain.PRFacts{State: "open", CI: "success", Review: "review_required"}, domain.GroupNeedsMyReview},
-		{"no ci no review", domain.PRFacts{State: "open", CI: "none"}, domain.GroupNeedsMyReview},
+		{"queued wins over pending", domain.PRFacts{Queued: true, CI: "pending", Review: "approved"}, domain.GroupQueued},
+		{"draft wins over failure", domain.PRFacts{Draft: true, CI: "failure"}, domain.GroupDraft},
+		{"ci failure", domain.PRFacts{CI: "failure", Review: "approved"}, domain.GroupNeedsFixes},
+		{"changes requested", domain.PRFacts{CI: "success", Review: "changes_requested"}, domain.GroupNeedsFixes},
+		{"conflict", domain.PRFacts{CI: "success", Review: "approved", Mergeable: "conflicting"}, domain.GroupNeedsFixes},
+		{"pending", domain.PRFacts{CI: "pending"}, domain.GroupWaitingForCI},
+		{"approved green", domain.PRFacts{CI: "success", Review: "approved", Mergeable: "mergeable"}, domain.GroupReadyToMerge},
+		{"approved no ci", domain.PRFacts{CI: "none", Review: "approved"}, domain.GroupReadyToMerge},
+		{"green unreviewed", domain.PRFacts{CI: "success", Review: "review_required"}, domain.GroupNeedsMyReview},
+		{"no ci no review", domain.PRFacts{CI: "none"}, domain.GroupNeedsMyReview},
 	}
 	for _, c := range cases {
 		got := domain.GroupOf(c.in)
-		assert.NotEmpty(t, got.Label())
+		assert.Contains(t, domain.Groups, got)
+		assert.NotEqual(t, string(got), got.Label())
 		assert.Equal(t, c.want, got, "%s: got %s", c.name, got)
 	}
 }

@@ -10,7 +10,7 @@ import {
   statuses,
 } from "./api";
 import { Detail, Editor, Row, Status } from "./tasks";
-import { PullRequests, finished } from "./prs";
+import { PullRequests } from "./prs";
 import {
   Band,
   Icon,
@@ -73,14 +73,18 @@ export function fromView(query: string, cfg: Config) {
   return { filters, rest: rest.join(" ") };
 }
 
-function useData<T>(path: string, enabled = true) {
+function useData<T>(path: string, enabled = true, every?: number) {
   return useQuery({
     queryKey: [path],
     queryFn: () => request<T>(path),
     enabled,
     retry: false,
+    refetchInterval: every,
   });
 }
+
+/** How often an open PR page asks for PRs again (the server asks GitHub). */
+const prInterval = 3 * 60_000;
 
 export function App() {
   const client = useQueryClient();
@@ -88,6 +92,9 @@ export function App() {
   const [repo, setRepo] = useState(
     new URLSearchParams(location.search).get("repo") ?? "",
   );
+  // The repository the page was opened on. The server fetches its PRs along
+  // with fury.yaml's, in case fury.yaml does not list it.
+  const [opened] = useState(repo);
   // Plain words from the sidebar's search box; they narrow every page.
   const [search, setSearch] = useState("");
   // The dropdowns above the task list: status, priority and each label
@@ -107,7 +114,11 @@ export function App() {
   const config = useData<Config>("config");
   const cfg = config.data;
   const all = useData<Task[]>("tasks?q=is:open,closed", !prs);
-  const pulls = useData<PR[]>("prs", prs);
+  const pulls = useData<PR[]>(
+    "prs" + (opened ? "?" + new URLSearchParams({ repo: opened }) : ""),
+    prs,
+    prInterval,
+  );
   const views = cfg?.views ?? [];
   // What of the view's query the dropdowns cannot show; the rest is in
   // filters, set when the view was opened.
@@ -285,12 +296,12 @@ export function App() {
   const error =
     config.error ?? (prs ? pulls.error : tasks.error) ?? mutation.error;
   const busy = mutation.isPending;
-  // Sidebar counts are of open work in every repository: no merged or closed
-  // PRs, no done or dismissed tasks. The repository filter narrows only the
-  // list it sits above.
+  // Sidebar counts are of open work in every repository: open PRs, no done
+  // or dismissed tasks. The repository filter narrows only the list it sits
+  // above.
   const count = (name: string) =>
     name === "Pull Requests"
-      ? pulls.data?.filter((p) => !finished.includes(p.group)).length
+      ? pulls.data?.length
       : all.data?.filter((t) =>
           name === "Inbox"
             ? t.status === "inbox"
@@ -424,9 +435,10 @@ export function App() {
         <PullRequests
           items={scoped as PR[]}
           filter={filter}
-          sync={() => write("sync", { repo })}
+          refresh={() => write("refresh", {})}
           searching={!!search.trim()}
-          busy={busy}
+          busy={busy || pulls.isFetching}
+          loading={pulls.isPending}
         />
       ) : (
         <>
