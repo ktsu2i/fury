@@ -173,8 +173,9 @@ WHERE id IN (SELECT max(id) FROM runs WHERE task_id IN (SELECT value FROM json_e
 		return err
 	}
 	for _, t := range ts {
-		if t.Status == domain.StatusInProgress.Display() && t.Run != nil && t.Run.Expired {
-			t.Stalled = !hasLivePR(t.PullRequests)
+		if t.Status == domain.StatusInProgress.Display() {
+			live := t.Run != nil && t.Run.State == "running" && !t.Run.Expired
+			t.Stalled = !live && !hasLivePR(t.PullRequests)
 		}
 	}
 	return nil
@@ -187,4 +188,159 @@ func hasLivePR(prs []PRSummary) bool {
 		}
 	}
 	return false
+}
+
+// ResolveRun finds a Run by its number, or the active (else latest) Run of a
+// task given as TASK-142.
+func (s *Service) ResolveRun(ctx context.Context, ref string) (Run, error) {
+	ref = strings.TrimSpace(ref)
+	if strings.HasPrefix(strings.ToUpper(ref), domain.TaskIDPrefix) {
+		id, err := domain.ParseTaskID(ref)
+		if err != nil {
+			return Run{}, err
+		}
+		var rid int64
+		err = s.db.QueryRowContext(ctx, `SELECT id FROM runs WHERE task_id = ? ORDER BY state = 'running' DESC, id DESC LIMIT 1`, id).Scan(&rid)
+		if err != nil {
+			return Run{}, notFound(err, "run of %s", ref)
+		}
+		ref = fmt.Sprint(rid)
+	}
+	var id int64
+	if _, err := fmt.Sscan(strings.TrimPrefix(ref, "#"), &id); err != nil {
+		return Run{}, fmt.Errorf("invalid run %q (want a run number or TASK-142)", ref)
+	}
+	r, err := s.q.GetRun(ctx, id)
+	if err != nil {
+		return Run{}, notFound(err, "run %d", id)
+	}
+	return s.toRun(r), nil
+}
+
+// UpdateRunInput changes a running Run.
+type UpdateRunInput struct {
+	SessionURL *string
+	Extend     time.Duration // > 0: the lease ends this long from now
+}
+
+// UpdateRun records the session URL and/or extends the lease.
+func (s *Service) UpdateRun(ctx context.Context, id int64, in UpdateRunInput) (Run, error) {
+	var out sqlc.Run
+	err := s.tx(ctx, func(q txn) error {
+		r, err := q.GetRun(ctx, id)
+		if err != nil {
+			return notFound(err, "run %d", id)
+		}
+		if r.State != "running" {
+			return fmt.Errorf("run %d is %s, not running", id, r.State)
+		}
+		if in.SessionURL != nil {
+			if r, err = q.UpdateRunSession(ctx, sqlc.UpdateRunSessionParams{SessionUrl: sqlNullString(*in.SessionURL), ID: id}); err != nil {
+				return err
+			}
+		}
+		if in.Extend > 0 {
+			if r, err = q.ExtendRunLease(ctx, sqlc.ExtendRunLeaseParams{LeaseExpiresAt: domain.FormatTime(s.Now().Add(in.Extend)), ID: id}); err != nil {
+				return err
+			}
+		}
+		out = r
+		return q.TouchTask(ctx, sqlc.TouchTaskParams{UpdatedAt: s.now(), ID: r.TaskID})
+	})
+	if err != nil {
+		return Run{}, err
+	}
+	return s.toRun(out), nil
+}
+
+// FinishRun ends a Run whose work is done. The task stays in progress until
+// its PR is detected; without a PR it shows as stalled.
+func (s *Service) FinishRun(ctx context.Context, id int64, note, actor string) (Run, error) {
+	return s.endRun(ctx, id, "finished", note, actor)
+}
+
+// ReleaseRun gives the task back: the Run ends and the task returns to todo.
+func (s *Service) ReleaseRun(ctx context.Context, id int64, note, actor string) (Run, error) {
+	return s.endRun(ctx, id, "released", note, actor)
+}
+
+func (s *Service) endRun(ctx context.Context, id int64, state, note, actor string) (Run, error) {
+	var out sqlc.Run
+	err := s.tx(ctx, func(q txn) error {
+		r, err := q.GetRun(ctx, id)
+		if err != nil {
+			return notFound(err, "run %d", id)
+		}
+		if r.State != "running" {
+			return fmt.Errorf("run %d is already %s", id, r.State)
+		}
+		if out, err = q.EndRun(ctx, sqlc.EndRunParams{State: state, EndedAt: sqlNullString(s.now()), ID: id}); err != nil {
+			return err
+		}
+		t, err := q.GetTask(ctx, r.TaskID)
+		if err != nil {
+			return err
+		}
+		if state == "released" && domain.Status(t.Status) == domain.StatusInProgress {
+			return s.setStatus(ctx, q, t, domain.StatusTodo, note, actor, string(domain.TriggerRelease))
+		}
+		if strings.TrimSpace(note) != "" {
+			if _, err := q.CreateTaskNote(ctx, sqlc.CreateTaskNoteParams{TaskID: t.ID, Body: strings.TrimSpace(note), Author: actor, CreatedAt: s.now()}); err != nil {
+				return err
+			}
+			if err := reindex(ctx, q.ex, t.ID); err != nil {
+				return err
+			}
+		}
+		return q.TouchTask(ctx, sqlc.TouchTaskParams{UpdatedAt: s.now(), ID: t.ID})
+	})
+	if err != nil {
+		return Run{}, err
+	}
+	return s.toRun(out), nil
+}
+
+// RunWithTask is a Run in a run list.
+type RunWithTask struct {
+	Run
+	TaskTitle  string `json:"task_title"`
+	Repository string `json:"repository"`
+	TaskStatus string `json:"task_status"`
+}
+
+// ListRuns lists runs, newest first. active limits to running ones.
+func (s *Service) ListRuns(ctx context.Context, active bool, repoID int64, limit int) ([]RunWithTask, error) {
+	q := `SELECT ru.id, ru.task_id, ru.agent, ru.branch, ru.session_url, ru.state, ru.lease_expires_at, ru.started_at, ru.ended_at,
+       t.title, r.owner || '/' || r.name, t.status
+FROM runs ru JOIN tasks t ON t.id = ru.task_id JOIN repositories r ON r.id = t.repository_id WHERE 1=1`
+	var args []any
+	if active {
+		q += ` AND ru.state = 'running'`
+	}
+	if repoID != 0 {
+		q += ` AND t.repository_id = ?`
+		args = append(args, repoID)
+	}
+	q += ` ORDER BY ru.id DESC`
+	if limit > 0 {
+		q += fmt.Sprintf(` LIMIT %d`, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []RunWithTask{}
+	for rows.Next() {
+		var r sqlc.Run
+		var x RunWithTask
+		if err := rows.Scan(&r.ID, &r.TaskID, &r.Agent, &r.Branch, &r.SessionUrl, &r.State, &r.LeaseExpiresAt, &r.StartedAt, &r.EndedAt,
+			&x.TaskTitle, &x.Repository, &x.TaskStatus); err != nil {
+			return nil, err
+		}
+		x.Run = s.toRun(r)
+		x.TaskStatus = domain.Status(x.TaskStatus).Display()
+		out = append(out, x)
+	}
+	return out, rows.Err()
 }

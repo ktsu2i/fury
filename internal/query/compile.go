@@ -17,10 +17,11 @@ type SQL struct {
 	Args  []any
 }
 
-// StalledSQL is the condition for is:stalled: a running Run whose lease has
-// expired, while the task has no open or merged PR. ? is the current time.
-const StalledSQL = `(t.status = 'in_progress' AND EXISTS (
-  SELECT 1 FROM runs ru WHERE ru.task_id = t.id AND ru.state = 'running' AND ru.lease_expires_at < ?
+// StalledSQL is the condition for is:stalled: the task is in progress, no
+// Run holds a live lease (it expired, or the Run finished), and the task has
+// no open or merged PR. ? is the current time.
+const StalledSQL = `(t.status = 'in_progress' AND NOT EXISTS (
+  SELECT 1 FROM runs ru WHERE ru.task_id = t.id AND ru.state = 'running' AND ru.lease_expires_at >= ?
 ) AND NOT EXISTS (
   SELECT 1 FROM task_pull_requests tp JOIN pull_requests pr ON pr.id = tp.pr_id
   WHERE tp.task_id = t.id AND pr.state IN ('open','merged')
