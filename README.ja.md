@@ -97,6 +97,6 @@ mise run lint
 GitHub Actions はコミット SHA で固定し（`uses: actions/checkout@<sha> # v7.0.1`）、`.github/workflows/actions.lock` でロックしています。`uses:` の行を変えたら `gh actions-lock --no-narrow` を実行し、ロックファイルをコミットしてください。CI は arbitre、ghalint、zizmor でワークフローを検査し、ロックファイルを検証します。`mise.toml` のツールのバージョンを変えたら `mise lock` を実行してください。
 
 
-Web UI を開発するときは、`fury browser --no-open` を起動したまま `cd web && pnpm dev` を実行します。Vite の開発サーバーが API へのリクエストをポート 4747 に転送します。
+Web UI を開発するときは、`fury browser --no-open` を起動したまま `cd web && pnpm dev` を実行します。Vite の開発サーバーが API へのリクエストをポート 4747 に転送します。fury を起動せずに作業する場合は、代わりに `pnpm dev:mock` を実行します。開発サーバーがメモリ上のサンプルのタスクと PR で API に応答します。編集した内容は、開発サーバーを再起動すると元に戻ります。
 
 リリースには [tagpr](https://github.com/Songmu/tagpr) を使います。main に push するたびにリリース用のプルリクエストが更新されます。それをマージするとバージョンのタグが付き、GoReleaser が tagpr の作ったドラフトの GitHub Release にバイナリを上げて公開します。パッチより大きく上げるときは、プルリクエストに `tagpr:minor` か `tagpr:major` のラベルを付けてください。Homebrew の formula は [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap) にあり、新しい GitHub Release を自動で取り込むので、fury 側にトークンは要りません。
