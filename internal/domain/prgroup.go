@@ -1,7 +1,7 @@
 package domain
 
 // PRGroup is the bucket a PR is shown in. It is decided only from what
-// GitHub reports about the PR.
+// GitHub reports about the PR; whether an Agent is fixing it is not known.
 type PRGroup string
 
 const (
@@ -14,6 +14,30 @@ const (
 	GroupClosed        PRGroup = "closed"
 )
 
+// OpenGroups are the groups of open PRs in display order.
+var OpenGroups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupDraft}
+
+// Label is the heading shown for the group.
+func (g PRGroup) Label() string {
+	switch g {
+	case GroupReadyToMerge:
+		return "Ready to merge"
+	case GroupNeedsMyReview:
+		return "Needs my review"
+	case GroupNeedsFixes:
+		return "Needs fixes"
+	case GroupWaitingForCI:
+		return "Waiting for CI"
+	case GroupDraft:
+		return "Draft"
+	case GroupMerged:
+		return "Merged"
+	case GroupClosed:
+		return "Closed"
+	}
+	return string(g)
+}
+
 // PRFacts is what grouping looks at.
 type PRFacts struct {
 	State           string // open / closed / merged
@@ -24,13 +48,29 @@ type PRFacts struct {
 	Mergeable       string // mergeable / conflicting / unknown
 }
 
-// GroupOf is filled in with the grouping rules.
+// GroupOf buckets a PR. Rules, first match wins:
+//
+//	merged / closed           → Merged / Closed
+//	draft                     → Draft
+//	CI failed, changes requested or conflicting → Needs fixes
+//	CI running                → Waiting for CI
+//	approved                  → Ready to merge
+//	otherwise (green, not yet approved) → Needs my review
 func GroupOf(p PRFacts) PRGroup {
-	switch p.State {
-	case "merged":
+	switch {
+	case p.State == "merged":
 		return GroupMerged
-	case "closed":
+	case p.State == "closed":
 		return GroupClosed
+	case p.Draft:
+		return GroupDraft
+	case p.CI == "failure" || p.Review == "changes_requested" || p.Mergeable == "conflicting":
+		return GroupNeedsFixes
+	case p.CI == "pending":
+		return GroupWaitingForCI
+	case p.Review == "approved":
+		return GroupReadyToMerge
+	default:
+		return GroupNeedsMyReview
 	}
-	return GroupWaitingForCI
 }

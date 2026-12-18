@@ -56,3 +56,57 @@ func TestPRSync(t *testing.T) {
 		t.Errorf("merged:\n%s", out)
 	}
 }
+
+func TestPRListAndLink(t *testing.T) {
+	e := newTestEnv(t)
+	e.mustRun("init")
+	e.mustRun("task", "create", "Manual", "-s", "todo")
+	now := time.Now()
+	e.gh.prs = []github.PR{
+		{Number: 1, Title: "Ready", HeadRef: "a", State: "open", CIState: "success", ReviewDecision: "approved", Mergeable: "mergeable", UpdatedAt: now},
+		{Number: 2, Title: "Review me", HeadRef: "b", State: "open", CIState: "success", Mergeable: "mergeable", UpdatedAt: now},
+		{Number: 3, Title: "Broken", HeadRef: "c", State: "open", CIState: "failure", Mergeable: "mergeable", UpdatedAt: now},
+		{Number: 4, Title: "Running", HeadRef: "d", State: "open", CIState: "pending", Mergeable: "unknown", UpdatedAt: now},
+		{Number: 5, Title: "WIP", HeadRef: "e", State: "open", IsDraft: true, UpdatedAt: now},
+		{Number: 6, Title: "Old", HeadRef: "f", State: "merged", UpdatedAt: now},
+	}
+	e.mustRun("pr", "sync")
+	out := e.mustRun("pr", "list")
+	order := []string{"Ready to merge", "#1", "Needs my review", "#2", "Needs fixes", "#3", "Waiting for CI", "#4", "Draft", "#5"}
+	pos := -1
+	for _, w := range order {
+		i := strings.Index(out, w)
+		if i < pos {
+			t.Fatalf("%q out of order:\n%s", w, out)
+		}
+		pos = i
+	}
+	if strings.Contains(out, "Old") {
+		t.Errorf("merged PRs should be hidden by default:\n%s", out)
+	}
+	out = e.mustRun("pr", "list", "--needs-fixes", "--compact")
+	if strings.TrimSpace(out) != "#3 needs_fixes ci=failure review=- Broken" {
+		t.Errorf("filter: %q", out)
+	}
+	out = e.mustRun("pr", "list", "--group", "merged", "--compact")
+	if !strings.Contains(out, "#6 merged") {
+		t.Errorf("merged group: %q", out)
+	}
+
+	out = e.mustRun("pr", "link", "2", "TASK-1")
+	if !strings.Contains(out, "TASK-1: todo → in-review") {
+		t.Errorf("link: %s", out)
+	}
+	out = e.mustRun("pr", "list", "--needs-review", "--compact")
+	if !strings.Contains(out, "tasks=TASK-1") {
+		t.Errorf("linked tasks: %s", out)
+	}
+	out = e.mustRun("task", "view", "TASK-1", "--json")
+	if !strings.Contains(out, `"group": "needs_my_review"`) {
+		t.Errorf("task json group: %s", out)
+	}
+	e.mustRun("pr", "link", "2", "TASK-1", "--unlink")
+	if _, err := e.run("pr", "link", "99", "TASK-1"); err == nil {
+		t.Error("unknown PR should fail")
+	}
+}
