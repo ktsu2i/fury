@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.2.0](https://github.com/ktsu2i/fury/compare/v0.1.1...v0.2.0) - 2026-12-18
+
+- ci: trigger the Homebrew tap update after a release by @ktsu2i in https://github.com/ktsu2i/fury/pull/12
+- feat: share one fury.yaml across every repository by @ktsu2i in https://github.com/ktsu2i/fury/pull/14
+- feat: manage Markdown tasks in Git and track pull requests independently by @ktsu2i in https://github.com/ktsu2i/fury/pull/15
+
 ## [v0.1.1](https://github.com/ktsu2i/fury/compare/v0.1.0...v0.1.1) - 2026-12-18
 
 - Stop tracking the built fury binary by @ktsu2i in https://github.com/ktsu2i/fury/pull/3
