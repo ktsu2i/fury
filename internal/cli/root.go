@@ -3,22 +3,11 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 
 	"github.com/spf13/cobra"
 )
-
-// exitError carries an exit code without printing usage.
-type exitError struct {
-	code  int
-	err   error
-	quiet bool // the command already printed what happened
-}
-
-func (e *exitError) Error() string { return e.err.Error() }
-func (e *exitError) Unwrap() error { return e.err }
 
 // NewRootCmd builds the command tree. Tests call it with their own writers.
 func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -29,11 +18,7 @@ func newRootCmd(a *app) *cobra.Command {
 	stdout, stderr := a.stdout, a.stderr
 	root := &cobra.Command{
 		Use:   "fury",
-		Short: "Task and PR tracker for AI Agents",
-		Long: `fury tracks the tasks AI Agents find and the pull requests they open.
-
-Agents and people both use the CLI; the Web UI (fury browser) is where people
-review and decide. Data lives in ~/.fury/fury.db (SQLite).`,
+		Short: "Manage Markdown tasks and GitHub pull requests",
 		Example: `  # Start using fury in a repository
   fury init
 
@@ -45,7 +30,8 @@ review and decide. Data lives in ~/.fury/fury.db (SQLite).`,
 		Version:       Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
-		RunE:          func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+		Args:          cobra.NoArgs,
+		RunE:          showHelp,
 	}
 	root.SetOut(stdout)
 	root.SetErr(stderr)
@@ -54,11 +40,9 @@ review and decide. Data lives in ~/.fury/fury.db (SQLite).`,
 	root.AddGroup(
 		&cobra.Group{ID: groupSetup, Title: "Setup:"},
 		&cobra.Group{ID: groupTask, Title: "Tasks:"},
-		&cobra.Group{ID: groupRun, Title: "Runs:"},
 		&cobra.Group{ID: groupPR, Title: "Pull Request:"},
 	)
 	root.PersistentFlags().StringVar(&a.repoFlag, "repo", "", "repository to act on (owner/name); defaults to the one in the current directory")
-	root.PersistentPostRun = func(*cobra.Command, []string) { a.close() }
 
 	root.AddCommand(
 		newInitCmd(a),
@@ -66,17 +50,25 @@ review and decide. Data lives in ~/.fury/fury.db (SQLite).`,
 		newBrowserCmd(a),
 		newTaskCmd(a),
 		newLabelCmd(a),
-		newRunCmd(a),
+		newDoctorCmd(a),
 		newPRCmd(a),
 	)
+	for _, group := range root.Commands() {
+		if group.HasSubCommands() {
+			group.Args = cobra.NoArgs
+			group.RunE = showHelp
+		}
+	}
 	return root
 }
+
+func showHelp(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 
 const (
 	groupSetup = "setup"
 	groupTask  = "task"
-	groupRun   = "run"
-	groupPR    = "pr"
+
+	groupPR = "pr"
 )
 
 // Main runs the CLI with args and returns the process exit code.
@@ -87,12 +79,6 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		return 0
 	}
-	var ee *exitError
-	if !errors.As(err, &ee) {
-		ee = &exitError{code: 1, err: err}
-	}
-	if !ee.quiet {
-		fmt.Fprintln(stderr, "Error:", ee)
-	}
-	return ee.code
+	fmt.Fprintln(stderr, "Error:", err)
+	return 1
 }

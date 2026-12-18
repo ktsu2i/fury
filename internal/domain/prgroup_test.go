@@ -28,6 +28,7 @@ func TestGroupOf(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := domain.GroupOf(c.in)
+		assert.NotEmpty(t, got.Label())
 		assert.Equal(t, c.want, got, "%s: got %s", c.name, got)
 	}
 }

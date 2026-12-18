@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/goccy/go-yaml"
 
@@ -21,13 +20,18 @@ import (
 // to every repository.
 const FileName = "fury.yaml"
 
+// Git controls local commits.
+type Git struct {
+	AutoCommit bool `yaml:"auto_commit"`
+}
+
 // Config is the content of fury.yaml.
 type Config struct {
+	Git        Git          `yaml:"git"`
 	Repos      []Repo       `yaml:"-"`
 	Labels     []LabelGroup `yaml:"-"`
 	Priorities Priorities   `yaml:"priorities"`
 	Views      []View       `yaml:"views"`
-	PRSync     PRSync       `yaml:"pr_sync"`
 	Template   string       `yaml:"template"`
 }
 
@@ -57,30 +61,22 @@ type View struct {
 	Query string `yaml:"query" json:"query"`
 }
 
-// PRSync configures periodic PR synchronization in fury browser.
-type PRSync struct {
-	Interval time.Duration `yaml:"interval"`
-}
-
 // Default returns the config used when fury.yaml has no value for a key.
 func Default() *Config {
 	return &Config{
 		Priorities: Priorities{Values: []string{"high", "medium", "low"}, Default: "medium"},
-		PRSync:     PRSync{Interval: DefaultPRSyncInterval},
 	}
 }
 
 // raw mirrors the YAML layout. labels is a mapping, so it is decoded as an
 // ordered MapSlice to keep the order the user wrote.
 type raw struct {
+	Git        Git           `yaml:"git"`
 	Repos      []string      `yaml:"repos"`
 	Labels     yaml.MapSlice `yaml:"labels"`
 	Priorities *Priorities   `yaml:"priorities"`
 	Views      []View        `yaml:"views"`
-	PRSync     *struct {
-		Interval string `yaml:"interval"`
-	} `yaml:"pr_sync"`
-	Template string `yaml:"template"`
+	Template   string        `yaml:"template"`
 }
 
 type rawGroup struct {
@@ -96,6 +92,7 @@ func Parse(data []byte) (*Config, error) {
 		return nil, fmt.Errorf("%s: %w", FileName, err)
 	}
 	c := Default()
+	c.Git = r.Git
 	seenRepo := map[string]bool{}
 	for _, ref := range r.Repos {
 		repo, err := ParseRepoRef(ref)
@@ -155,13 +152,7 @@ func Parse(data []byte) (*Config, error) {
 		}
 	}
 	c.Views = r.Views
-	if r.PRSync != nil && r.PRSync.Interval != "" {
-		d, err := time.ParseDuration(r.PRSync.Interval)
-		if err != nil {
-			return nil, fmt.Errorf("%s: pr_sync.interval: %w", FileName, err)
-		}
-		c.PRSync.Interval = d
-	}
+
 	c.Template = r.Template
 	if err := c.Validate(); err != nil {
 		return nil, err
@@ -228,9 +219,6 @@ func (c *Config) Validate() error {
 		}
 	}
 
-	if c.PRSync.Interval < MinPRSyncInterval || c.PRSync.Interval > MaxPRSyncInterval {
-		add("pr_sync.interval must be between %s and %s, got %s", MinPRSyncInterval, MaxPRSyncInterval, c.PRSync.Interval)
-	}
 	return errors.Join(errs...)
 }
 

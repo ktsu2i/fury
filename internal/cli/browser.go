@@ -38,7 +38,7 @@ func newBrowserCmd(a *app) *cobra.Command {
 
 Inside a repository it opens that repository; elsewhere it opens all repositories.
 If fury already serves the port, it just opens that URL; if another program holds it, it fails.
-While running, it syncs pull requests with GitHub every pr_sync.interval of fury.yaml (default 3m).`,
+Pull requests refresh on demand.`,
 		Example: `  fury browser
   fury browser --port 4848 --no-open`,
 		Args:    cobra.NoArgs,
@@ -77,8 +77,6 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 			}
 			server.Version = Version
 			srv := server.New(svc, opts)
-			// Stop the background work before returning, so it does not
-			// outlive the command (and the database a.close shuts).
 			runCtx, stop := context.WithCancel(ctx)
 			ran := make(chan struct{})
 			go func() { srv.Run(runCtx); close(ran) }()

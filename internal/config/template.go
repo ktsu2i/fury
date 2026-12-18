@@ -4,8 +4,9 @@ package config
 const InitTemplate = `# fury configuration, shared by every repository
 # repos: repositories to manage, as owner/name (github.com) or a git remote.
 # Listed repositories can be named with --repo and get their pull requests
-# synced without a local checkout. A repository you run fury in is added on
-# its own, listed or not.
+# synced without a local checkout.
+git:
+  auto_commit: false
 repos: []
 #  - owner/name
 
@@ -28,19 +29,15 @@ labels:
       - name: deps
         description: Dependency updates
 
-# priorities: highest first; claim takes tasks in this order
+# priorities: highest first
 priorities:
   values: [high, medium, low]
   default: medium
 
 # views: saved queries shown in the Web UI sidebar
 views:
-  - name: Unseen inbox
-    query: status:inbox is:unseen
-
-# pr_sync: how often fury browser syncs pull requests with GitHub (2m to 5m)
-pr_sync:
-  interval: 3m
+  - name: High priority
+    query: priority:high
 
 # template: the body used when fury task create is given none
 # template: |

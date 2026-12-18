@@ -60,7 +60,6 @@ func TestFetchPRs(t *testing.T) {
 	require.True(t, p.ReviewRequested, "converted: %+v", p)
 	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
 	require.Equal(t, "claude", p.Author, "converted: %+v", p)
-	assert.Equal(t, "fix", p.CommitMessages[0], "converted: %+v", p)
 	require.Equal(t, "merged", prs[1].State, "second: %+v", prs[1])
 	require.Equal(t, "none", prs[1].CIState, "second: %+v", prs[1])
 	assert.Empty(t, prs[1].ReviewDecision, "second: %+v", prs[1])

@@ -1,0 +1,213 @@
+import {
+  render,
+  screen,
+  within,
+  waitFor,
+  fireEvent,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
+import { it, expect, vi } from "vitest";
+import { App } from "./app";
+
+const config = {
+  repos: ["org/app"],
+  priorities: { default: "low", values: ["high", "low"] },
+  labels: [
+    { name: "type", single: true, values: [{ name: "bug" }, { name: "test" }] },
+  ],
+  views: [{ name: "Bugs", query: "type:bug" }],
+};
+const task = {
+  id: "TASK-1",
+  title: "Example",
+  repo: "org/app",
+  priority: "high",
+  labels: ["type:bug"],
+  body: "- [ ] do this",
+  status: "inbox",
+  revision: "abc",
+  notes: "first",
+};
+const another = { ...task, id: "TASK-2", title: "Next", labels: null };
+const pr = {
+  repo: "org/app",
+  number: 1,
+  title: "Release",
+  url: "https://github.com/org/app/pull/1",
+  ci: "success",
+  mergeable: "mergeable",
+  group: "needs_my_review",
+  review: "",
+};
+
+function mount() {
+  const events = new EventTarget();
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      addEventListener = events.addEventListener.bind(events);
+      close = vi.fn();
+    },
+  );
+  Element.prototype.scrollIntoView = vi.fn();
+  const state = { tasks: [task, another], prs: [pr], fail: false };
+  const post = vi.fn();
+  const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
+    if (opts) {
+      post(path, JSON.parse(String(opts.body)));
+      if (state.fail)
+        return Response.json({ error: "stale edit" }, { status: 409 });
+    }
+    return Response.json(
+      path === "/api/config"
+        ? config
+        : path === "/api/prs"
+          ? state.prs
+          : state.tasks,
+    );
+  });
+  vi.stubGlobal("fetch", fetch);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App />
+    </QueryClientProvider>,
+  );
+  return { user: userEvent.setup(), post, events, state, fetch };
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const key = (key: string) => fireEvent.keyDown(window, { key });
+it("triages a selection, supports keys and refreshes external edits", async () => {
+  const { user, post, state, events, fetch } = mount();
+  await screen.findByText("Next");
+  key("j");
+  expect(screen.getByRole("heading", { name: "Next" })).toBeVisible();
+  key("k");
+  key(" ");
+  expect(screen.getByLabelText("Select TASK-1")).toBeChecked();
+  key(" ");
+  key("Escape");
+  await user.click(screen.getByLabelText("Select TASK-2"));
+  await user.click(button("Clear selection"));
+  await user.click(button("Select all"));
+  await user.selectOptions(screen.getAllByLabelText("Set status")[0]!, "todo");
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith("/api/edit", {
+      ids: ["TASK-1", "TASK-2"],
+      revisions: { "TASK-1": "abc", "TASK-2": "abc" },
+      status: "todo",
+    }),
+  );
+  await screen.findByText("Select all");
+  key("4");
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      "/api/edit",
+      expect.objectContaining({ status: "in_review" }),
+    ),
+  );
+  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  key("u");
+  await waitFor(() => expect(post).toHaveBeenLastCalledWith("/api/undo", {}));
+  await user.click(button(/Undo/));
+  await user.click(button(/Next/));
+  await user.click(button("Bugs"));
+  expect(screen.getByRole("searchbox")).toHaveValue("type:bug");
+  await user.click(screen.getByLabelText("Include done and dismissed"));
+  key("/");
+  const search = screen.getByRole("searchbox");
+  expect(search).toHaveFocus();
+  await user.clear(search);
+  await user.type(search, "auth");
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([path]) =>
+        path.includes("is%3Aopen%2Cclosed+auth"),
+      ),
+    ).toBe(true),
+  );
+  state.tasks = [];
+  events.dispatchEvent(new Event("change"));
+  await screen.findByText("No matching tasks");
+  await user.click(button(/^Inbox/));
+  await screen.findByText("Inbox is clear");
+  key("2");
+  key("k");
+  key(" ");
+  key("q");
+  state.fail = true;
+  key("u");
+  key("u");
+  await screen.findByRole("alert");
+});
+it("creates, edits and annotates tasks", async () => {
+  const { user, post, state } = mount();
+  await screen.findByText("Next");
+  await user.click(button(/New task/));
+  const dialog = within(screen.getByRole("dialog"));
+  await user.type(dialog.getByLabelText("Title"), "New title");
+  await user.click(dialog.getByText("type:bug"));
+  await user.click(dialog.getByText("type:test"));
+  await user.click(dialog.getByText("type:test"));
+  await user.click(dialog.getByText("Create task"));
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(
+      "/api/create",
+      expect.objectContaining({ title: "New title", labels: [] }),
+    ),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await user.click(button("Edit"));
+  state.fail = true;
+  await user.click(button("Save changes"));
+  await screen.findByText("stale edit");
+  state.fail = false;
+  await user.click(button("Save changes"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await user.click(button("Edit"));
+  await user.click(button("Cancel"));
+  const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  await user.click(within(screen.getByRole("article")).getByRole("checkbox"));
+  await ready();
+  expect(post).toHaveBeenLastCalledWith(
+    "/api/edit",
+    expect.objectContaining({ checklist: { index: 0, checked: true } }),
+  );
+  await user.selectOptions(screen.getByLabelText("Priority"), "low");
+  await ready();
+  await user.selectOptions(screen.getByLabelText("Set status"), "todo");
+  await ready();
+  await user.click(button("type:bug"));
+  await ready();
+  expect(post).toHaveBeenLastCalledWith(
+    "/api/edit",
+    expect.objectContaining({ remove: ["type:bug"] }),
+  );
+  await user.click(button("type:test"));
+  await ready();
+  await user.type(screen.getByLabelText("Note"), "note");
+  await user.click(button("Append note"));
+  await ready();
+  expect(post).toHaveBeenLastCalledWith(
+    "/api/edit",
+    expect.objectContaining({ note: "note" }),
+  );
+});
+it("shows PRs with an empty task tree and refreshes only on request", async () => {
+  const { state, user, post } = mount();
+  state.tasks = [];
+  await user.click(button(/Pull requests/));
+  await screen.findByRole("heading", { name: "Release" });
+  expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
+  expect(post).not.toHaveBeenCalled();
+  await user.click(button(/Release/));
+  await user.click(
+    within(screen.getByRole("navigation")).getByRole("button", {
+      name: /org\/app/,
+    }),
+  );
+  state.prs = [];
+  await user.click(button(/Refresh from GitHub/));
+  await screen.findByText(/No pull requests cached/);
+  expect(post).toHaveBeenCalledWith("/api/sync", { repo: "org/app" });
+});

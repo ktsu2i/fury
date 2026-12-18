@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/ktsu2i/fury/internal/config"
 
@@ -30,8 +29,8 @@ priorities:
 views:
   - name: Bugs
     query: type:bug status:todo
-pr_sync:
-  interval: 2m
+git:
+  auto_commit: true
 `))
 	require.NoError(t, err)
 	require.Len(t, c.Labels, 2, "labels order not kept")
@@ -39,8 +38,8 @@ pr_sync:
 	require.Equal(t, "area", c.Labels[1].Name, "labels order not kept: %+v", c.Labels)
 	require.True(t, c.Labels[0].Single, "label group parsed wrong: %+v", c.Labels[0])
 	assert.Equal(t, "New feature", c.Labels[0].Values[1].Description, "label group parsed wrong: %+v", c.Labels[0])
-	require.Equal(t, "p1", c.Priorities.Default, "got %+v %v", c.Priorities, c.PRSync.Interval)
-	assert.Equal(t, 2*time.Minute, c.PRSync.Interval, "got %+v", c.Priorities)
+	require.Equal(t, "p1", c.Priorities.Default, "got %+v %v", c.Priorities, c.Git.AutoCommit)
+	assert.True(t, c.Git.AutoCommit, "got %+v", c.Priorities)
 	assert.NoError(t, c.CheckLabel("type", "bug"))
 	err = c.CheckLabel("type", "nope")
 	assert.Error(t, err, "undefined label should fail")
@@ -58,29 +57,27 @@ func TestParseDefaults(t *testing.T) {
 	c, err := config.Parse([]byte(""))
 	require.NoError(t, err)
 	require.Equal(t, "medium", c.Priorities.Default, "defaults wrong: %+v", c)
-	assert.Equal(t, config.DefaultPRSyncInterval, c.PRSync.Interval, "defaults wrong: %+v", c)
+	assert.False(t, c.Git.AutoCommit, "defaults wrong: %+v", c)
 }
 
 func TestParseErrors(t *testing.T) {
 	for name, src := range map[string]string{
-		"interval":     "pr_sync:\n  interval: 10m\n",
-		"default":      "priorities:\n  values: [a, b]\n  default: c\n",
-		"label name":   "labels:\n  Type:\n    values: [bug]\n",
-		"empty group":  "labels:\n  type:\n    values: []\n",
-		"unknown key":  "colour: red\n",
-		"view":         "views:\n  - name: x\n",
-		"view name":    "views:\n  - query: is:open\n",
-		"view query":   "views:\n  - name: x\n    query: is:nope\n",
-		"group key":    "labels:\n  1:\n    values: [bug]\n",
-		"group field":  "labels:\n  type:\n    colour: red\n",
-		"value key":    "labels:\n  type:\n    values:\n      - name: bug\n        colour: red\n",
-		"value type":   "labels:\n  type:\n    values: [[bug]]\n",
-		"bad value":    "labels:\n  type:\n    values: [Bug, bug, bug]\n",
-		"dup group":    "labels:\n  type:\n    values: [bug]\n  type:\n    values: [bug]\n",
-		"priorities":   "priorities:\n  values: [P1, p2, p2]\n",
-		"bad interval": "pr_sync:\n  interval: soon\n",
-		"bad repo":     "repos: [blog]\n",
-		"dup repo":     "repos: [k/blog, https://github.com/k/blog]\n",
+		"default":     "priorities:\n  values: [a, b]\n  default: c\n",
+		"label name":  "labels:\n  Type:\n    values: [bug]\n",
+		"empty group": "labels:\n  type:\n    values: []\n",
+		"unknown key": "colour: red\n",
+		"view":        "views:\n  - name: x\n",
+		"view name":   "views:\n  - query: is:open\n",
+		"view query":  "views:\n  - name: x\n    query: is:nope\n",
+		"group key":   "labels:\n  1:\n    values: [bug]\n",
+		"group field": "labels:\n  type:\n    colour: red\n",
+		"value key":   "labels:\n  type:\n    values:\n      - name: bug\n        colour: red\n",
+		"value type":  "labels:\n  type:\n    values: [[bug]]\n",
+		"bad value":   "labels:\n  type:\n    values: [Bug, bug, bug]\n",
+		"dup group":   "labels:\n  type:\n    values: [bug]\n  type:\n    values: [bug]\n",
+		"priorities":  "priorities:\n  values: [P1, p2, p2]\n",
+		"bad repo":    "repos: [blog]\n",
+		"dup repo":    "repos: [k/blog, https://github.com/k/blog]\n",
 	} {
 		_, err := config.Parse([]byte(src))
 		assert.Error(t, err, "%s: expected error", name)

@@ -1,67 +1,49 @@
 package service_test
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-func TestPRsDatabaseFailures(t *testing.T) {
-	exhaust(t, "ListPRs", func(t testing.TB) (*fx, func() error) {
-		f, _ := rich(t)
-		return f, func() error {
-			_, err := f.svc.ListPRs(f.ctx, service.PRListOptions{RepositoryID: f.repo.ID})
-			return err
-		}
-	})
+type stubGitHub struct{ err error }
 
-	exhaust(t, "GetPR", func(t testing.TB) (*fx, func() error) {
-		f, _ := rich(t)
-		return f, func() error { _, err := f.svc.GetPR(f.ctx, f.repo.ID, 1); return err }
-	})
-
-	exhaust(t, "LinkPR", func(t testing.TB) (*fx, func() error) {
-		f, _ := rich(t)
-		other := f.task("other", "todo")
-		return f, func() error {
-			_, _, err := f.svc.LinkPR(f.ctx, f.repo.ID, 1, other.Number, false)
-			return err
-		}
-	})
-
-	exhaust(t, "UnlinkPR", func(t testing.TB) (*fx, func() error) {
-		f, tk := rich(t)
-		return f, func() error {
-			_, _, err := f.svc.LinkPR(f.ctx, f.repo.ID, 1, tk.Number, true)
-			return err
-		}
-	})
+func (g stubGitHub) FetchPRs(context.Context, string, string, github.FetchOptions) ([]github.PR, string, error) {
+	return []github.PR{{Title: "Example", Number: 1}}, "", g.err
 }
 
-func TestListPRsEdges(t *testing.T) {
-	f := newFx(t)
-	prs, err := f.svc.ListPRs(f.ctx, service.PRListOptions{})
-	require.NoError(t, err, "no PRs: %v", prs)
-	assert.Empty(t, prs, "no PRs: %v %v", prs, err)
-	gh := &fakeGH{prs: []github.PR{pr(2, "closed", "x", ""), pr(1, "closed", "y", "")}}
-	_, err = f.svc.SyncPRs(f.ctx, gh, f.repo.ID, true)
-	require.NoError(t, err)
-	prs, err = f.svc.ListPRs(f.ctx, service.PRListOptions{Groups: []domain.PRGroup{domain.GroupClosed, domain.GroupReadyToMerge}, Limit: 1})
-	require.NoError(t, err, "closed + ready, limit 1: %v", prs)
-	assert.Len(t, prs, 1, "closed + ready, limit 1: %v %v", prs, err)
-	for in, want := range map[string]domain.PRGroup{
-		"ready": domain.GroupReadyToMerge, "needs-review": domain.GroupNeedsMyReview, "fixes": domain.GroupNeedsFixes,
-		"ci": domain.GroupWaitingForCI, "draft": domain.GroupDraft, "merged": domain.GroupMerged, "closed": domain.GroupClosed,
-	} {
-		g, err := service.ParsePRGroup(in)
-		require.Equal(t, want, g, "ParsePRGroup(%q) = %v %v", in, g, err)
-		assert.NoError(t, err, "ParsePRGroup(%q) = %v", in, g)
+func TestCacheFailures(t *testing.T) {
+	s := repo(t, false)
+	sync := func(repo string, fetchErr error) {
+		t.Helper()
+		_, err := s.Sync(t.Context(), stubGitHub{fetchErr}, repo)
+		require.Error(t, err)
 	}
-	_, err = service.ParsePRGroup("x")
-	assert.Error(t, err, "unknown group should fail")
+	sync("invalid", nil)
+	sync("gitlab.com/user/project", nil)
+	sync("owner/project", os.ErrPermission)
+	t.Setenv("HOME", "")
+	_, err := service.PRs("", "", 0)
+	require.Error(t, err)
+	sync("owner/project", nil)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	path := filepath.Join(home, ".fury")
+	require.NoError(t, os.WriteFile(path, nil, 0600))
+	sync("owner/project", nil)
+	require.NoError(t, os.Remove(path))
+	dir := filepath.Join(path, "cache")
+	require.NoError(t, os.MkdirAll(dir, 0700))
+	lock := filepath.Join(dir, "prs.lock")
+	require.NoError(t, os.Symlink(filepath.Join(home, "missing", "lock"), lock))
+	sync("owner/project", nil)
+	require.NoError(t, os.Remove(lock))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "prs.json"), []byte("bad"), 0600))
+	sync("owner/project", nil)
 }

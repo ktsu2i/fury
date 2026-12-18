@@ -2,290 +2,174 @@ package cli_test
 
 import (
 	"bytes"
-	"context"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
-	"time"
-
-	"github.com/ktsu2i/fury/internal/cli"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ktsu2i/fury/internal/config"
-	"github.com/ktsu2i/fury/internal/dbtest"
-	"github.com/ktsu2i/fury/internal/github"
-	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/cli"
 )
 
-// testEnv is an isolated database plus a git repository to run commands in.
-type testEnv struct {
-	t    testing.TB
-	repo string
-	hub  string // the directory fury.yaml lives in (a repository for task management)
-	gh   *fakeGitHub
-	svc  *service.Service // nil: commands open $FURY_DB themselves
-}
-
-// fakeGitHub serves a fixed PR list (or fails with err).
-type fakeGitHub struct {
-	prs   []github.PR
-	calls []github.FetchOptions
-	err   error
-}
-
-func (f *fakeGitHub) FetchPRs(_ context.Context, _, _ string, opts github.FetchOptions) ([]github.PR, string, error) {
-	f.calls = append(f.calls, opts)
-	out := make([]github.PR, len(f.prs))
-	copy(out, f.prs)
-	return out, "ktsu2i", f.err
-}
-
-func newTestEnv(t testing.TB) *testEnv {
-	t.Helper()
-	t.Setenv("FURY_DB", filepath.Join(t.TempDir(), "fury.db"))
-	repo := t.TempDir()
-	for _, args := range [][]string{
-		{"init", "-q"},
-		{"remote", "add", "origin", "git@github.com:ktsu2i/blog.git"},
-	} {
-		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", repo}, args...)...).CombinedOutput()
-		require.NoError(t, err, "git %v: %v %s", args, err, out)
+func TestCLI(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("FURY_DIR", "")
+	dir := filepath.Join(home, "tasks")
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q", dir).Run())
+	t.Chdir(dir)
+	legacy := filepath.Join(home, ".fury", "fury.db")
+	require.NoError(t, os.MkdirAll(filepath.Dir(legacy), 0700))
+	require.NoError(t, os.WriteFile(legacy, []byte("unchanged"), 0600))
+	run := func(want int, args ...string) string {
+		t.Helper()
+		var buf bytes.Buffer
+		require.Equal(t, want, cli.Main(args, &buf, &buf), "%v: %s", args, buf.String())
+		return buf.String()
 	}
-	hub, err := filepath.EvalSymlinks(t.TempDir())
+	run(1, "doctor")
+	run(0, "init")
+	run(0, "init")
+	assert.Contains(t, run(0, "agent-guide"), "auto_commit: false")
+	for _, flag := range []string{"--json", "--md", "--compact", "--help"} {
+		run(0, "label", "list", flag)
+	}
+	assert.Contains(t, run(0, "task", "create", "Title", "--label", "type:bug", "--repo", "acme/app", "--json"), "TASK-1")
+	require.NoError(t, os.WriteFile("new.md", []byte("---\npriority: high\n---\n# Heading\n- [ ] done"), 0600))
+	run(0, "task", "create", "-f", "new.md")
+	run(0, "task", "edit", "1", "2", "--status", "todo")
+	run(1, "task", "edit", "1", "2", "--title", "no")
+	run(0, "task", "edit", "1", "--title", "New", "--body-file", "new.md", "--priority", "high", "--remove-label", "type:bug", "--add-label", "type:docs")
+	run(0, "task", "append", "1", "See file.go")
+	for _, flag := range []string{"--json", "--md", "--compact"} {
+		assert.Contains(t, run(0, "task", "list", "--file", "file.go", "--any", "-q", "no New", "--sort", "priority", "--limit", "1", "--all-repos", flag), "TASK-1")
+		assert.Contains(t, run(0, "task", "view", "1", flag), "New")
+	}
+	assert.Contains(t, run(0, "task", "view", "1"), "See file.go")
+	run(0, "task", "edit", "1", "--status", "done")
+	assert.NotContains(t, run(0, "task", "list"), "TASK-1")
+	assert.Contains(t, run(0, "task", "list", "--status", "done"), "TASK-1")
+	run(0, "pr", "list", "--json", "--all-repos")
+	assert.Contains(t, run(0, "doctor"), "2 tasks")
+	for _, old := range []string{"is:seen", "is:unseen", "is:updated", "is:stalled"} {
+		run(1, "task", "list", "-q", old)
+	}
+	for _, old := range []string{"search", "claim", "approve", "dismiss", "seen"} {
+		run(1, "task", old)
+	}
+	run(1, "run")
+	run(1, "sync")
+	run(1, "pr", "link")
+	t.Setenv("FURY_DIR", "~/tasks")
+	run(0, "doctor")
+	require.NoError(t, os.WriteFile("tasks/broken.md", []byte("---\na: [\n---\n"), 0600))
+	assert.Contains(t, run(1, "doctor"), "broken.md")
+	run(1, "task", "create", "unsafe")
+	assert.NoFileExists(t, "tasks/TASK-3.md")
+	data, err := os.ReadFile(legacy)
 	require.NoError(t, err)
-	return &testEnv{t: t, repo: repo, hub: hub, gh: &fakeGitHub{}}
+	assert.Equal(t, "unchanged", string(data))
 }
 
-// mustInit runs fury init in the hub, so the repository uses its fury.yaml.
-func (e *testEnv) mustInit() string {
-	e.t.Helper()
-	out, err := e.runIn(e.hub, "", "init")
-	require.NoError(e.t, err, "fury init: %v\n%s", err, out)
-	return out
-}
-
-// run executes fury with args in the test repository.
-func (e *testEnv) run(args ...string) (string, error) {
-	return e.runIn(e.repo, "", args...)
-}
-
-func (e *testEnv) runIn(dir, stdin string, args ...string) (string, error) {
-	return e.runWith(dir, strings.NewReader(stdin), args...)
-}
-
-func (e *testEnv) runWith(dir string, stdin io.Reader, args ...string) (string, error) {
-	var out bytes.Buffer
-	cmd, done := cli.NewTestRootCmd(cli.TestApp{Out: &out, Dir: dir, Stdin: stdin, GitHub: e.gh, Service: e.svc})
-	cmd.SetArgs(args)
-	err := cmd.Execute()
-	done()
-	return out.String(), err
-}
-
-func (e *testEnv) mustRun(args ...string) string {
-	e.t.Helper()
-	out, err := e.run(args...)
-	require.NoError(e.t, err, "fury %v: %v\n%s", args, err, out)
-	return out
-}
-
-// seededRepo is a git repository and a hub with fury.yaml, shared by the
-// fixtures of a test (the commands only read them).
-func seededRepo(t *testing.T) *testEnv {
-	t.Helper()
+func TestInputs(t *testing.T) {
 	e := newTestEnv(t)
-	require.NoError(t, os.WriteFile(filepath.Join(e.hub, config.FileName), []byte(config.InitTemplate), 0o644))
-	return e
-}
-
-// faultEnv puts a seeded fault-injecting database behind the commands:
-// TASK-1 inbox (type:bug), TASK-2 todo, TASK-3 claimed with open PR #7, and
-// PR #8 not linked to any task.
-func faultEnv(t testing.TB, repo *testEnv) (*testEnv, *dbtest.Injector) {
-	t.Helper()
-	ctx := t.Context()
-	db, inj := dbtest.Open(t)
-	svc := service.New(db)
-	e := &testEnv{t: t, repo: repo.repo, hub: repo.hub, gh: &fakeGitHub{}, svc: svc}
-	require.NoError(t, svc.SetConfigDir(ctx, repo.hub))
-	cfg, err := config.Load(repo.hub)
-	require.NoError(t, err)
-	r, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/ktsu2i/blog", Owner: "ktsu2i", Name: "blog", Root: repo.repo}, cfg)
-	require.NoError(t, err)
-	for _, in := range []service.CreateTaskInput{
-		{Title: "A", Labels: []string{"type:bug"}, Body: "- [ ] x\n"},
-		{Title: "B", Status: "todo"},
-		{Title: "C", Status: "todo"},
-	} {
-		_, err := svc.CreateTask(ctx, r, cfg, in, "me")
-		require.NoError(t, err)
+	t.Setenv("HOME", t.TempDir())
+	run := func(ok bool, input string, args ...string) {
+		t.Helper()
+		out, err := e.runIn("", input, args...)
+		if ok {
+			require.NoError(t, err, "%v: %s", args, out)
+		} else {
+			assert.Error(t, err, "%v", args)
+		}
 	}
-	c, err := svc.Claim(ctx, service.ClaimOptions{TaskID: 3, Agent: "claude"})
-	require.NoError(t, err)
-	now := time.Now()
-	e.gh.prs = []github.PR{
-		{Number: 8, Title: "Other", State: "open", HeadRef: "x", CIState: "success", UpdatedAt: now},
-		{Number: 7, Title: "Fix", State: "open", HeadRef: c.Run.Branch, CIState: "success", UpdatedAt: now},
+	run(true, "", "help")
+	run(true, "", "task")
+	run(true, "", "label", "list")
+	run(true, "", "init")
+	run(true, "", "label", "list")
+	run(true, "", "task", "list")
+	run(true, "# Title\nbody", "task", "create", "--stdin")
+	run(true, "note", "task", "append", "1", "--body-file", "-", "--json")
+	run(true, `[{"title":"One"},{"title":"Two"}]`, "task", "create", "--stdin", "--json")
+	run(true, `{"title":"Another"}`, "task", "create", "--stdin", "--repo", "app/code")
+	run(true, "", "task", "list", "--repo", "app/code")
+	run(true, "plain", "task", "create", "Plain", "--body-file", "-")
+	for _, input := range []string{"[", "[]", "{", "---\nfoo", "---\nfoo: bar\n---\n", "\nno heading"} {
+		run(false, input, "task", "create", "--stdin")
 	}
-	_, err = svc.SyncPRs(ctx, e.gh, r.ID, true)
-	require.NoError(t, err)
-	return e, inj
-}
-
-// cliCase runs one command against a fresh faultEnv.
-type cliCase struct {
-	name   string
-	dir    string // "" runs in the repository; "out" outside any repository; "hub" in a git repository holding fury.yaml
-	args   []string
-	stdin  io.Reader
-	env    map[string]string
-	noSvc  bool // the command opens $FURY_DB itself
-	err    string
-	out    string
-	before func(t *testing.T, e *testEnv)
-}
-
-func runCases(t *testing.T, cases []cliCase) {
-	t.Helper()
-	repo := seededRepo(t)
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			for k, v := range c.env {
-				t.Setenv(k, v)
-			}
-			e, _ := faultEnv(t, repo)
-			if c.noSvc {
-				e.svc = nil
-			}
-			if c.before != nil {
-				c.before(t, e)
-			}
-			dir := e.repo
-			switch c.dir {
-			case "":
-			case "out":
-				dir = t.TempDir()
-			case "hub":
-				dir = hubRepo(t, e)
-			default:
-				dir = c.dir
-			}
-			stdin := c.stdin
-			if stdin == nil {
-				stdin = strings.NewReader("")
-			}
-			out, err := e.runWith(dir, stdin, c.args...)
-			if c.err == "" {
-				require.NoError(t, err, "fury %v\n%s", c.args, out)
-			} else {
-				require.ErrorContains(t, err, c.err, "fury %v\n%s", c.args, out)
-			}
-			assert.Contains(t, out, c.out, "fury %v", c.args)
-		})
-	}
-}
-
-// brokenDB is a $FURY_DB that cannot be opened.
-func brokenDB(t *testing.T) map[string]string {
-	file := filepath.Join(t.TempDir(), "file")
-	require.NoError(t, os.WriteFile(file, nil, 0o600))
-	return map[string]string{"FURY_DB": filepath.Join(file, "fury.db")}
-}
-
-func TestCommandsWithoutDatabase(t *testing.T) {
-	db := brokenDB(t)
-	var cases []cliCase
 	for _, args := range [][]string{
-		{"init"}, {"label", "list"}, {"task", "view", "TASK-1"}, {"task", "list"}, {"task", "claim", "--next"},
-		{"task", "edit", "TASK-1", "--title", "x"}, {"task", "append", "TASK-1", "x"}, {"task", "approve", "TASK-1"},
-		{"task", "dismiss", "TASK-1"}, {"task", "seen", "TASK-1"}, {"task", "search", "x"}, {"run", "update", "1", "--extend", "1h"},
-		{"run", "finish", "1"}, {"run", "list"}, {"pr", "sync"}, {"pr", "list"}, {"browser", "--port", "0", "--no-open"},
+		{"task", "edit", "1"}, {"task", "append", "1"}, {"task", "append", "1", "x", "--body-file", "-"},
+		{"task", "view", "invalid"}, {"task", "view", "99"}, {"task", "create", "x", "--stdin"},
+		{"task", "edit", "1", "--body-file", "missing"}, {"task", "create", "--file", "missing"},
+		{"task", "create", "--body-file", "missing"}, {"task", "list", "--repo", "a/b", "--all-repos"},
+		{"task", "list", "--sort", "bad"}, {"label", "list", "--repo", "bad"}, {"pr", "sync", "--all-repos"},
+		{"pr", "list", "--repo", "bad"}, {"task", "create", "x", "--repo", "bad"},
 	} {
-		cases = append(cases, cliCase{name: strings.Join(args, " "), args: args, env: db, noSvc: true, err: "database directory"})
+		run(false, "", args...)
 	}
-	cases = append(cases, cliCase{
-		name: "no home", args: []string{"task", "list"}, noSvc: true, err: "home directory",
-		env: map[string]string{"FURY_DB": "", "FURY_HOME": "", "HOME": ""},
-	})
-	runCases(t, cases)
-}
-
-func TestGitHubClientDefault(t *testing.T) {
-	assert.NotNil(t, cli.DefaultGitHub(), "no default GitHub client")
-}
-
-// dbCase is a command whose database error paths exhaustCommands walks.
-type dbCase struct {
-	args  []string
-	stdin string
-}
-
-// exhaustCommands runs each command against faultEnv with dbtest.Exhaust.
-func exhaustCommands(t *testing.T, cases []dbCase) {
-	t.Helper()
-	repo := seededRepo(t)
-	t.Setenv("FURY_ACTOR", "me")
-	for _, c := range cases {
-		t.Run(strings.Join(c.args, " "), func(t *testing.T) {
-			dbtest.Exhaust(t, func(tb testing.TB) (*dbtest.Injector, func() error) {
-				e, inj := faultEnv(tb, repo)
-				return inj, func() error {
-					_, err := e.runIn(e.repo, c.stdin, c.args...)
-					return err
-				}
-			})
-		})
+	require.NoError(t, os.MkdirAll(filepath.Join(os.Getenv("HOME"), ".fury", "cache"), 0700))
+	cache := filepath.Join(os.Getenv("HOME"), ".fury", "cache", "prs.json")
+	require.NoError(t, os.WriteFile(cache, []byte(`[{"repo":"a/b","group":"merged"},{"repo":"c/d"}]`), 0600))
+	run(true, "", "pr", "list", "--md", "--limit", "1")
+	run(true, "", "pr", "list", "--compact", "--group", "merged")
+	t.Setenv("FURY_DIR", t.TempDir())
+	for _, args := range [][]string{{"task", "edit", "1"}, {"task", "list"}, {"task", "view", "1"}, {"pr", "list"}, {"agent-guide"}, {"label", "list"}, {"init"}} {
+		run(false, "", args...)
 	}
 }
 
-// gitRepo makes a git repository with an optional origin.
-func gitRepo(t testing.TB, origin string) string {
-	t.Helper()
-	dir := t.TempDir()
-	cmds := [][]string{{"init", "-q"}}
-	if origin != "" {
-		cmds = append(cmds, []string{"remote", "add", "origin", origin})
+func TestConfigPaths(t *testing.T) {
+	e := newTestEnv(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	fail := func(args ...string) { t.Helper(); _, err := e.runIn("", "", args...); require.Error(t, err) }
+	t.Setenv("FURY_DIR", "")
+	path := filepath.Join(home, ".config", "fury", "config.yaml")
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0700))
+	for _, bad := range []string{"", "remote: example"} {
+		require.NoError(t, os.WriteFile(path, []byte(bad), 0600))
+		fail("doctor")
 	}
-	for _, args := range cmds {
-		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
-		require.NoError(t, err, "git %v: %v %s", args, err, out)
-	}
-	return dir
-}
-
-func noRemoteRepo(t testing.TB) string { return gitRepo(t, "") }
-
-// hubRepo makes a git repository holding fury.yaml and registers it as the
-// configuration, as fury init in a repository for task management does.
-func hubRepo(t *testing.T, e *testEnv) string {
-	dir, err := filepath.EvalSymlinks(gitRepo(t, "https://github.com/ktsu2i/tasks"))
+	t.Setenv("HOME", "")
+	fail("doctor")
+	t.Setenv("FURY_DIR", "~/tasks")
+	fail("init")
+	t.Setenv("FURY_DIR", e.repo)
+	fail("init")
+	t.Setenv("HOME", path)
+	fail("init")
+	t.Setenv("HOME", home)
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Mkdir(path, 0700))
+	fail("init")
+	require.NoError(t, os.WriteFile("tasks/bad.md", nil, 0600))
+	fail("task", "view", "1")
+	read := *cli.ReadGuideConfig
+	*cli.ReadGuideConfig = func(string) ([]byte, error) { return nil, os.ErrPermission }
+	fail("agent-guide")
+	*cli.ReadGuideConfig = read
+	require.NoError(t, os.WriteFile("fury.yaml", []byte("bad: true"), 0600))
+	fail("init")
+	require.NoError(t, os.Remove("fury.yaml"))
+	orig := *cli.WriteTemplate
+	defer func() { *cli.WriteTemplate = orig }()
+	*cli.WriteTemplate = func(*os.File, string) (int, error) { return 0, os.ErrPermission }
+	fail("init")
+	require.NoError(t, os.Remove("fury.yaml"))
+	require.NoError(t, os.Chmod(e.repo, 0555))
+	defer os.Chmod(e.repo, 0755)
+	fail("init")
+	require.NoError(t, os.Chmod(e.repo, 0755))
+	require.NoError(t, os.Rename("done", "old"))
+	require.NoError(t, os.WriteFile("done", nil, 0600))
+	fail("init")
+	code := t.TempDir()
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q", code).Run())
+	t.Chdir(code)
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "remote", "add", "origin", "https://github.com/org/repo").Run())
+	_, err := e.runIn("", "", "label", "list")
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(config.InitTemplate), 0o644))
-	require.NoError(t, e.svc.SetConfigDir(t.Context(), dir))
-	return dir
-}
-
-// brokenConfig points the commands at a fury.yaml that does not parse.
-func brokenConfig(t *testing.T, e *testEnv) {
-	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("bogus: 1\n"), 0o644))
-	require.NoError(t, e.svc.SetConfigDir(t.Context(), dir))
-}
-
-func TestCurrentRepo(t *testing.T) {
-	runCases(t, []cliCase{
-		{name: "--repo", dir: "out", args: []string{"--repo", "ktsu2i/blog", "label", "list"}, out: "type:bug"},
-		{name: "--repo list", dir: "out", args: []string{"--repo", "ktsu2i/blog", "task", "list"}, out: "TASK-1"},
-		{name: "--repo unknown", dir: "out", args: []string{"--repo", "nope/nope", "label", "list"}, err: "not found"},
-		{name: "outside", dir: "out", args: []string{"task", "create", "x"}, err: "not inside a git repository"},
-		{name: "in the hub", dir: "hub", args: []string{"task", "create", "x"}, err: "holds fury.yaml"},
-		{name: "list in the hub", dir: "hub", args: []string{"task", "list", "-q", "is:open"}, out: "blog"},
-		{name: "no remote", dir: noRemoteRepo(t), args: []string{"label", "list"}, err: "no git remote"},
-		{name: "broken fury.yaml", args: []string{"label", "list"}, err: "bogus", before: brokenConfig},
-	})
 }

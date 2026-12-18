@@ -1,232 +1,341 @@
 package service
 
 import (
-	"context"
+	"cmp"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/domain"
-	"github.com/ktsu2i/fury/internal/store/sqlc"
 )
 
-// Task is a task as the CLI (--json) and the HTTP API return it.
-type Task struct {
-	ID           string      `json:"id"`     // TASK-142
-	Number       int64       `json:"number"` // 142
-	Repository   string      `json:"repository"`
-	RepositoryID int64       `json:"repository_id"`
-	Title        string      `json:"title"`
-	Body         string      `json:"body"`
-	Status       string      `json:"status"`
-	Priority     string      `json:"priority"`
-	Labels       []string    `json:"labels"`
-	Notes        []Note      `json:"notes,omitempty"`
-	Unseen       bool        `json:"unseen"`
-	Updated      bool        `json:"updated"`
-	SeenAt       string      `json:"seen_at,omitempty"`
-	CreatedAt    string      `json:"created_at"`
-	UpdatedAt    string      `json:"updated_at"`
-	Run          *Run        `json:"run,omitempty"`
-	PullRequests []PRSummary `json:"pull_requests,omitempty"`
-	Stalled      bool        `json:"stalled,omitempty"`
-}
-
-// Note is an appended memo on a task.
-type Note struct {
-	ID        int64  `json:"id"`
-	Body      string `json:"body"`
-	Author    string `json:"author,omitempty"`
-	CreatedAt string `json:"created_at"`
-}
-
-// Run and PRSummary are filled in by later milestones.
-type (
-	Run struct {
-		ID             int64  `json:"id"`
-		TaskID         string `json:"task_id"`
-		Agent          string `json:"agent"`
-		Branch         string `json:"branch"`
-		SessionURL     string `json:"session_url,omitempty"`
-		State          string `json:"state"`
-		LeaseExpiresAt string `json:"lease_expires_at"`
-		StartedAt      string `json:"started_at"`
-		EndedAt        string `json:"ended_at,omitempty"`
-		Expired        bool   `json:"expired,omitempty"`
-	}
-	PRSummary struct {
-		Number int64  `json:"number"`
-		Title  string `json:"title"`
-		URL    string `json:"url"`
-		State  string `json:"state"`
-		Group  string `json:"group,omitempty"`
-	}
-)
-
-func (s *Service) toTask(r sqlc.Task, repo string) Task {
-	return Task{
-		ID: domain.FormatTaskID(r.ID), Number: r.ID, Repository: repo, RepositoryID: r.RepositoryID,
-		Title: r.Title, Body: r.Body, Status: domain.Status(r.Status).Display(), Priority: r.Priority,
-		Labels: []string{}, Unseen: !r.SeenAt.Valid, Updated: r.SeenAt.Valid && r.SeenAt.String < r.UpdatedAt,
-		SeenAt: r.SeenAt.String, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-	}
-}
-
-// GetTask returns one task with its labels and notes.
-func (s *Service) GetTask(ctx context.Context, id int64) (Task, error) {
-	r, err := s.q.GetTask(ctx, id)
-	if err != nil {
-		return Task{}, notFound(err, "%s", domain.FormatTaskID(id))
-	}
-	repo, err := s.q.GetRepository(ctx, r.RepositoryID)
-	if err != nil {
-		return Task{}, err
-	}
-	t := s.toTask(r, repo.Owner+"/"+repo.Name)
-	labels, err := s.q.ListTaskLabels(ctx, id)
-	if err != nil {
-		return Task{}, err
-	}
-	for _, l := range labels {
-		t.Labels = append(t.Labels, l.GroupName+":"+l.Value)
-	}
-	notes, err := s.q.ListTaskNotes(ctx, id)
-	if err != nil {
-		return Task{}, err
-	}
-	for _, n := range notes {
-		t.Notes = append(t.Notes, Note{ID: n.ID, Body: n.Body, Author: n.Author, CreatedAt: n.CreatedAt})
-	}
-	if err := s.attachRunsAndPRs(ctx, []*Task{&t}); err != nil {
-		return Task{}, err
-	}
-	return t, nil
-}
-
-// attachRunsAndPRs adds each task's PRs and latest Run. PRs come first:
-// whether a task is stalled depends on them.
-func (s *Service) attachRunsAndPRs(ctx context.Context, ts []*Task) error {
-	if err := s.attachPRs(ctx, ts); err != nil {
-		return err
-	}
-	return s.attachRuns(ctx, ts)
-}
-
-// CreateTaskInput is what a new task is made from (flags, JSON or Markdown).
 type CreateTaskInput struct {
 	Title    string   `json:"title"`
 	Body     string   `json:"body"`
-	Labels   []string `json:"labels"`
-	Priority string   `json:"priority"`
+	Repo     string   `json:"repo"`
 	Status   string   `json:"status"`
+	Priority string   `json:"priority"`
+	Labels   []string `json:"labels"`
 }
 
-// Label is a parsed group:value pair.
-type Label struct{ Group, Value string }
+type Checklist struct {
+	Index   int
+	Checked bool
+}
 
-// ParseLabel splits "type:bug".
-func ParseLabel(s string) (Label, error) {
-	g, v, ok := strings.Cut(strings.TrimSpace(s), ":")
-	if !ok || g == "" || v == "" {
-		return Label{}, fmt.Errorf("invalid label %q (want group:value, e.g. type:bug)", s)
+type Edit struct {
+	IDs                    []string
+	Title, Body            *string
+	Status, Priority, Note string
+	Add, Remove            []string
+	Checklist              *Checklist
+	Revisions              map[string]string
+	Repo                   string
+}
+
+func (s *Service) metadata(t *Task, priority string, add, remove []string) error {
+	if priority != "" {
+		if !s.Config.HasPriority(priority) {
+			return fmt.Errorf("unknown priority %q", priority)
+		}
+		t.Priority = priority
 	}
-	return Label{Group: strings.ToLower(g), Value: strings.ToLower(v)}, nil
+	t.Labels = slices.DeleteFunc(slices.Clone(t.Labels), func(l string) bool { return slices.Contains(remove, l) })
+	for _, label := range add {
+		group, value, _ := strings.Cut(label, ":")
+		if err := s.Config.CheckLabel(group, value); err != nil {
+			return err
+		}
+		g, _ := s.Config.LabelGroup(group)
+		if g.Single {
+			t.Labels = slices.DeleteFunc(t.Labels, func(l string) bool { return strings.HasPrefix(l, group+":") })
+		}
+		if !slices.Contains(t.Labels, label) {
+			t.Labels = append(t.Labels, label)
+		}
+	}
+	return nil
 }
 
-// checkLabels validates labels against the config, including single groups.
-func checkLabels(cfg *config.Config, raw []string) ([]Label, error) {
-	var out []Label
-	count := map[string]int{}
-	var errs []error
-	for _, s := range raw {
-		l, err := ParseLabel(s)
+func (s *Service) actor() string {
+	email, _ := s.git("config", "user.email")
+	return strings.NewReplacer("\n", " ", "\r", " ").Replace(cmp.Or(email, os.Getenv("USER"), os.Getenv("USERNAME"), "local"))
+}
+
+func trailer(actor, op string, ids []string) string {
+	return fmt.Sprintf("fury: %s %s\n\nFury-Actor: %s\nFury-Operation: %s\nFury-IDs: %s\n", op, strings.Join(ids, ", "), actor, op, strings.Join(ids, ","))
+}
+
+func (s *Service) begin() (string, map[string]document, error) {
+	var head string
+	if s.Config.Git.AutoCommit {
+		h, err := s.head()
 		if err != nil {
-			errs = append(errs, err)
-			continue
+			return "", nil, err
 		}
-		if err := cfg.CheckLabel(l.Group, l.Value); err != nil {
-			errs = append(errs, err)
-			continue
-		}
-		count[l.Group]++
-		out = append(out, l)
+		head = h
 	}
-	for g, n := range count {
-		if grp, _ := cfg.LabelGroup(g); grp.Single && n > 1 {
-			errs = append(errs, fmt.Errorf("label group %q allows only one value", g))
-		}
-	}
-	return out, errors.Join(errs...)
+	docs, err := s.scan()
+	return head, docs, err
 }
 
-// CreateTask validates input against the repository config and stores it.
-func (s *Service) CreateTask(ctx context.Context, repo Repository, cfg *config.Config, in CreateTaskInput, actor string) (Task, error) {
-	in.Title = strings.TrimSpace(in.Title)
-	if in.Title == "" {
-		return Task{}, errors.New("title is required")
+func (s *Service) Create(in CreateTaskInput) (Task, error) {
+	var d document
+	if strings.TrimSpace(in.Title) == "" {
+		return Task{}, errors.New("title required")
 	}
-	if in.Priority == "" {
-		in.Priority = cfg.Priorities.Default
-	}
-	if !cfg.HasPriority(in.Priority) {
-		return Task{}, fmt.Errorf("unknown priority %q (want one of %s)", in.Priority, strings.Join(cfg.Priorities.Values, ", "))
-	}
-	status := domain.StatusInbox
-	if in.Status != "" {
-		st, err := domain.ParseStatus(in.Status)
+	if in.Repo != "" {
+		repo, err := config.ParseRepoRef(in.Repo)
 		if err != nil {
 			return Task{}, err
 		}
-		if st != domain.StatusInbox && st != domain.StatusTodo {
-			return Task{}, fmt.Errorf("a new task must be inbox or todo, not %s", st.Display())
-		}
-		status = st
+		d.Repository = repo.FullName()
 	}
-	if strings.TrimSpace(in.Body) == "" && cfg.Template != "" {
-		in.Body = cfg.Template
+	d.Title = in.Title
+	d.Body = cmp.Or(in.Body, s.Config.Template)
+	d.Status = cmp.Or(in.Status, "inbox")
+	if d.Status != "inbox" && d.Status != "todo" {
+		return Task{}, errors.New("initial status must be inbox or todo")
 	}
-	labels, err := checkLabels(cfg, in.Labels)
+	if err := s.metadata(&d.Task, cmp.Or(in.Priority, s.Config.Priorities.Default), in.Labels, nil); err != nil {
+		return Task{}, err
+	}
+	unlock, err := s.lock()
 	if err != nil {
 		return Task{}, err
 	}
-
-	var id int64
-	err = s.tx(ctx, func(q txn) error {
-		now := s.now()
-		t, err := q.CreateTask(ctx, sqlc.CreateTaskParams{
-			RepositoryID: repo.ID, Title: in.Title, Body: in.Body, Status: string(status),
-			Priority: in.Priority, CreatedAt: now, UpdatedAt: now,
-		})
+	defer unlock()
+	actor := s.actor()
+	for {
+		head, docs, err := s.begin()
 		if err != nil {
-			return fmt.Errorf("create task: %w", err)
+			return Task{}, err
 		}
-		id = t.ID
-		for _, l := range labels {
-			if err := q.AddTaskLabel(ctx, sqlc.AddTaskLabelParams{TaskID: id, GroupName: l.Group, Value: l.Value}); err != nil {
-				return err
-			}
+		var last int64
+		for id := range docs {
+			n, _ := domain.ParseTaskID(id)
+			last = max(last, n)
 		}
-		if err := reindex(ctx, q.ex, id); err != nil {
-			return err
+		if last == math.MaxInt64 {
+			return Task{}, errors.New("task numbers exhausted")
 		}
-		return s.event(ctx, q, id, "create", nil, actor)
-	})
-	if err != nil {
-		return Task{}, err
+		d.ID = domain.FormatTaskID(last + 1)
+		d.CreatedAt = time.Now().Format(time.RFC3339Nano)
+		d.UpdatedAt = d.CreatedAt
+		d.raw, err = d.render()
+		if err != nil {
+			return Task{}, err
+		}
+		err = s.persist(head, []change{{after: d}}, trailer(actor, "create", []string{d.ID}))
+		if errors.Is(err, errCollision) {
+			continue
+		}
+		if err != nil {
+			return Task{}, err
+		}
+		saved, err := parse(d.raw)
+		return saved.Task, err
 	}
-	return s.GetTask(ctx, id)
 }
 
-// event records an operation; payload holds what Undo needs.
-func (s *Service) event(ctx context.Context, q txn, taskID int64, kind string, payload any, actor string) error {
-	b := []byte("{}")
-	if payload != nil {
-		b, _ = json.Marshal(payload) // payloads are plain structs of strings
+type fields struct {
+	Status   string    `json:",omitempty"`
+	Priority string    `json:",omitempty"`
+	Labels   *[]string `json:",omitempty"`
+}
+
+type delta struct {
+	ID            string
+	Before, After fields
+}
+
+func diff(a, b Task) fields {
+	var f fields
+	if a.Status != b.Status {
+		f.Status = a.Status
 	}
-	_, err := q.InsertEvent(ctx, sqlc.InsertEventParams{
-		TaskID: sqlNullInt(taskID), Kind: kind, Payload: string(b), Actor: actor, CreatedAt: s.now(), Batch: q.batch,
-	})
-	return err
+	if a.Priority != b.Priority {
+		f.Priority = a.Priority
+	}
+	if !slices.Equal(a.Labels, b.Labels) {
+		if a.Labels == nil {
+			a.Labels = []string{}
+		}
+		f.Labels = &a.Labels
+	}
+	return f
+}
+
+func (d delta) restore(t *Task) error {
+	if (d.After.Status != "" && d.After.Status != t.Status) || (d.After.Priority != "" && d.After.Priority != t.Priority) || (d.After.Labels != nil && !slices.Equal(*d.After.Labels, t.Labels)) {
+		return fmt.Errorf("%s changed since triage", t.ID)
+	}
+	t.Status = cmp.Or(d.Before.Status, t.Status)
+	t.Priority = cmp.Or(d.Before.Priority, t.Priority)
+	if d.Before.Labels != nil {
+		t.Labels = *d.Before.Labels
+	}
+	return nil
+}
+
+func (e Edit) apply(s *Service, d *document, actor string) error {
+	if e.Title != nil {
+		if strings.TrimSpace(*e.Title) == "" {
+			return errors.New("title required")
+		}
+		d.Title = *e.Title
+	}
+	if e.Status != "" {
+		st, err := domain.ParseStatus(e.Status)
+		if err != nil {
+			return err
+		}
+		d.Status = string(st)
+	}
+	if err := s.metadata(&d.Task, e.Priority, e.Add, e.Remove); err != nil {
+		return err
+	}
+	if e.Body != nil {
+		d.Body = *e.Body
+	}
+	if e.Checklist != nil {
+		b, err := domain.SetChecklistItem(d.Body, e.Checklist.Index, e.Checklist.Checked)
+		if err != nil {
+			return err
+		}
+		d.Body = b
+	}
+	if e.Note != "" {
+		if d.marker == "" {
+			d.marker = "<!-- fury:notes -->\n"
+		}
+		if !strings.HasSuffix(d.marker, "\n") {
+			d.marker += "\n"
+		}
+		if d.Notes != "" && !strings.HasSuffix(d.Notes, "\n") {
+			d.Notes += "\n"
+		}
+		d.Notes += fmt.Sprintf("### %s · %s\n%s\n", time.Now().Format("2006-01-02 15:04"), actor, e.Note)
+	}
+	if d.marker != "" && d.Body != "" && !strings.HasSuffix(d.Body, "\n") {
+		d.Body += "\n"
+	}
+	return nil
+}
+
+func (s *Service) Edit(e Edit) ([]Task, error) { return s.update(e, false) }
+func (s *Service) Undo() ([]Task, error)       { return s.update(Edit{}, true) }
+
+// Undo is local to this worktree and actor. Save only changed triage fields
+// so subsequent edits to other fields survive the inverse operation.
+func (s *Service) update(e Edit, undo bool) ([]Task, error) {
+	unlock, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	actor := s.actor()
+	journal := filepath.Join(s.gitdir, fmt.Sprintf("fury-undo-%x.json", sha256.Sum256([]byte(actor))))
+	raw, err := os.ReadFile(journal)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	var history [][]delta
+	if raw != nil {
+		if err = json.Unmarshal(raw, &history); err != nil {
+			return nil, err
+		}
+	}
+	var batch []delta
+	op := "edit"
+	if undo {
+		if len(history) == 0 {
+			return nil, errors.New("nothing to undo")
+		}
+		op = "undo"
+		batch = history[len(history)-1]
+		history = history[:len(history)-1]
+		for _, d := range batch {
+			e.IDs = append(e.IDs, d.ID)
+		}
+	} else if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
+		return nil, errors.New("multiple IDs require a status-only edit")
+	}
+	head, docs, err := s.begin()
+	if err != nil {
+		return nil, err
+	}
+	var changes []change
+	var ids []string
+	var result []Task
+	for i, key := range e.IDs {
+		n, err := domain.ParseTaskID(key)
+		if err != nil {
+			return nil, err
+		}
+		id := domain.FormatTaskID(n)
+		original, ok := docs[id]
+		if !ok || e.Repo != "" && original.Repository != e.Repo {
+			return nil, fmt.Errorf("%s not found", id)
+		}
+		delete(docs, id)
+		if rev := e.Revisions[id]; rev != "" && rev != original.Revision {
+			return nil, fmt.Errorf("%s changed externally, reload first", id)
+		}
+		d := original
+		if undo {
+			err = batch[i].restore(&d.Task)
+		} else {
+			err = e.apply(s, &d, actor)
+		}
+		if err != nil {
+			return nil, err
+		}
+		before := diff(original.Task, d.Task)
+		if before != (fields{}) {
+			if !undo {
+				batch = append(batch, delta{id, before, diff(d.Task, original.Task)})
+				op = "triage"
+			}
+		} else if original.Title == d.Title && original.Body == d.Body && original.Notes == d.Notes {
+			result = append(result, original.Task)
+			continue
+		}
+		d.UpdatedAt = time.Now().Format(time.RFC3339Nano)
+		data, err := d.render()
+		if err != nil {
+			return nil, err
+		}
+		d, err = parse(data)
+		if err != nil {
+			return nil, err
+		}
+		changes = append(changes, change{original, d})
+		ids = append(ids, id)
+		result = append(result, d.Task)
+	}
+	if len(changes) == 0 {
+		return result, nil
+	}
+	if err = s.persist(head, changes, trailer(actor, op, ids)); err != nil {
+		return nil, err
+	}
+	if len(batch) > 0 {
+		if !undo {
+			history = append(history, batch)
+		}
+		data, _ := json.Marshal(history) // deltas contain only strings and slices
+		if err = save(journal, raw, data); err != nil {
+			return nil, fmt.Errorf("saved %v, undo history failed: %w", ids, err)
+		}
+	}
+	return result, nil
 }
