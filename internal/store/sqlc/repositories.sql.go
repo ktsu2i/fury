@@ -62,25 +62,6 @@ func (q *Queries) GetRepositoryByName(ctx context.Context, arg GetRepositoryByNa
 	return i, err
 }
 
-const getRepositoryByRemote = `-- name: GetRepositoryByRemote :one
-SELECT id, remote_url, owner, name, path, pr_synced_at, created_at FROM repositories WHERE remote_url = ?
-`
-
-func (q *Queries) GetRepositoryByRemote(ctx context.Context, remoteUrl string) (Repository, error) {
-	row := q.db.QueryRowContext(ctx, getRepositoryByRemote, remoteUrl)
-	var i Repository
-	err := row.Scan(
-		&i.ID,
-		&i.RemoteUrl,
-		&i.Owner,
-		&i.Name,
-		&i.Path,
-		&i.PrSyncedAt,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const insertPriority = `-- name: InsertPriority :exec
 INSERT INTO priorities (repository_id, value, position) VALUES (?, ?, ?)
 `

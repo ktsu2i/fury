@@ -96,11 +96,14 @@ gh extension install github/gh-actions-lock
 hk install
 mise run build      # build web/ and bin/fury
 mise run test
+mise run coverage   # Go tests and the octocov coverage report
 mise run lint
 mise run generate   # regenerate sqlc code and TypeScript types
 ```
 
 GitHub Actions are pinned to commit SHAs (`uses: actions/checkout@<sha> # v7.0.1`) and locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock --no-narrow` and commit the lock file. CI lints the workflows with arbitre, ghalint and zizmor and verifies the lock file. After changing a tool version in `mise.toml`, run `mise lock`.
+
+CI requires every statement of handwritten Go code to be covered: octocov checks `coverage.out` against `.octocov.yml` (generated sqlc code is left out) and comments the report on the pull request. Locally `octocov` only prints the report. Tests that need a database failure use `internal/dbtest`: `dbtest.Exhaust` runs an operation once per SQL statement it makes, failing that statement, so every database error path runs.
 
 To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
 

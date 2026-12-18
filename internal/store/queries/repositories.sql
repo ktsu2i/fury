@@ -10,9 +10,6 @@ RETURNING *;
 -- name: GetRepository :one
 SELECT * FROM repositories WHERE id = ?;
 
--- name: GetRepositoryByRemote :one
-SELECT * FROM repositories WHERE remote_url = ?;
-
 -- name: GetRepositoryByName :one
 SELECT * FROM repositories WHERE owner = ? AND name = ?;
 

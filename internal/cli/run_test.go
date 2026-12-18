@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
 )
@@ -54,4 +56,47 @@ func TestRunLifecycle(t *testing.T) {
 	if !strings.HasPrefix(out, "TASK-2 ") {
 		t.Errorf("reclaim: %s", out)
 	}
+}
+
+func TestRunDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"run", "update", "TASK-3", "--extend", "1h"}},
+		{args: []string{"run", "finish", "TASK-3", "-m", "done"}},
+		{args: []string{"run", "release", "TASK-3"}},
+		{args: []string{"run", "list"}},
+	})
+}
+
+func TestRunCommandCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "run update md", args: []string{"run", "update", "TASK-3", "--extend", "1h", "--md"}, out: "run=1 TASK-3"},
+		{name: "run update nothing", args: []string{"run", "update", "TASK-3"}, err: "--session-url"},
+		{name: "run list json", args: []string{"run", "list", "--json"}, out: `"agent": "claude"`},
+		{name: "run list none", args: []string{"run", "list", "--active"}, out: "No Runs", before: func(t *testing.T, e *testEnv) {
+			if _, err := e.svc.FinishRun(context.Background(), 1, "", "claude"); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "run list compact expired", args: []string{"run", "list", "--compact"}, out: "[expired]", before: func(t *testing.T, e *testEnv) {
+			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(time.Millisecond)
+		}},
+		{name: "run list text expired", args: []string{"run", "list"}, out: "(expired)", before: func(t *testing.T, e *testEnv) {
+			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(time.Millisecond)
+		}},
+		{name: "run list finished", args: []string{"run", "list"}, out: "finished", before: func(t *testing.T, e *testEnv) {
+			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(time.Millisecond)
+			if _, err := e.svc.FinishRun(context.Background(), 1, "", "claude"); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	})
 }

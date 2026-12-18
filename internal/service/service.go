@@ -83,6 +83,36 @@ FROM tasks t WHERE t.id = ?`, taskID)
 	return nil
 }
 
+// scanAll reads every row of a query with scan.
+func scanAll[T any](rows *sql.Rows, err error, scan func(*sql.Rows, *T) error) ([]T, error) {
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []T
+	for rows.Next() {
+		var v T
+		if err := scan(rows, &v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+// endActiveRun ends the running Run holding a task, if there is one.
+func (s *Service) endActiveRun(ctx context.Context, q txn, taskID int64, state string) error {
+	run, err := q.GetActiveRunForTask(ctx, taskID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = q.EndRun(ctx, sqlc.EndRunParams{State: state, EndedAt: sqlNullString(s.now()), ID: run.ID})
+	return err
+}
+
 func sqlNullInt(v int64) sql.NullInt64 { return sql.NullInt64{Int64: v, Valid: v != 0} }
 
 func sqlNullString(v string) sql.NullString { return sql.NullString{String: v, Valid: v != ""} }

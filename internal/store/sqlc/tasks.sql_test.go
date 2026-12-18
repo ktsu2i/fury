@@ -1,16 +1,17 @@
-package store
+package sqlc_test
 
 import (
 	"context"
 	"path/filepath"
 	"testing"
 
+	"github.com/ktsu2i/fury/internal/store"
 	"github.com/ktsu2i/fury/internal/store/sqlc"
 )
 
 func TestTaskQueries(t *testing.T) {
 	ctx := context.Background()
-	db, err := Open(ctx, filepath.Join(t.TempDir(), "fury.db"))
+	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "fury.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

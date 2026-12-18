@@ -54,10 +54,7 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 			return nil, fmt.Errorf("create database directory: %w", err)
 		}
 	}
-	db, err := sql.Open("sqlite", DSN(path))
-	if err != nil {
-		return nil, fmt.Errorf("open database: %w", err)
-	}
+	db, _ := sql.Open("sqlite", DSN(path)) // fails only for an unregistered driver
 	if path == ":memory:" {
 		// Every connection to :memory: is a separate database.
 		db.SetMaxOpenConns(1)

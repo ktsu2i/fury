@@ -76,18 +76,15 @@ fury browser syncs on its own while it runs; otherwise call this from the Dispat
 				if results == nil {
 					results = []service.SyncResult{}
 				}
-				if err := output.WriteJSON(a.stdout, results); err != nil {
-					return err
+				return errors.Join(output.WriteJSON(a.stdout, results), errors.Join(errs...))
+			}
+			for _, res := range results {
+				fmt.Fprintf(a.stdout, "%s: synced %d pull request(s)\n", res.Repository, res.PRs)
+				if len(res.Linked) > 0 {
+					fmt.Fprintf(a.stdout, "  linked: %s\n", strings.Join(res.Linked, ", "))
 				}
-			} else {
-				for _, res := range results {
-					fmt.Fprintf(a.stdout, "%s: synced %d pull request(s)\n", res.Repository, res.PRs)
-					if len(res.Linked) > 0 {
-						fmt.Fprintf(a.stdout, "  linked: %s\n", strings.Join(res.Linked, ", "))
-					}
-					for _, c := range res.Transitions {
-						fmt.Fprintf(a.stdout, "  %s: %s → %s (#%d)\n", c.TaskID, c.From, c.To, c.PR)
-					}
+				for _, c := range res.Transitions {
+					fmt.Fprintf(a.stdout, "  %s: %s → %s (#%d)\n", c.TaskID, c.From, c.To, c.PR)
 				}
 			}
 			return errors.Join(errs...)

@@ -48,3 +48,49 @@ func TestRequeueReleasesRun(t *testing.T) {
 		t.Errorf("reclaim: %v", err)
 	}
 }
+
+func TestTriageDatabaseFailures(t *testing.T) {
+	exhaust(t, "Approve", func(t testing.TB) (*fx, func() error) {
+		f := newFx(t)
+		tk := f.task("x", "inbox")
+		return f, func() error { _, err := f.svc.Approve(f.ctx, []int64{tk.Number}, "me"); return err }
+	})
+
+	exhaust(t, "Dismiss", func(t testing.TB) (*fx, func() error) {
+		f := newFx(t)
+		tk := f.task("x", "inbox")
+		return f, func() error { _, err := f.svc.Dismiss(f.ctx, []int64{tk.Number}, "dup", "me"); return err }
+	})
+
+	exhaust(t, "Requeue", func(t testing.TB) (*fx, func() error) {
+		f := newFx(t)
+		c := f.claimed("x")
+		return f, func() error { _, err := f.svc.Requeue(f.ctx, []int64{c.Task.Number}, "me"); return err }
+	})
+
+	exhaust(t, "MarkSeen", func(t testing.TB) (*fx, func() error) {
+		f := newFx(t)
+		tk := f.task("x", "inbox")
+		return f, func() error { _, err := f.svc.MarkSeen(f.ctx, []int64{tk.Number}, true); return err }
+	})
+}
+
+func TestTriageEdges(t *testing.T) {
+	f := newFx(t)
+	if _, err := f.svc.Approve(f.ctx, nil, "me"); err == nil {
+		t.Error("no ids should fail")
+	}
+	todo, inbox := f.task("t", "todo"), f.task("i", "inbox")
+	// Approving a todo task is a no-op; requeueing an inbox task is not allowed.
+	if _, err := f.svc.Approve(f.ctx, []int64{todo.Number, inbox.Number}, "me"); err != nil {
+		t.Error(err)
+	}
+	_, err := f.svc.Requeue(f.ctx, []int64{f.task("x", "inbox").Number}, "me")
+	wantErr(t, "requeue inbox", err, "cannot requeue")
+	if n, err := f.svc.MarkSeen(f.ctx, nil, true); n != 0 || err != nil {
+		t.Errorf("MarkSeen none: %d %v", n, err)
+	}
+	if n, err := f.svc.MarkSeen(f.ctx, []int64{todo.Number}, false); n != 1 || err != nil {
+		t.Errorf("MarkSeen unread: %d %v", n, err)
+	}
+}

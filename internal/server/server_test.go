@@ -80,3 +80,10 @@ func TestSPA(t *testing.T) {
 		t.Errorf("no ui: %s", rec.Body)
 	}
 }
+
+func TestOrigin(t *testing.T) {
+	s := New(nil, Options{Port: 4747})
+	if s.allowedOrigin("https://127.0.0.1:4747") || !s.allowedOrigin("http://127.0.0.1:4747") {
+		t.Error("only http origins on an allowed host pass")
+	}
+}

@@ -39,6 +39,7 @@ func (s *Service) triage(ctx context.Context, ids []int64, to domain.Status, by 
 	}
 	err := s.tx(ctx, func(q txn) error {
 		var errs []error
+		var move []sqlc.Task
 		for _, id := range ids {
 			t, err := q.GetTask(ctx, id)
 			if err != nil {
@@ -51,22 +52,18 @@ func (s *Service) triage(ctx context.Context, ids []int64, to domain.Status, by 
 			}
 			if err := domain.Transition(from, to, by); err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", domain.FormatTaskID(id), err))
+				continue
 			}
+			move = append(move, t)
 		}
 		if err := errors.Join(errs...); err != nil {
 			return err
 		}
-		for _, id := range ids {
-			t, _ := q.GetTask(ctx, id)
-			if domain.Status(t.Status) == to {
-				continue
-			}
+		for _, t := range move {
 			if by == domain.TriggerRequeue {
 				// The task goes back to the queue: free it for the next claim.
-				if run, err := q.GetActiveRunForTask(ctx, t.ID); err == nil {
-					if _, err := q.EndRun(ctx, sqlc.EndRunParams{State: "released", EndedAt: sqlNullString(s.now()), ID: run.ID}); err != nil {
-						return err
-					}
+				if err := s.endActiveRun(ctx, q, t.ID, "released"); err != nil {
+					return err
 				}
 			}
 			if err := s.setStatus(ctx, q, t, to, note, actor, string(by)); err != nil {

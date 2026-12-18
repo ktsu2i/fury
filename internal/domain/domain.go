@@ -37,9 +37,6 @@ func ParseStatus(s string) (Status, error) {
 // Display is the hyphenated spelling shown to people.
 func (s Status) Display() string { return strings.ReplaceAll(string(s), "_", "-") }
 
-// Closed reports whether the task is finished and hidden from normal lists.
-func (s Status) Closed() bool { return s == StatusDone || s == StatusDismissed }
-
 // TaskIDPrefix is the prefix of every task id.
 const TaskIDPrefix = "TASK-"
 

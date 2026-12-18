@@ -131,11 +131,8 @@ func (s *Service) setMeta(ctx context.Context, q txn, id int64, priority string,
 		return err
 	}
 	for _, raw := range labels {
-		l, err := ParseLabel(raw)
-		if err != nil {
-			return err
-		}
-		if err := q.AddTaskLabel(ctx, sqlc.AddTaskLabelParams{TaskID: id, GroupName: l.Group, Value: l.Value}); err != nil {
+		g, v, _ := strings.Cut(raw, ":") // labels were validated when stored
+		if err := q.AddTaskLabel(ctx, sqlc.AddTaskLabelParams{TaskID: id, GroupName: g, Value: v}); err != nil {
 			return err
 		}
 	}

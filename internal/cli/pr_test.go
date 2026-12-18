@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -109,4 +110,35 @@ func TestPRListAndLink(t *testing.T) {
 	if _, err := e.run("pr", "link", "99", "TASK-1"); err == nil {
 		t.Error("unknown PR should fail")
 	}
+}
+
+func TestPRDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"pr", "sync"}},
+		{args: []string{"pr", "sync", "--all-repos"}},
+		{args: []string{"pr", "list"}},
+		{args: []string{"pr", "link", "8", "TASK-2"}},
+	})
+}
+
+func TestPRCommandCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "pr sync json error", args: []string{"pr", "sync", "--json"}, out: "[]", err: "offline", before: func(t *testing.T, e *testEnv) {
+			e.gh.err = errors.New("offline")
+		}},
+		{name: "pr list json", args: []string{"pr", "list", "--json"}, out: `"number": 7`},
+		{name: "pr list compact all", args: []string{"pr", "list", "--compact", "-A"}, out: "ktsu2i/blog #7"},
+		{name: "pr list md outside", dir: "out", args: []string{"pr", "list", "--md"}, out: "## Needs my review"},
+		{name: "pr list text outside", dir: "out", args: []string{"pr", "list"}, out: "ktsu2i/blog#7"},
+		{name: "pr list none", args: []string{"pr", "list", "--ready"}, out: "No matching pull requests"},
+		{name: "pr list review decision", args: []string{"pr", "list", "--compact"}, out: "review=approved", before: func(t *testing.T, e *testEnv) {
+			if _, err := e.svc.DB().Exec(`UPDATE pull_requests SET review_decision = 'approved'`); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "pr list bad group", args: []string{"pr", "list", "--group", "x"}, err: "unknown PR group"},
+		{name: "pr link bad number", args: []string{"pr", "link", "x", "TASK-1"}, err: "invalid PR number"},
+		{name: "pr link bad task", args: []string{"pr", "link", "7", "x"}, err: "invalid task id"},
+		{name: "pr link two tasks", args: []string{"pr", "link", "7", "1,2"}, err: "one task id"},
+	})
 }

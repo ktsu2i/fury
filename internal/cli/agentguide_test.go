@@ -32,3 +32,16 @@ func TestViewForAgent(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentGuideDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"agent-guide"}},
+	})
+}
+
+func TestAgentGuideRepositories(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "agent-guide outside", dir: "out", args: []string{"agent-guide"}, out: "outside a repository"},
+		{name: "agent-guide broken", dir: brokenRepo(t), args: []string{"agent-guide"}, err: "bogus"},
+	})
+}

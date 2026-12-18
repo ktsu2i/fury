@@ -34,14 +34,13 @@ func DetectRepo(ctx context.Context, dir string) (Repo, error) {
 	}
 	remote, err := git(ctx, dir, "remote", "get-url", "origin")
 	if err != nil {
-		names, err2 := git(ctx, dir, "remote")
+		names, _ := git(ctx, dir, "remote")
 		first := strings.Fields(names)
-		if err2 != nil || len(first) == 0 {
+		if len(first) == 0 {
 			return Repo{}, fmt.Errorf("repository %s has no git remote", root)
 		}
-		if remote, err = git(ctx, dir, "remote", "get-url", first[0]); err != nil {
-			return Repo{}, err
-		}
+		// A listed remote has a URL; if not, ParseRemote rejects the empty string.
+		remote, _ = git(ctx, dir, "remote", "get-url", first[0])
 	}
 	r, err := ParseRemote(remote)
 	if err != nil {

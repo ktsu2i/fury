@@ -63,24 +63,28 @@ var (
 
 // GHToken returns GH_TOKEN, GITHUB_TOKEN, or the output of `gh auth token`.
 func GHToken(ctx context.Context) (string, error) {
-	tokenOnce.Do(func() {
-		for _, k := range []string{"GH_TOKEN", "GITHUB_TOKEN"} {
-			if v := os.Getenv(k); v != "" {
-				token = v
-				return
-			}
-		}
-		out, err := exec.CommandContext(ctx, "gh", "auth", "token").Output()
-		if err != nil {
-			tokenErr = fmt.Errorf("get a GitHub token with `gh auth token` (run `gh auth login` first): %w", err)
-			return
-		}
-		token = strings.TrimSpace(string(out))
-		if token == "" {
-			tokenErr = errors.New("`gh auth token` returned no token; run `gh auth login`")
-		}
-	})
+	tokenOnce.Do(func() { token, tokenErr = lookupToken(ctx) })
 	return token, tokenErr
+}
+
+// ghTokenCmd prints the gh CLI's token (tests replace it).
+var ghTokenCmd = []string{"gh", "auth", "token"}
+
+func lookupToken(ctx context.Context) (string, error) {
+	for _, k := range []string{"GH_TOKEN", "GITHUB_TOKEN"} {
+		if v := os.Getenv(k); v != "" {
+			return v, nil
+		}
+	}
+	out, err := exec.CommandContext(ctx, ghTokenCmd[0], ghTokenCmd[1:]...).Output()
+	if err != nil {
+		return "", fmt.Errorf("get a GitHub token with `gh auth token` (run `gh auth login` first): %w", err)
+	}
+	tok := strings.TrimSpace(string(out))
+	if tok == "" {
+		return "", errors.New("`gh auth token` returned no token; run `gh auth login`")
+	}
+	return tok, nil
 }
 
 const prQuery = `query($owner: String!, $name: String!, $cursor: String) {

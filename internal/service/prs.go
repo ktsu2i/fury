@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
@@ -81,24 +82,21 @@ WHERE pr.state IN (` + strings.Join(states, ",") + `)`
 	}
 	q += ` ORDER BY pr.updated_at DESC`
 	rows, err := s.db.QueryContext(ctx, q, args...)
+	all, err := scanAll(rows, err, func(rows *sql.Rows, pr *PullRequest) error {
+		var p sqlc.PullRequest
+		var repo string
+		err := rows.Scan(append(prScanDest(&p), &repo)...)
+		*pr = toPR(p, repo)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	byGroup := map[domain.PRGroup][]PullRequest{}
-	for rows.Next() {
-		var p sqlc.PullRequest
-		var repo string
-		if err := rows.Scan(append(prScanDest(&p), &repo)...); err != nil {
-			return nil, err
-		}
-		pr := toPR(p, repo)
+	for _, pr := range all {
 		if want[domain.PRGroup(pr.Group)] {
 			byGroup[domain.PRGroup(pr.Group)] = append(byGroup[domain.PRGroup(pr.Group)], pr)
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	out := []PullRequest{}
 	for _, g := range append(append([]domain.PRGroup{}, domain.OpenGroups...), domain.GroupMerged, domain.GroupClosed) {
@@ -122,19 +120,14 @@ func (s *Service) attachPRTasks(ctx context.Context, prs []PullRequest) error {
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT pr_id, task_id FROM task_pull_requests WHERE pr_id IN (SELECT value FROM json_each(?)) ORDER BY task_id`,
 		"["+strings.Join(ids, ",")+"]")
-	if err != nil {
-		return err
+	links, err := scanAll(rows, err, func(rows *sql.Rows, l *[2]int64) error {
+		return rows.Scan(&l[0], &l[1])
+	})
+	for _, l := range links {
+		i := idx[l[0]]
+		prs[i].Tasks = append(prs[i].Tasks, domain.FormatTaskID(l[1]))
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var prID, taskID int64
-		if err := rows.Scan(&prID, &taskID); err != nil {
-			return err
-		}
-		i := idx[prID]
-		prs[i].Tasks = append(prs[i].Tasks, domain.FormatTaskID(taskID))
-	}
-	return rows.Err()
+	return err
 }
 
 // GetPR returns one cached PR by repository and number.

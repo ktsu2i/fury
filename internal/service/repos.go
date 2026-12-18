@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"strings"
@@ -127,42 +128,34 @@ type RepoCounts struct {
 
 // CountByRepository returns task and open-PR counts for every repository.
 func (s *Service) CountByRepository(ctx context.Context) (map[int64]RepoCounts, error) {
-	out := map[int64]RepoCounts{}
 	rows, err := s.db.QueryContext(ctx, `
 SELECT repository_id,
        sum(status = 'inbox'),
        sum(status = 'inbox' AND seen_at IS NULL),
        sum(status NOT IN ('done','dismissed'))
 FROM tasks GROUP BY repository_id`)
+	tasks, err := scanAll(rows, err, func(rows *sql.Rows, c *RepoCounts) error {
+		return rows.Scan(&c.RepositoryID, &c.Inbox, &c.Unseen, &c.Open)
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var c RepoCounts
-		if err := rows.Scan(&c.RepositoryID, &c.Inbox, &c.Unseen, &c.Open); err != nil {
-			return nil, err
-		}
+	rows, err = s.db.QueryContext(ctx, `SELECT repository_id, count(*) FROM pull_requests WHERE state = 'open' GROUP BY repository_id`)
+	prs, err := scanAll(rows, err, func(rows *sql.Rows, c *RepoCounts) error {
+		return rows.Scan(&c.RepositoryID, &c.PRs)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := map[int64]RepoCounts{}
+	for _, c := range tasks {
 		out[c.RepositoryID] = c
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	for _, p := range prs {
+		c := out[p.RepositoryID]
+		c.RepositoryID = p.RepositoryID
+		c.PRs = p.PRs
+		out[p.RepositoryID] = c
 	}
-	prs, err := s.db.QueryContext(ctx, `SELECT repository_id, count(*) FROM pull_requests WHERE state = 'open' GROUP BY repository_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer prs.Close()
-	for prs.Next() {
-		var id int64
-		var n int
-		if err := prs.Scan(&id, &n); err != nil {
-			return nil, err
-		}
-		c := out[id]
-		c.RepositoryID = id
-		c.PRs = n
-		out[id] = c
-	}
-	return out, prs.Err()
+	return out, nil
 }

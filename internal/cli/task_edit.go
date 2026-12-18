@@ -18,22 +18,22 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// taskConfig loads fury.yaml of the repository a task belongs to.
-func (a *app) taskConfig(ctx context.Context, id int64) (*service.Service, *config.Config, error) {
+// taskConfig loads a task and fury.yaml of the repository it belongs to.
+func (a *app) taskConfig(ctx context.Context, id int64) (*service.Service, service.Task, *config.Config, error) {
 	svc, err := a.service(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, service.Task{}, nil, err
 	}
 	t, err := svc.GetTask(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return nil, t, nil, err
 	}
 	repo, err := svc.GetRepository(ctx, t.RepositoryID)
 	if err != nil {
-		return nil, nil, err
+		return nil, t, nil, err
 	}
 	cfg, err := a.repoConfig(repo)
-	return svc, cfg, err
+	return svc, t, cfg, err
 }
 
 func newTaskEditCmd(a *app) *cobra.Command {
@@ -61,7 +61,7 @@ With flags, only those fields change and no editor opens (for Agents).`,
 			if err != nil {
 				return err
 			}
-			svc, cfg, err := a.taskConfig(ctx, id)
+			svc, before, cfg, err := a.taskConfig(ctx, id)
 			if err != nil {
 				return err
 			}
@@ -86,11 +86,7 @@ With flags, only those fields change and no editor opens (for Agents).`,
 			in.AddLabels, in.RemoveLabels = addLabels, removeLabels
 			interactive := in.Title == nil && in.Body == nil && in.Priority == nil && len(addLabels) == 0 && len(removeLabels) == 0
 			if interactive {
-				cur, err := svc.GetTask(ctx, id)
-				if err != nil {
-					return err
-				}
-				edited, err := editInEditor(a, taskEditDoc(cur))
+				edited, err := editInEditor(a, taskEditDoc(before))
 				if err != nil {
 					return err
 				}
@@ -110,7 +106,6 @@ With flags, only those fields change and no editor opens (for Agents).`,
 					in.Labels = &empty
 				}
 			}
-			before, _ := svc.GetTask(ctx, id)
 			t, err := svc.UpdateTask(ctx, id, cfg, in, actor())
 			if err != nil {
 				return err
@@ -148,6 +143,9 @@ func taskEditDoc(t service.Task) string {
 	return "---\n" + string(b) + "---\n" + t.Body
 }
 
+// createTemp makes the file the editor opens (tests replace it).
+var createTemp = os.CreateTemp
+
 // editInEditor opens content in $VISUAL / $EDITOR and returns the saved text.
 func editInEditor(a *app, content string) (string, error) {
 	editor := os.Getenv("VISUAL")
@@ -157,15 +155,13 @@ func editInEditor(a *app, content string) (string, error) {
 	if editor == "" {
 		editor = "vi"
 	}
-	f, err := os.CreateTemp("", "fury-*.md")
+	f, err := createTemp("", "fury-*.md")
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = os.Remove(f.Name()) }()
-	if _, err := f.WriteString(content); err != nil {
-		return "", err
-	}
-	if err := f.Close(); err != nil {
+	_, werr := f.WriteString(content)
+	if err := errors.Join(werr, f.Close()); err != nil {
 		return "", err
 	}
 	// The editor value may carry arguments, e.g. "code --wait".

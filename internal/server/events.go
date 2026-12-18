@@ -50,7 +50,7 @@ func (b *broker) publish() {
 func (s *Server) changed() { s.events.publish() }
 
 // heartbeat keeps proxies and the browser from closing an idle stream.
-const heartbeat = 25 * time.Second
+var heartbeat = 25 * time.Second
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	fl, ok := w.(http.Flusher)
@@ -82,7 +82,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 }
 
 // watchInterval is how often PRAGMA data_version is polled.
-const watchInterval = 400 * time.Millisecond
+var watchInterval = 400 * time.Millisecond
 
 // watch notices writes by other processes (the CLI, Agents): data_version
 // changes on this connection whenever another connection commits.
@@ -98,18 +98,20 @@ func (s *Server) watch(ctx context.Context) {
 	defer t.Stop()
 	for {
 		var v int64
-		if err := conn.QueryRowContext(ctx, "PRAGMA data_version").Scan(&v); err != nil {
-			if ctx.Err() != nil {
-				return
-			}
+		err := conn.QueryRowContext(ctx, "PRAGMA data_version").Scan(&v)
+		switch {
+		case ctx.Err() != nil:
+			return
+		case err != nil:
 			s.log.Warn("watch", "err", err)
-		} else if last != -1 && v != last {
-			s.changed()
+		default:
+			if last != -1 && v != last {
+				s.changed()
+			}
+			last = v
 		}
-		last = v
 		select {
 		case <-ctx.Done():
-			return
 		case <-t.C:
 		}
 	}
@@ -131,7 +133,7 @@ func (s *Server) syncState() (bool, string) {
 }
 
 // syncTick is how often the loop checks whether a repository is due.
-const syncTick = 20 * time.Second
+var syncTick = 20 * time.Second
 
 // syncLoop syncs each repository when its interval (fury.yaml
 // pr_sync.interval, default 3m) has passed since its last sync.
@@ -141,11 +143,10 @@ func (s *Server) syncLoop(ctx context.Context) {
 	}
 	t := time.NewTicker(syncTick)
 	defer t.Stop()
-	for {
+	for ctx.Err() == nil {
 		s.syncDue(ctx)
 		select {
 		case <-ctx.Done():
-			return
 		case <-t.C:
 		}
 	}

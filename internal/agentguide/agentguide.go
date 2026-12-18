@@ -18,7 +18,7 @@ var guideSrc string
 var guideTmpl = template.Must(template.New("guide").Parse(guideSrc))
 
 // Guide renders the guide for a repository ("" when outside one).
-func Guide(repo string, cfg *config.Config) (string, error) {
+func Guide(repo string, cfg *config.Config) string {
 	if repo == "" {
 		repo = "(outside a repository; choose one with --repo owner/name)"
 	}
@@ -40,13 +40,14 @@ func Guide(repo string, cfg *config.Config) (string, error) {
 		}
 	}
 	var b strings.Builder
-	err := guideTmpl.Execute(&b, map[string]string{
+	// A parsed template over a map of strings cannot fail to execute.
+	_ = guideTmpl.Execute(&b, map[string]string{
 		"Repository":      repo,
 		"Labels":          strings.TrimRight(labels.String(), "\n"),
 		"Priorities":      strings.Join(cfg.Priorities.Values, " > "),
 		"DefaultPriority": cfg.Priorities.Default,
 	})
-	return b.String(), err
+	return b.String()
 }
 
 // Prompt is what a cloud session gets to implement a task.

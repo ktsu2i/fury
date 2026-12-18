@@ -26,3 +26,9 @@ func TestGroupOf(t *testing.T) {
 		}
 	}
 }
+
+func TestUnknownGroupLabel(t *testing.T) {
+	if got := PRGroup("custom").Label(); got != "custom" {
+		t.Errorf("got %q", got)
+	}
+}

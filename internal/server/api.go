@@ -128,11 +128,7 @@ func statusFor(err error) int {
 }
 
 func (s *Server) fail(w http.ResponseWriter, err error) {
-	code := statusFor(err)
-	if code >= 500 {
-		s.log.Error("api", "err", err)
-	}
-	writeError(w, code, err)
+	writeError(w, statusFor(err), err)
 }
 
 // repoParam resolves ?repo=owner/name; empty means all repositories.

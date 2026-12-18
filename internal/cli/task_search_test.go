@@ -53,3 +53,15 @@ func TestTaskSearch(t *testing.T) {
 		t.Error("empty search should fail")
 	}
 }
+
+func TestTaskSearchDatabaseFailures(t *testing.T) {
+	exhaustCommands(t, []dbCase{
+		{args: []string{"task", "search", "A"}},
+	})
+}
+
+func TestTaskSearchCases(t *testing.T) {
+	runCases(t, []cliCase{
+		{name: "search outside", dir: "out", args: []string{"task", "search", "A"}, out: "ktsu2i/blog"},
+	})
+}

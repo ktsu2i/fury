@@ -292,35 +292,6 @@ func (q *Queries) MarkEventUndone(ctx context.Context, arg MarkEventUndoneParams
 	return err
 }
 
-const removeTaskLabel = `-- name: RemoveTaskLabel :exec
-DELETE FROM task_labels WHERE task_id = ? AND group_name = ? AND value = ?
-`
-
-type RemoveTaskLabelParams struct {
-	TaskID    int64
-	GroupName string
-	Value     string
-}
-
-func (q *Queries) RemoveTaskLabel(ctx context.Context, arg RemoveTaskLabelParams) error {
-	_, err := q.db.ExecContext(ctx, removeTaskLabel, arg.TaskID, arg.GroupName, arg.Value)
-	return err
-}
-
-const removeTaskLabelGroup = `-- name: RemoveTaskLabelGroup :exec
-DELETE FROM task_labels WHERE task_id = ? AND group_name = ?
-`
-
-type RemoveTaskLabelGroupParams struct {
-	TaskID    int64
-	GroupName string
-}
-
-func (q *Queries) RemoveTaskLabelGroup(ctx context.Context, arg RemoveTaskLabelGroupParams) error {
-	_, err := q.db.ExecContext(ctx, removeTaskLabelGroup, arg.TaskID, arg.GroupName)
-	return err
-}
-
 const setTaskSeen = `-- name: SetTaskSeen :exec
 UPDATE tasks SET seen_at = ? WHERE id = ?
 `

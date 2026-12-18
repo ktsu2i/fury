@@ -22,20 +22,14 @@ repository's labels as Markdown, ready for an Agent's system prompt or a Skill.`
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			repoName, cfg := "", config.Default()
-			if _, ok, err := a.optionalRepo(ctx); err != nil {
-				return err
-			} else if ok {
+			if a.inRepo(ctx) {
 				r, c, err := a.currentRepo(ctx)
 				if err != nil {
 					return err
 				}
 				repoName, cfg = r.FullName, c
 			}
-			md, err := agentguide.Guide(repoName, cfg)
-			if err != nil {
-				return err
-			}
-			fmt.Fprint(a.stdout, md)
+			fmt.Fprint(a.stdout, agentguide.Guide(repoName, cfg))
 			return nil
 		},
 	}
