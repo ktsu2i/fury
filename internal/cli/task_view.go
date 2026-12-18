@@ -5,18 +5,24 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/ktsu2i/fury/internal/agentguide"
 	"github.com/ktsu2i/fury/internal/cli/output"
 	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/service"
 )
 
 func newTaskViewCmd(a *app) *cobra.Command {
-	var format func() output.Format
+	var (
+		format   func() output.Format
+		forAgent bool
+	)
 	cmd := &cobra.Command{
 		Use:   "view <id>",
 		Short: "タスク1件の詳細を表示する",
-		Long:  "タスク1件の本文、notes、label、紐付いたRunとPRを表示します。IDは全リポジトリで一意なので、どこからでも参照できます。",
+		Long: `タスク1件の本文、notes、label、紐付いたRunとPRを表示します。IDは全リポジトリで一意なので、どこからでも参照できます。
+--for-agent はクラウドセッションに渡すプロンプト（タスクの内容、ブランチ、PRへの Task-ID 行の書き方）を出します。`,
 		Example: `  fury task view TASK-142
+  fury task view TASK-142 --for-agent
   fury task view 142 --json
   fury task view TASK-142 --md`,
 		Args: cobra.ExactArgs(1),
@@ -33,10 +39,15 @@ func newTaskViewCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if forAgent {
+				fmt.Fprint(a.stdout, agentguide.Prompt(t))
+				return nil
+			}
 			return output.Task(a.stdout, format(), t)
 		},
 	}
 	format = output.Flags(cmd)
+	cmd.Flags().BoolVar(&forAgent, "for-agent", false, "クラウドセッションに渡すプロンプトを出す")
 	return cmd
 }
 
