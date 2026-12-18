@@ -43,8 +43,8 @@ type LabelValue struct {
 
 // Priorities lists the priority levels, highest first.
 type Priorities struct {
-	Values  []string `yaml:"values"`
-	Default string   `yaml:"default"`
+	Values  []string `yaml:"values" json:"values"`
+	Default string   `yaml:"default" json:"default"`
 }
 
 // View is a saved query shown in the Web UI sidebar.

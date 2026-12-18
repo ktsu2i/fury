@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { Sidebar } from "../components/Sidebar";
+import { Toaster } from "../components/Toast";
 import { useKeys } from "../lib/keyboard";
 import { useLiveUpdates } from "../lib/sse";
 
@@ -25,6 +26,7 @@ function Root() {
       <main className="flex min-w-0 flex-1">
         <Outlet />
       </main>
+      <Toaster />
     </div>
   );
 }
