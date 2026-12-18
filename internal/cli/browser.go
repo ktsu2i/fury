@@ -81,7 +81,12 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 			}
 			server.Version = Version
 			srv := server.New(svc, opts)
-			go srv.Run(ctx)
+			// Stop the background work before returning, so it does not
+			// outlive the command (and the database a.close shuts).
+			runCtx, stop := context.WithCancel(ctx)
+			ran := make(chan struct{})
+			go func() { srv.Run(runCtx); close(ran) }()
+			defer func() { stop(); <-ran }()
 			hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second}
 			errc := make(chan error, 1)
 			go func() { errc <- hs.Serve(ln) }()

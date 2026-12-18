@@ -176,11 +176,13 @@ func (s *Server) syncDue(ctx context.Context) {
 	}
 }
 
-// Run starts background work (change notifications and PR sync) until ctx ends.
+// Run starts background work (change notifications and PR sync) and returns
+// once ctx has ended and that work has stopped.
 func (s *Server) Run(ctx context.Context) {
-	go s.watch(ctx)
-	go s.syncLoop(ctx)
-	<-ctx.Done()
+	var wg sync.WaitGroup
+	wg.Go(func() { s.watch(ctx) })
+	wg.Go(func() { s.syncLoop(ctx) })
+	wg.Wait()
 }
 
 // SyncNow syncs one repository (owner/name) or all of them. Concurrent
