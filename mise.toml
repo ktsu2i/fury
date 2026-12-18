@@ -1,0 +1,28 @@
+[tools]
+go = "1.27.4"
+node = "26.13.1"
+pnpm = "12.26.0"
+golangci-lint = "2.15.0"
+sqlc = "1.31.1"
+hk = "2.11.1"
+"go:github.com/gzuidhof/tygo" = "latest"
+
+[tasks.build]
+description = "Build the frontend and the fury binary"
+run = [
+  "test ! -f web/package.json || (cd web && pnpm install --frozen-lockfile && pnpm build)",
+  "go build -o bin/fury ./cmd/fury",
+]
+
+[tasks.test]
+run = "go test ./..."
+
+[tasks.lint]
+run = "golangci-lint run ./..."
+
+[tasks.generate]
+description = "Regenerate sqlc and TypeScript types"
+run = [
+  "sqlc generate",
+  "test ! -f tygo.yaml || tygo generate",
+]
