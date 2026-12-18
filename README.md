@@ -42,6 +42,8 @@ Pull requests are fetched with the token from `gh auth token`; run `gh auth logi
 fury init                                      # use the current Git repository for tasks
 fury task create "Fix login" --label type:bug  # create a task
 fury task list -q 'status:todo -type:docs'     # search open tasks
+fury task list --repo owner/app                # tasks of another repository
+fury task list --all-repos                     # tasks of every repository
 fury task view TASK-1                          # show a task and its notes
 fury task edit TASK-1 --status in-progress     # edit a task or change its status
 fury task append TASK-1 "See src/auth.ts"      # add a note
@@ -51,7 +53,7 @@ fury browser                                   # open the Web UI
 fury agent-guide                               # print the CLI and settings for coding agents
 ```
 
-Statuses: inbox, todo, in-progress, in-review, done, dismissed. fury acts on the repository you are in; pass `--repo owner/name` to pick another, or `--all-repos` to `task list` to see them all.
+Statuses: inbox, todo, in-progress, in-review, done, dismissed. Run inside a code repository, the commands work on that repository's tasks.
 
 ## fury.yaml
 

@@ -42,6 +42,8 @@ brew install ktsu2i/tap/fury
 fury init                                      # 今の Git リポジトリをタスクの保存先にする
 fury task create "Fix login" --label type:bug  # タスクを作成
 fury task list -q 'status:todo -type:docs'     # open なタスクを検索
+fury task list --repo owner/app                # 別のリポジトリのタスク
+fury task list --all-repos                     # 全リポジトリのタスク
 fury task view TASK-1                          # タスクとノートを表示
 fury task edit TASK-1 --status in-progress     # タスクの編集や状態の変更
 fury task append TASK-1 "See src/auth.ts"      # ノートを追記
@@ -51,7 +53,7 @@ fury browser                                   # Web UI を開く
 fury agent-guide                               # コーディングエージェント向けに CLI と設定を出力
 ```
 
-状態は inbox、todo、in-progress、in-review、done、dismissed です。対象は今いるリポジトリで、`--repo owner/name` で切り替えられます（`task list` は `--all-repos` で全リポジトリ）。
+状態は inbox、todo、in-progress、in-review、done、dismissed です。コードリポジトリの中で実行すると、そのリポジトリのタスクが対象になります。
 
 ## fury.yaml
 
