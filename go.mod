@@ -3,6 +3,7 @@ module github.com/ktsu2i/fury
 go 1.27.4
 
 require (
+	github.com/goccy/go-yaml v1.19.2
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/spf13/cobra v1.10.2
 	modernc.org/sqlite v1.64.0
