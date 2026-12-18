@@ -72,7 +72,7 @@ export function Sidebar({
         fury
       </div>
       <div className="mb-3.5 flex gap-1.5 max-lg:mb-0">
-        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute focus-within:border-edge">
+        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute transition-colors focus-within:border-edge focus-within:bg-raised focus-within:ring-2 focus-within:ring-white/5">
           <Icon d={icons.search} />
           <input
             ref={box}
