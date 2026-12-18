@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.2.1](https://github.com/ktsu2i/fury/compare/v0.2.0...v0.2.1) - 2026-12-18
+
+- feat(web): restyle the Web UI after the design mock by @ktsu2i in https://github.com/ktsu2i/fury/pull/16
+- feat(web): order the sidebar Inbox, Tasks, Pull Requests by @ktsu2i in https://github.com/ktsu2i/fury/pull/18
+- feat(web): filter lists by repository from above them by @ktsu2i in https://github.com/ktsu2i/fury/pull/20
+- feat(web): add a mock API mode for the dev server by @ktsu2i in https://github.com/ktsu2i/fury/pull/21
+- feat(web): filter tasks with dropdowns, search plain words from the sidebar by @ktsu2i in https://github.com/ktsu2i/fury/pull/22
+- feat(web): leave inbox tasks out of Tasks and fold any status group by @ktsu2i in https://github.com/ktsu2i/fury/pull/23
+- feat(web): show a saved view's terms in the filter dropdowns by @ktsu2i in https://github.com/ktsu2i/fury/pull/24
+- feat(web): show open PRs live from GitHub, drop the PR cache and CLI by @ktsu2i in https://github.com/ktsu2i/fury/pull/25
+- refactor(web): split the frontend by feature by @ktsu2i in https://github.com/ktsu2i/fury/pull/26
+- fix(web): tidy the sidebar search box focus ring by @ktsu2i in https://github.com/ktsu2i/fury/pull/27
+
 ## [v0.2.0](https://github.com/ktsu2i/fury/compare/v0.1.1...v0.2.0) - 2026-12-18
 
 - ci: trigger the Homebrew tap update after a release by @ktsu2i in https://github.com/ktsu2i/fury/pull/12
