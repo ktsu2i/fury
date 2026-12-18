@@ -2,15 +2,28 @@ amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.
 import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl"
 
 local linters = new Mapping<String, Step> {
+  // Go
   ["golangci-lint"] = Builtins.golangci_lint
-  // Lints the GitHub Actions workflows (actionlint checks plus zizmor-style security audits).
+
+  // GitHub Actions
   ["arbitre"] {
-    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/dependabot.y*ml")
+    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock", ".github/dependabot.y*ml")
     batch = true
     diagnostic_format = "sarif"
     check = "arbitre --format sarif {{files}}"
     check_diff = "hk util sarif-diff -- arbitre --format sarif {{files}}"
     fix = "arbitre --fix {{files}}"
+  }
+  ["ghalint"] = Builtins.ghalint_workflow
+  ["zizmor"] = (Builtins.zizmor) {
+    // Fix findings by hand rather than letting the hook rewrite workflows.
+    fix = null
+  }
+  // The builtin gh_actions_lock narrows refs; this repository locks with
+  // `gh actions-lock --no-narrow` and verifies with `gh actions-lock --verify`.
+  ["gh_actions_lock"] {
+    glob = List(".github/workflows/*.yaml", ".github/workflows/*.yml", ".github/workflows/actions.lock")
+    check = "gh actions-lock --verify-local"
   }
 }
 
