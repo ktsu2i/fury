@@ -70,6 +70,7 @@ CLIはAgentと人間の両方が使い、Web UI（fury browser）は人間が俯
 		newTaskCmd(a),
 		newLabelCmd(a),
 		newRunCmd(a),
+		newPRCmd(a),
 	)
 	return root
 }

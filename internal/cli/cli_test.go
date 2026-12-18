@@ -2,17 +2,34 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ktsu2i/fury/internal/github"
 )
 
 // testEnv is an isolated database plus a git repository to run commands in.
 type testEnv struct {
 	t    *testing.T
 	repo string
+	gh   *fakeGitHub
+}
+
+// fakeGitHub serves a fixed PR list.
+type fakeGitHub struct {
+	prs   []github.PR
+	calls []github.FetchOptions
+}
+
+func (f *fakeGitHub) FetchPRs(_ context.Context, _, _ string, opts github.FetchOptions) ([]github.PR, string, error) {
+	f.calls = append(f.calls, opts)
+	out := make([]github.PR, len(f.prs))
+	copy(out, f.prs)
+	return out, "ktsu2i", nil
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -27,7 +44,7 @@ func newTestEnv(t *testing.T) *testEnv {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	return &testEnv{t: t, repo: repo}
+	return &testEnv{t: t, repo: repo, gh: &fakeGitHub{}}
 }
 
 // run executes fury with args in the test repository.
@@ -40,6 +57,7 @@ func (e *testEnv) runIn(dir, stdin string, args ...string) (string, error) {
 	a := newApp(&out, &out)
 	a.dir = dir
 	a.stdin = strings.NewReader(stdin)
+	a.gh = e.gh
 	cmd := newRootCmd(a)
 	cmd.SetArgs(args)
 	err := cmd.Execute()

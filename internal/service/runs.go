@@ -137,6 +137,10 @@ func BranchName(id int64, title string) string {
 
 func init() {
 	attachRunsAndPRsHook = func(s *Service, ctx context.Context, ts []*Task) error {
+		// PRs first: whether a task is stalled depends on them.
+		if err := s.attachPRs(ctx, ts); err != nil {
+			return err
+		}
 		return s.attachRuns(ctx, ts)
 	}
 }

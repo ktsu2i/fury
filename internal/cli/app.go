@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/ktsu2i/fury/internal/config"
+	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/store"
 )
@@ -20,6 +21,15 @@ type app struct {
 	repoFlag       string // --repo owner/name
 
 	svc *service.Service
+	gh  service.PRFetcher // nil = github.New()
+}
+
+// github returns the PR fetcher (tests swap it for a fake).
+func (a *app) github() service.PRFetcher {
+	if a.gh == nil {
+		a.gh = github.New()
+	}
+	return a.gh
 }
 
 func newApp(stdout, stderr io.Writer) *app {
