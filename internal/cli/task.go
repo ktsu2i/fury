@@ -16,6 +16,8 @@ func newTaskCmd(a *app) *cobra.Command {
 		newTaskCreateCmd(a),
 		newTaskViewCmd(a),
 		newTaskListCmd(a),
+		newTaskEditCmd(a),
+		newTaskAppendCmd(a),
 	)
 	return cmd
 }
