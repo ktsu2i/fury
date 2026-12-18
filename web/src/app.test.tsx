@@ -138,7 +138,6 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await user.click(button(/Next/));
   await user.click(button("Bugs"));
   expect(screen.getByRole("searchbox")).toHaveValue("type:bug");
-  await user.click(screen.getByLabelText("Include done and dismissed"));
   key("/");
   const search = screen.getByRole("searchbox");
   expect(search).toHaveFocus();
@@ -285,4 +284,43 @@ it("shows plain-text server errors as they are", async () => {
   await waitFor(() => expect(button(/Undo/)).toBeEnabled());
   key("a");
   await screen.findByText("Bad Gateway");
+});
+it("folds done and dismissed tasks and restores them", async () => {
+  const { user, post, state } = mount();
+  state.tasks = [
+    task,
+    { ...another, status: "dismissed" },
+    { ...task, id: "TASK-3", title: "Shipped", status: "done" },
+  ];
+  await screen.findByRole("heading", { name: "Example" });
+  await user.click(button(/^Tasks/));
+  const dismissed = await screen.findByRole("button", { name: /Dismissed/ });
+  expect(dismissed).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByText("Next")).toBeNull();
+  await user.click(dismissed);
+  await user.click(button(/Next/));
+  await user.click(button("Restore to Inbox"));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      "/api/edit",
+      expect.objectContaining({ ids: ["TASK-2"], status: "inbox" }),
+    ),
+  );
+  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  await user.click(button(/Dismissed/));
+  expect(screen.queryByText("Next")).toBeNull();
+  await user.click(button(/^Done/));
+  await user.click(button(/Shipped/));
+  await user.click(button("Reopen"));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      "/api/edit",
+      expect.objectContaining({ ids: ["TASK-3"], status: "todo" }),
+    ),
+  );
+  // A search that finds only closed tasks shows them unfolded.
+  state.tasks = [{ ...another, status: "dismissed" }];
+  await user.type(screen.getByRole("searchbox"), "status:dismissed");
+  await screen.findByRole("heading", { name: /Dismissed/ });
+  expect(screen.queryByRole("button", { name: /Dismissed/ })).toBeNull();
 });

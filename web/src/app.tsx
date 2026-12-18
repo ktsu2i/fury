@@ -46,7 +46,8 @@ export function App() {
     new URLSearchParams(location.search).get("repo") ?? "",
   );
   const [query, setQuery] = useState("");
-  const [closed, setClosed] = useState(false);
+  // Done and Dismissed are folded on the Tasks screen until opened.
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
@@ -57,7 +58,7 @@ export function App() {
   const cfg = config.data;
   const all = useData<Task[]>("tasks?q=is:open,closed", !prs);
   const pulls = useData<PR[]>("prs", prs);
-  const q = [inbox ? "status:inbox" : closed ? "is:open,closed" : "", query]
+  const q = [inbox ? "status:inbox" : "is:open,closed", query]
     .join(" ")
     .trim();
   const tasks = useData<Task[]>(
@@ -72,7 +73,10 @@ export function App() {
       inbox ? day(t.updated_at) : t.status,
     ),
   ).sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
-  const rows = groups.flatMap(([, g]) => g!);
+  const folds = (name: string) =>
+    !inbox && groups.length > 1 && ["done", "dismissed"].includes(name);
+  const folded = (name: string) => folds(name) && !unfolded.includes(name);
+  const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
   const batch = rows.filter((t) => selected.includes(t.id));
   const writing = useRef(false);
@@ -115,7 +119,6 @@ export function App() {
     setQuery(filter);
     setActive("");
     setSelected([]);
-    setClosed(false);
     mutation.reset();
   }
   function toggle(id: string) {
@@ -370,20 +373,9 @@ export function App() {
                 }}
                 className={css.field + " flex-1 font-mono"}
               />
-              {!inbox && (
-                <label className="flex items-center gap-2 text-xs whitespace-nowrap text-ink-soft">
-                  <input
-                    type="checkbox"
-                    checked={closed}
-                    onChange={(e) => setClosed(e.target.checked)}
-                    className="size-[14px] accent-accent"
-                  />
-                  Include done and dismissed
-                </label>
-              )}
             </div>
             <div className="flex-1 overflow-auto pb-20">
-              {!rows.length && !tasks.error && (
+              {!groups.length && !tasks.error && (
                 <p className={css.empty}>
                   {tasks.isPending
                     ? "Loading…"
@@ -394,11 +386,24 @@ export function App() {
               )}
               {groups.map(([name, group]) => (
                 <section key={name}>
-                  <Band count={group!.length}>
+                  <Band
+                    count={group!.length}
+                    open={!folded(name)}
+                    onToggle={
+                      folds(name)
+                        ? () =>
+                            setUnfolded((u) =>
+                              u.includes(name)
+                                ? u.filter((x) => x !== name)
+                                : [...u, name],
+                            )
+                        : undefined
+                    }
+                  >
                     {!inbox && <StatusMark status={name} />}
                     {inbox ? name : title(name)}
                   </Band>
-                  {group!.map((t) => (
+                  {!folded(name) && group!.map((t) => (
                     <Row
                       key={t.id}
                       task={t}

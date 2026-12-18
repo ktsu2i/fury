@@ -398,6 +398,18 @@ export function Detail({
             </button>
           </>
         )}
+        {(t.status === "dismissed" || t.status === "done") && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              change({ status: t.status === "dismissed" ? "inbox" : "todo" })
+            }
+            className={css.btn + " " + css.primary}
+          >
+            {t.status === "dismissed" ? "Restore to Inbox" : "Reopen"}
+          </button>
+        )}
         <span className="flex-1" />
         <span className="flex items-center gap-1.5 text-xs text-mute">
           <Kbd>J</Kbd>
