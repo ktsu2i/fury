@@ -1,0 +1,47 @@
+# Release builds: one binary per OS/arch with the Web UI embedded.
+# Run by .github/workflows/release.yml when a v* tag is pushed.
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+    - sh -c "cd web && pnpm install --frozen-lockfile && pnpm build"
+    - go test ./...
+
+builds:
+  - id: fury
+    main: ./cmd/fury
+    binary: fury
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/ktsu2i/fury/internal/cli.Version={{.Version}}
+
+archives:
+  - id: fury
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "fury_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [README.md]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:"]
+
+homebrew_casks:
+  - name: fury
+    repository:
+      owner: ktsu2i
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    homepage: https://github.com/ktsu2i/fury
+    description: AI Agent向けのタスク・PR管理ツール
