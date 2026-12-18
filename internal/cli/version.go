@@ -2,4 +2,4 @@ package cli
 
 // Version is bumped by tagpr in release pull requests, and GoReleaser
 // overrides it at build time with -ldflags.
-var Version = "0.2.1"
+var Version = "0.2.2"
