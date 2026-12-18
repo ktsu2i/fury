@@ -14,6 +14,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
 )
@@ -27,6 +28,8 @@ type Server struct {
 	log    *slog.Logger
 	mux    *http.ServeMux
 	events *broker
+	actor  string
+	sync   syncer
 }
 
 // Options configures a Server.
@@ -35,6 +38,9 @@ type Options struct {
 	Static fs.FS // the built SPA; nil serves a notice instead
 	GitHub service.PRFetcher
 	Logger *slog.Logger
+	Actor  string // recorded on writes from the Web UI
+	// SyncInterval is how often PRs are synced; 0 uses each repository's fury.yaml.
+	SyncInterval time.Duration
 }
 
 // New builds the handler tree.
@@ -42,16 +48,14 @@ func New(svc *service.Service, opts Options) *Server {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
-	s := &Server{svc: svc, gh: opts.GitHub, static: opts.Static, port: opts.Port, log: opts.Logger, mux: http.NewServeMux(), events: newBroker()}
+	if opts.Actor == "" {
+		opts.Actor = "web"
+	}
+	s := &Server{svc: svc, gh: opts.GitHub, static: opts.Static, port: opts.Port, log: opts.Logger,
+		mux: http.NewServeMux(), events: newBroker(), actor: opts.Actor}
+	s.sync.interval = opts.SyncInterval
 	s.routes()
 	return s
-}
-
-// HealthResponse identifies a running fury browser, so a second invocation
-// can tell its own server from another program on the port.
-type HealthResponse struct {
-	App     string `json:"app"`
-	Version string `json:"version"`
 }
 
 // Version is reported by /api/health.
@@ -139,11 +143,6 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	enc := json.NewEncoder(w)
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(v)
-}
-
-// ErrorResponse is the body of every API error.
-type ErrorResponse struct {
-	Error string `json:"error"`
 }
 
 func writeError(w http.ResponseWriter, status int, err error) {

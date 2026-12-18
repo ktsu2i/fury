@@ -230,7 +230,7 @@ func (s *Service) event(ctx context.Context, q txn, taskID int64, kind string, p
 		}
 	}
 	_, err := q.InsertEvent(ctx, sqlc.InsertEventParams{
-		TaskID: sqlNullInt(taskID), Kind: kind, Payload: string(b), Actor: actor, CreatedAt: s.now(),
+		TaskID: sqlNullInt(taskID), Kind: kind, Payload: string(b), Actor: actor, CreatedAt: s.now(), Batch: q.batch,
 	})
 	return err
 }

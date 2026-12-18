@@ -16,6 +16,7 @@ type Event struct {
 	Actor     string
 	CreatedAt string
 	UndoneAt  sql.NullString
+	Batch     string
 }
 
 type Priority struct {

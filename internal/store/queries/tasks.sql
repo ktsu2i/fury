@@ -44,5 +44,20 @@ DELETE FROM task_labels WHERE task_id = ? AND group_name = ? AND value = ?;
 DELETE FROM task_labels WHERE task_id = ? AND group_name = ?;
 
 -- name: InsertEvent :one
-INSERT INTO events (task_id, kind, payload, actor, created_at) VALUES (?, ?, ?, ?, ?)
+INSERT INTO events (task_id, kind, payload, actor, created_at, batch) VALUES (?, ?, ?, ?, ?, ?)
 RETURNING id;
+
+-- name: LastUndoableEvent :one
+SELECT * FROM events
+WHERE actor = ? AND undone_at IS NULL AND (kind LIKE 'status:%' OR kind = 'meta')
+  AND kind NOT IN ('status:claim', 'status:release', 'status:pr_open', 'status:merged', 'status:pr_closed')
+ORDER BY id DESC LIMIT 1;
+
+-- name: EventsInBatch :many
+SELECT * FROM events WHERE batch = ? AND actor = ? AND undone_at IS NULL ORDER BY id DESC;
+
+-- name: MarkEventUndone :exec
+UPDATE events SET undone_at = ? WHERE id = ?;
+
+-- name: DeleteTaskNote :exec
+DELETE FROM task_notes WHERE id = ?;

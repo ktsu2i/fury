@@ -306,7 +306,7 @@ func (s *Service) endRun(ctx context.Context, id int64, state, note, actor strin
 
 // RunWithTask is a Run in a run list.
 type RunWithTask struct {
-	Run
+	Run        `tstype:",extends"`
 	TaskTitle  string `json:"task_title"`
 	Repository string `json:"repository"`
 	TaskStatus string `json:"task_status"`

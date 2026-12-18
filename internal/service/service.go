@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/ktsu2i/fury/internal/domain"
@@ -28,6 +29,8 @@ func New(db *sql.DB) *Service {
 // DB exposes the handle for components that watch for changes.
 func (s *Service) DB() *sql.DB { return s.db }
 
+var batchSeq atomic.Int64
+
 // ErrNotFound is returned when a requested record does not exist.
 var ErrNotFound = errors.New("not found")
 
@@ -37,7 +40,8 @@ func (s *Service) now() string { return domain.FormatTime(s.Now()) }
 // statements sqlc cannot type (FTS5 rowid, dynamic filters).
 type txn struct {
 	*sqlc.Queries
-	ex sqlc.DBTX
+	ex    sqlc.DBTX
+	batch string // shared by the events of this transaction
 }
 
 // tx runs fn in one write transaction (BEGIN IMMEDIATE, see store.DSN).
@@ -46,7 +50,8 @@ func (s *Service) tx(ctx context.Context, fn func(q txn) error) error {
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
-	if err := fn(txn{Queries: s.q.WithTx(t), ex: t}); err != nil {
+	batch := fmt.Sprintf("%s-%d", s.now(), batchSeq.Add(1))
+	if err := fn(txn{Queries: s.q.WithTx(t), ex: t, batch: batch}); err != nil {
 		return errors.Join(err, t.Rollback())
 	}
 	if err := t.Commit(); err != nil {

@@ -93,13 +93,7 @@ func (a *app) currentRepo(ctx context.Context) (service.Repository, *config.Conf
 
 // repoConfig loads fury.yaml from the repository's last known path.
 func (a *app) repoConfig(r service.Repository) (*config.Config, error) {
-	if r.Path == "" {
-		return config.Default(), nil
-	}
-	if _, err := os.Stat(r.Path); err != nil {
-		return config.Default(), nil
-	}
-	return config.Load(r.Path)
+	return a.svc.RepoConfig(r)
 }
 
 // optionalRepo is currentRepo for commands that also work across all

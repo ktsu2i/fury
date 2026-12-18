@@ -96,6 +96,56 @@ func (q *Queries) CreateTaskNote(ctx context.Context, arg CreateTaskNoteParams) 
 	return i, err
 }
 
+const deleteTaskNote = `-- name: DeleteTaskNote :exec
+DELETE FROM task_notes WHERE id = ?
+`
+
+func (q *Queries) DeleteTaskNote(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, deleteTaskNote, id)
+	return err
+}
+
+const eventsInBatch = `-- name: EventsInBatch :many
+SELECT id, task_id, kind, payload, actor, created_at, undone_at, batch FROM events WHERE batch = ? AND actor = ? AND undone_at IS NULL ORDER BY id DESC
+`
+
+type EventsInBatchParams struct {
+	Batch string
+	Actor string
+}
+
+func (q *Queries) EventsInBatch(ctx context.Context, arg EventsInBatchParams) ([]Event, error) {
+	rows, err := q.db.QueryContext(ctx, eventsInBatch, arg.Batch, arg.Actor)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Event{}
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.ID,
+			&i.TaskID,
+			&i.Kind,
+			&i.Payload,
+			&i.Actor,
+			&i.CreatedAt,
+			&i.UndoneAt,
+			&i.Batch,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getTask = `-- name: GetTask :one
 SELECT id, repository_id, title, body, status, priority, seen_at, created_at, updated_at FROM tasks WHERE id = ?
 `
@@ -118,7 +168,7 @@ func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
 }
 
 const insertEvent = `-- name: InsertEvent :one
-INSERT INTO events (task_id, kind, payload, actor, created_at) VALUES (?, ?, ?, ?, ?)
+INSERT INTO events (task_id, kind, payload, actor, created_at, batch) VALUES (?, ?, ?, ?, ?, ?)
 RETURNING id
 `
 
@@ -128,6 +178,7 @@ type InsertEventParams struct {
 	Payload   string
 	Actor     string
 	CreatedAt string
+	Batch     string
 }
 
 func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (int64, error) {
@@ -137,10 +188,34 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (int64
 		arg.Payload,
 		arg.Actor,
 		arg.CreatedAt,
+		arg.Batch,
 	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const lastUndoableEvent = `-- name: LastUndoableEvent :one
+SELECT id, task_id, kind, payload, actor, created_at, undone_at, batch FROM events
+WHERE actor = ? AND undone_at IS NULL AND (kind LIKE 'status:%' OR kind = 'meta')
+  AND kind NOT IN ('status:claim', 'status:release', 'status:pr_open', 'status:merged', 'status:pr_closed')
+ORDER BY id DESC LIMIT 1
+`
+
+func (q *Queries) LastUndoableEvent(ctx context.Context, actor string) (Event, error) {
+	row := q.db.QueryRowContext(ctx, lastUndoableEvent, actor)
+	var i Event
+	err := row.Scan(
+		&i.ID,
+		&i.TaskID,
+		&i.Kind,
+		&i.Payload,
+		&i.Actor,
+		&i.CreatedAt,
+		&i.UndoneAt,
+		&i.Batch,
+	)
+	return i, err
 }
 
 const listTaskLabels = `-- name: ListTaskLabels :many
@@ -201,6 +276,20 @@ func (q *Queries) ListTaskNotes(ctx context.Context, taskID int64) ([]TaskNote, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const markEventUndone = `-- name: MarkEventUndone :exec
+UPDATE events SET undone_at = ? WHERE id = ?
+`
+
+type MarkEventUndoneParams struct {
+	UndoneAt sql.NullString
+	ID       int64
+}
+
+func (q *Queries) MarkEventUndone(ctx context.Context, arg MarkEventUndoneParams) error {
+	_, err := q.db.ExecContext(ctx, markEventUndone, arg.UndoneAt, arg.ID)
+	return err
 }
 
 const removeTaskLabel = `-- name: RemoveTaskLabel :exec

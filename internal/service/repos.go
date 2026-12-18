@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/config"
@@ -101,4 +102,67 @@ func (s *Service) ListRepositories(ctx context.Context) ([]Repository, error) {
 		out[i] = toRepository(r)
 	}
 	return out, nil
+}
+
+// RepoConfig loads fury.yaml from the repository's last known path; a
+// repository whose checkout is gone falls back to the defaults.
+func (s *Service) RepoConfig(r Repository) (*config.Config, error) {
+	if r.Path == "" {
+		return config.Default(), nil
+	}
+	if _, err := os.Stat(r.Path); err != nil {
+		return config.Default(), nil
+	}
+	return config.Load(r.Path)
+}
+
+// RepoCounts is the number of tasks per state shown in the sidebar.
+type RepoCounts struct {
+	RepositoryID int64 `json:"repository_id"`
+	Inbox        int   `json:"inbox"`
+	Unseen       int   `json:"unseen"`
+	Open         int   `json:"open"`
+	PRs          int   `json:"prs"`
+}
+
+// CountByRepository returns task and open-PR counts for every repository.
+func (s *Service) CountByRepository(ctx context.Context) (map[int64]RepoCounts, error) {
+	out := map[int64]RepoCounts{}
+	rows, err := s.db.QueryContext(ctx, `
+SELECT repository_id,
+       sum(status = 'inbox'),
+       sum(status = 'inbox' AND seen_at IS NULL),
+       sum(status NOT IN ('done','dismissed'))
+FROM tasks GROUP BY repository_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c RepoCounts
+		if err := rows.Scan(&c.RepositoryID, &c.Inbox, &c.Unseen, &c.Open); err != nil {
+			return nil, err
+		}
+		out[c.RepositoryID] = c
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	prs, err := s.db.QueryContext(ctx, `SELECT repository_id, count(*) FROM pull_requests WHERE state = 'open' GROUP BY repository_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer prs.Close()
+	for prs.Next() {
+		var id int64
+		var n int
+		if err := prs.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		c := out[id]
+		c.RepositoryID = id
+		c.PRs = n
+		out[id] = c
+	}
+	return out, prs.Err()
 }
