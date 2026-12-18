@@ -8,7 +8,8 @@ const groups: Record<string, [string, string]> = {
   needs_fixes: ["Needs fixes", "#f5a524"],
   waiting_for_ci: ["Waiting for CI", "#8a8f98"],
   draft: ["Draft", "#5b5f66"],
-  merged: ["Merged", "#a78bfa"],
+  // GitHub's purple for merged PRs.
+  merged: ["Merged", "#a371f7"],
   // GitHub's red for closed PRs.
   closed: ["Closed", "#f85149"],
 };
