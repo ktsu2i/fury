@@ -37,16 +37,16 @@ Pull requests are fetched with the token from `gh auth token`; run `gh auth logi
 ## Usage
 
 ```sh
-fury init                                   # use the current Git repository for tasks
+fury init                                      # use the current Git repository for tasks
 fury task create "Fix login" --label type:bug  # create a task
-fury task list -q 'status:todo -type:docs'  # search open tasks
-fury task view TASK-1                       # show a task and its notes
-fury task edit TASK-1 --status in-progress  # edit a task or change its status
-fury task append TASK-1 "See src/auth.ts"   # add a note
-fury label list                             # show the labels from fury.yaml
-fury doctor                                 # check IDs, paths and front matter
-fury browser                                # open the Web UI
-fury agent-guide                            # print the CLI and settings for coding agents
+fury task list -q 'status:todo -type:docs'     # search open tasks
+fury task view TASK-1                          # show a task and its notes
+fury task edit TASK-1 --status in-progress     # edit a task or change its status
+fury task append TASK-1 "See src/auth.ts"      # add a note
+fury label list                                # show the labels from fury.yaml
+fury doctor                                    # check IDs, paths and front matter
+fury browser                                   # open the Web UI
+fury agent-guide                               # print the CLI and settings for coding agents
 ```
 
 Statuses are inbox, todo, in-progress, in-review, done and dismissed. Inside a code repository fury acts on it; elsewhere pass `--repo owner/name`, or `--all-repos` to `task list`. Add `is:open,closed` to a query to include done and dismissed tasks. Tasks live in `tasks/`, `done/` and `dismissed/`.

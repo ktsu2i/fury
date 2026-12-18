@@ -37,16 +37,16 @@ brew install ktsu2i/tap/fury
 ## 使い方
 
 ```sh
-fury init                                   # 今の Git リポジトリをタスクの保存先にする
+fury init                                      # 今の Git リポジトリをタスクの保存先にする
 fury task create "Fix login" --label type:bug  # タスクを作成
-fury task list -q 'status:todo -type:docs'  # open なタスクを検索
-fury task view TASK-1                       # タスクとノートを表示
-fury task edit TASK-1 --status in-progress  # タスクの編集や状態の変更
-fury task append TASK-1 "See src/auth.ts"   # ノートを追記
-fury label list                             # fury.yaml のラベルを表示
-fury doctor                                 # ID、パス、front matter を検査
-fury browser                                # Web UI を開く
-fury agent-guide                            # コーディングエージェント向けに CLI と設定を出力
+fury task list -q 'status:todo -type:docs'     # open なタスクを検索
+fury task view TASK-1                          # タスクとノートを表示
+fury task edit TASK-1 --status in-progress     # タスクの編集や状態の変更
+fury task append TASK-1 "See src/auth.ts"      # ノートを追記
+fury label list                                # fury.yaml のラベルを表示
+fury doctor                                    # ID、パス、front matter を検査
+fury browser                                   # Web UI を開く
+fury agent-guide                               # コーディングエージェント向けに CLI と設定を出力
 ```
 
 状態は inbox、todo、in-progress、in-review、done、dismissed です。コードリポジトリの中ではそのリポジトリが対象になります。それ以外の場所では `--repo owner/name` を指定し、`task list` では `--all-repos` も使えます。完了・却下のタスクも検索するにはクエリに `is:open,closed` を加えます。タスクは `tasks/`、`done/`、`dismissed/` に置かれます。
