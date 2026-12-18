@@ -128,7 +128,8 @@ function fixReasons(p: PullRequest): string[] {
 }
 
 function PRDetail({ pr, onOpenTask }: { pr: PullRequest; onOpenTask: () => void }) {
-  const style = groupStyle[pr.group] ?? groupStyle.draft!;
+  // Only PRs in the listed groups can be focused.
+  const style = groupStyle[pr.group]!;
   const taskId = pr.tasks[0];
   const { data: task } = useQuery({ queryKey: keys.task(taskId ?? ""), queryFn: () => api.task(taskId!), enabled: !!taskId });
   const reasons = pr.group === "needs_fixes" ? fixReasons(pr) : [];

@@ -115,8 +115,8 @@ function Tasks() {
   const [dismissFor, setDismissFor] = useState<string[] | null>(null);
   const [menu, setMenu] = useState<"priority" | "labels" | null>(null);
 
-  const canRequeue = (t?: Task) => !!t && (t.stalled || t.status === "dismissed" || (t.status === "in-review" && !t.pull_requests?.some((p) => p.state === "open")));
-  const canDismiss = (t?: Task) => !!t && (t.status === "todo" || t.status === "inbox");
+  const canRequeue = (t: Task) => t.stalled || t.status === "dismissed" || (t.status === "in-review" && !t.pull_requests?.some((p) => p.state === "open"));
+  const canDismiss = (t: Task) => t.status === "todo" || t.status === "inbox";
   const requeue = () => focusedTask && canRequeue(focusedTask) && act.requeue.mutate([focusedTask.id]);
 
   useKeys(
@@ -126,7 +126,7 @@ function Tasks() {
       k: () => s.move(-1),
       ArrowUp: () => s.move(-1),
       r: requeue,
-      x: () => canDismiss(focusedTask) && setDismissFor([focusedTask!.id]),
+      x: () => focusedTask && canDismiss(focusedTask) && setDismissFor([focusedTask.id]),
       p: () => focusedTask && setMenu("priority"),
       l: () => focusedTask && setMenu("labels"),
       "mod+z": () => act.undo.mutate(),
