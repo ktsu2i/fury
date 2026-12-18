@@ -1,0 +1,141 @@
+import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import type { Write } from "../../lib/api";
+import { css } from "../../ui/css";
+import type { Config } from "../config/config";
+import { LabelToggles } from "./labels";
+import { patch, type Task } from "./tasks";
+
+const label = "grid flex-auto gap-1.5 text-[13px] text-ink-soft";
+
+/** The dialog that creates a task, or edits the title and body of one. */
+export function TaskEditor({
+  task,
+  cfg,
+  repo,
+  write,
+  close,
+  error,
+  busy,
+}: {
+  task?: Task;
+  cfg: Config;
+  repo: string;
+  write: Write;
+  close: () => void;
+  error?: string;
+  busy: boolean;
+}) {
+  const [labels, setLabels] = useState<string[]>([]);
+  return (
+    <Dialog.Root open onOpenChange={close}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-10 bg-black/60" />
+        <Dialog.Content
+          className="fixed top-1/2 left-1/2 z-10 max-h-[95vh] w-[min(94vw,620px)] -translate-1/2 overflow-auto rounded-xl border border-edge bg-panel p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,.45)]"
+          aria-describedby={undefined}
+        >
+          <Dialog.Title className="m-0 mb-4 text-base font-semibold text-ink-strong">
+            {task ? "Edit " + task.id : "New task"}
+          </Dialog.Title>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fields = Object.fromEntries(new FormData(e.currentTarget));
+              if (task) write("edit", patch([task], fields), close);
+              else write("create", { ...fields, labels }, close);
+            }}
+          >
+            <label className={label}>
+              Title
+              <input
+                name="title"
+                required
+                defaultValue={task?.title}
+                className={css.input}
+              />
+            </label>
+            <label className={label}>
+              Body
+              <textarea
+                name="body"
+                rows={8}
+                defaultValue={task?.body}
+                placeholder="Write Markdown…"
+                className={css.input + " resize-y"}
+              />
+            </label>
+            {!task && (
+              <>
+                <div className="flex flex-wrap gap-3">
+                  <label className={label}>
+                    Repository
+                    <input
+                      name="repo"
+                      placeholder="owner/name"
+                      list="repos"
+                      defaultValue={repo}
+                      className={css.input}
+                    />
+                  </label>
+                  <datalist id="repos">
+                    {cfg.repos.map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </datalist>
+                  <label className={label}>
+                    Priority
+                    <select
+                      name="priority"
+                      defaultValue={cfg.priorities.default}
+                      className={css.input + " pr-7"}
+                    >
+                      {cfg.priorities.values.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={label}>
+                    Status
+                    <select name="status" className={css.input + " pr-7"}>
+                      <option value="inbox">Inbox</option>
+                      <option value="todo">Todo</option>
+                    </select>
+                  </label>
+                </div>
+                <LabelToggles
+                  cfg={cfg}
+                  labels={labels}
+                  onToggle={(name, active, single) => {
+                    const next = labels.filter(
+                      (l) =>
+                        l !== name &&
+                        (!single || l.split(":")[0] !== name.split(":")[0]),
+                    );
+                    setLabels(active ? next : [...next, name]);
+                  }}
+                />
+              </>
+            )}
+            {error && (
+              <p role="alert" className="m-0 text-[13px] text-bad">
+                {error}
+              </p>
+            )}
+            <footer className="mt-2 flex justify-end gap-2">
+              <Dialog.Close asChild>
+                <button type="button" className={css.btn + " " + css.ghost}>
+                  Cancel
+                </button>
+              </Dialog.Close>
+              <button className={css.btn + " " + css.primary} disabled={busy}>
+                {task ? "Save changes" : "Create task"}
+              </button>
+            </footer>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -3,7 +3,7 @@
 // click through every screen; edits last until the dev server restarts.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import type { Task } from "../src/api";
+import type { Task } from "../src/features/tasks/tasks";
 import { config, prs, tasks } from "./data";
 
 type Edit = {

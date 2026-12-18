@@ -1,0 +1,61 @@
+import type { ReactNode } from "react";
+import { ago, short, title } from "../../lib/format";
+import { LabelChip } from "./labels";
+import { Priority } from "./Priority";
+import { StatusMark } from "./status";
+import type { Task } from "./tasks";
+
+/** One line of the Inbox or Tasks list. */
+export function TaskRow({
+  task: t,
+  current,
+  checkbox,
+  onOpen,
+}: {
+  task: Task;
+  current: boolean;
+  /** The Inbox's selection box; rows without one show their status. */
+  checkbox?: ReactNode;
+  onOpen: () => void;
+}) {
+  return (
+    <div
+      id={t.id}
+      className={
+        "flex items-center border-b border-line-soft pl-4 hover:bg-focus" +
+        (current ? " bg-focus shadow-[inset_2px_0_0_var(--color-accent)]" : "")
+      }
+      aria-current={current}
+    >
+      {checkbox}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent pr-5 pl-3 text-left text-[13.5px] text-ink"
+      >
+        {!checkbox && (
+          <span role="img" aria-label={title(t.status)} className="flex">
+            <StatusMark status={t.status} size={14} />
+          </span>
+        )}
+        <Priority value={t.priority} />
+        <span className="w-[72px] flex-none font-mono text-xs text-mute">
+          {t.id}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{t.title}</span>
+        <span className="flex flex-none gap-1.5 max-md:hidden">
+          {t.labels?.map((l) => <LabelChip key={l} label={l} />)}
+        </span>
+        <span
+          className="w-20 flex-none truncate text-right text-xs text-mute"
+          title={t.repo}
+        >
+          {short(t.repo)}
+        </span>
+        <span className="w-[72px] flex-none text-right text-xs text-mute max-sm:hidden">
+          {ago(t.updated_at)}
+        </span>
+      </button>
+    </div>
+  );
+}

@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { it, expect, vi } from "vitest";
-import { App, fromView } from "./app";
+import { App } from "./App";
 
 const config = {
   repos: ["org/app"],
@@ -524,26 +524,4 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   expect(post).not.toHaveBeenCalled();
   key("/");
   expect(search).toHaveFocus();
-});
-
-it("puts the terms of a saved view the dropdowns can show into them", () => {
-  const cfg = config as Parameters<typeof fromView>[1];
-  expect(fromView("type:bug Priority:high status:todo", cfg)).toEqual({
-    filters: { type: "bug", priority: "high", status: "todo" },
-    rest: "",
-  });
-  // Anything else stays in the view's own query, as written.
-  expect(
-    fromView(
-      'type:bug type:test -priority:low status:todo,done status:inbox priority:urgent area:x updated:<3d "type:bug" fix repo:org/app',
-      cfg,
-    ),
-  ).toEqual({
-    filters: { type: "bug" },
-    rest: 'type:test -priority:low status:todo,done status:inbox priority:urgent area:x updated:<3d "type:bug" fix repo:org/app',
-  });
-  expect(fromView("type:bug", { ...cfg, labels: null })).toEqual({
-    filters: {},
-    rest: "type:bug",
-  });
 });

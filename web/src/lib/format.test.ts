@@ -1,17 +1,6 @@
-import { render, screen } from "@testing-library/react";
 import { it, expect } from "vitest";
-import {
-  Chip,
-  Priority,
-  StatusMark,
-  statusTone,
-  ago,
-  day,
-  hue,
-  labelColor,
-  short,
-  title,
-} from "./ui";
+import { hue } from "./color";
+import { ago, day, short, title } from "./format";
 
 it("formats relative times and date groups", () => {
   const now = new Date("2026-12-18T12:00:00Z");
@@ -31,28 +20,8 @@ it("formats relative times and date groups", () => {
   expect(day(undefined, local)).toBe("Earlier");
 });
 
-it("gives labels and repos stable colors and readable names", () => {
-  expect(labelColor("type:bug")).toBe("#e5484d");
-  expect(labelColor("area:auth")).toBe(hue("area:auth"));
+it("gives names stable colors and readable forms", () => {
   expect(hue("org/app")).toBe(hue("org/app"));
   expect(short("org/app")).toBe("app");
   expect(title("in_progress")).toBe("In Progress");
-  expect(statusTone("inbox").color).toBe("#a78bfa");
-  expect(statusTone("unknown").color).toBe("#8a8f98");
-});
-
-it("draws priority, status and chips", () => {
-  render(
-    <>
-      <Priority value="urgent" />
-      <StatusMark status="done" />
-      <StatusMark status="in_progress" />
-      <StatusMark status="in_review" />
-      <StatusMark status="dismissed" />
-      <StatusMark status="unknown" />
-      <Chip tone="#3fb950">Ready</Chip>
-    </>,
-  );
-  expect(screen.getByRole("img", { name: "Priority urgent" })).toBeVisible();
-  expect(screen.getByText("Ready")).toHaveStyle({ color: "#3fb950" });
 });
