@@ -1,6 +1,12 @@
 import { type ReactNode, useState } from "react";
-import { type PR, readable } from "./api";
-import { Band, Chip, Dot, Icon, css, hue, icons, short, title } from "./ui";
+import { hue } from "../../lib/color";
+import { readable, short, title } from "../../lib/format";
+import { Alert } from "../../ui/Alert";
+import { Band } from "../../ui/Band";
+import { Chip, Dot } from "../../ui/Chip";
+import { css } from "../../ui/css";
+import { Icon, icons } from "../../ui/Icon";
+import { usePulls } from "./pulls";
 
 const groups: Record<string, [string, string]> = {
   ready_to_merge: ["Ready to merge", "#3fb950"],
@@ -44,26 +50,39 @@ function CI({ state }: { state: string }) {
 }
 
 /** Open pull requests, fetched from GitHub by the server. */
-export function PullRequests({
-  items,
-  filter,
+export function PullRequestsPage({
+  opened,
+  repo,
+  search,
+  repoFilter,
   refresh,
   busy,
-  loading,
-  searching,
+  editing,
+  error,
 }: {
-  items: PR[];
-  /** Whether the sidebar's search narrows the list. */
-  searching?: boolean;
+  /** The repository the page was opened on; see usePulls. */
+  opened: string;
+  repo: string;
+  /** Plain words from the sidebar's search box, looked for in titles. */
+  search: string;
   /** The repository filter, shown above the list. */
-  filter: ReactNode;
+  repoFilter: ReactNode;
   refresh: () => void;
-  /** Disables Refresh while a write or a fetch is under way. */
+  /** A write is under way. */
   busy: boolean;
-  /** Nothing has been fetched yet. */
-  loading?: boolean;
+  /** The editor dialog is open, and shows its own errors. */
+  editing: boolean;
+  /** An error of the page around this one, shown before the list's own. */
+  error?: Error | null;
 }) {
+  const pulls = usePulls(opened);
   const [url, setUrl] = useState("");
+  const words = search.toLowerCase().split(/\s+/);
+  const items = (pulls.data ?? []).filter(
+    (p) =>
+      (!repo || p.repo === repo) &&
+      words.every((w) => p.title.toLowerCase().includes(w)),
+  );
   const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).sort(
     ([a], [b]) => rank(a) - rank(b),
   );
@@ -71,6 +90,7 @@ export function PullRequests({
   const pr = items.find((p) => p.url === url) ?? shown[0];
   return (
     <>
+      <Alert error={error ?? pulls.error} hidden={editing} />
       <main className={css.list}>
         <header className={css.bar}>
           <h1 className={css.h1}>Pull Requests</h1>
@@ -79,19 +99,19 @@ export function PullRequests({
           <button
             type="button"
             className={css.btn + " " + css.quiet}
-            disabled={busy}
+            disabled={busy || pulls.isFetching}
             onClick={refresh}
           >
             Refresh from GitHub
           </button>
         </header>
-        <div className={css.filters}>{filter}</div>
+        <div className={css.filters}>{repoFilter}</div>
         <div className="flex-1 overflow-auto">
           {!items.length && (
             <p className={css.empty}>
-              {loading
+              {pulls.isPending
                 ? "Loading…"
-                : searching
+                : search.trim()
                   ? "No pull requests match the search"
                   : "No open pull requests"}
             </p>

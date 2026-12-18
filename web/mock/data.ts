@@ -1,6 +1,8 @@
 // Sample data for `pnpm dev:mock`: enough tasks and PRs to see every status,
 // PR group, label and repository without a running fury.
-import type { Config, PR, Task } from "../src/api";
+import type { Config } from "../src/features/config/config";
+import type { PR } from "../src/features/prs/pulls";
+import type { Task } from "../src/features/tasks/tasks";
 
 const ago = (minutes: number) =>
   new Date(Date.now() - minutes * 60_000).toISOString();
