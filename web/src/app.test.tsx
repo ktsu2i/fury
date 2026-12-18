@@ -28,8 +28,16 @@ const task = {
   status: "inbox",
   revision: "abc",
   notes: "first",
+  updated_at: new Date().toISOString(),
 };
-const another = { ...task, id: "TASK-2", title: "Next", labels: null };
+const another = {
+  ...task,
+  id: "TASK-2",
+  title: "Next",
+  labels: null,
+  notes: "",
+  updated_at: undefined,
+};
 const pr = {
   repo: "org/app",
   number: 1,
@@ -39,6 +47,15 @@ const pr = {
   mergeable: "mergeable",
   group: "needs_my_review",
   review: "",
+};
+const merged = {
+  ...pr,
+  number: 2,
+  title: "Hotfix",
+  url: "https://github.com/org/app/pull/2",
+  ci: "none",
+  group: "merged",
+  review: "approved",
 };
 
 function mount() {
@@ -51,7 +68,7 @@ function mount() {
     },
   );
   Element.prototype.scrollIntoView = vi.fn();
-  const state = { tasks: [task, another], prs: [pr], fail: false };
+  const state = { tasks: [task, another], prs: [pr, merged], fail: false };
   const post = vi.fn();
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
     if (opts) {
@@ -196,7 +213,7 @@ it("creates, edits and annotates tasks", async () => {
 it("shows PRs with an empty task tree and refreshes only on request", async () => {
   const { state, user, post } = mount();
   state.tasks = [];
-  await user.click(button(/Pull requests/));
+  await user.click(button(/Pull Requests/));
   await screen.findByRole("heading", { name: "Release" });
   expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
   expect(post).not.toHaveBeenCalled();
@@ -210,4 +227,43 @@ it("shows PRs with an empty task tree and refreshes only on request", async () =
   await user.click(button(/Refresh from GitHub/));
   await screen.findByText(/No pull requests cached/);
   expect(post).toHaveBeenCalledWith("/api/sync", { repo: "org/app" });
+});
+it("accepts and dismisses from the selection bar, the detail pane and keys", async () => {
+  const { user, post } = mount();
+  await screen.findByText("Next");
+  const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  const last = (ids: string[], status: string) =>
+    waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(
+        "/api/edit",
+        expect.objectContaining({ ids, status }),
+      ),
+    );
+  const bar = () => within(screen.getByRole("toolbar"));
+  await user.click(screen.getByLabelText("Select TASK-1"));
+  await user.click(bar().getByRole("button", { name: /Accept/ }));
+  await last(["TASK-1"], "todo");
+  await ready();
+  await user.click(screen.getByLabelText("Select TASK-2"));
+  await user.click(bar().getByRole("button", { name: /Dismiss/ }));
+  await last(["TASK-2"], "dismissed");
+  await ready();
+  await user.click(screen.getByLabelText("Select TASK-1"));
+  await user.click(bar().getByRole("button", { name: /Clear/ }));
+  expect(screen.queryByRole("toolbar")).toBeNull();
+  const detail = within(screen.getByRole("article"));
+  expect(detail.getByText(/Updated/)).toBeVisible();
+  await user.click(detail.getByRole("button", { name: /Accept/ }));
+  await last(["TASK-1"], "todo");
+  await ready();
+  await user.click(detail.getByRole("button", { name: /Dismiss/ }));
+  await last(["TASK-1"], "dismissed");
+  await ready();
+  key("a");
+  await last(["TASK-1"], "todo");
+  await ready();
+  key("x");
+  await last(["TASK-1"], "dismissed");
+  await user.click(button(/Search/));
+  expect(screen.getByRole("searchbox")).toHaveFocus();
 });
