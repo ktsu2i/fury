@@ -97,6 +97,6 @@ mise run lint
 GitHub Actions are pinned to commit SHAs (`uses: actions/checkout@<sha> # v7.0.1`) and locked in `.github/workflows/actions.lock`. After changing a `uses:` line, run `gh actions-lock --no-narrow` and commit the lock file. CI lints the workflows with arbitre, ghalint and zizmor and verifies the lock file. After changing a tool version in `mise.toml`, run `mise lock`.
 
 
-To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
+To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747. To work without fury, run `pnpm dev:mock` instead: the dev server answers the API from sample tasks and PRs in memory, and edits last until it restarts.
 
 Releases use [tagpr](https://github.com/Songmu/tagpr): every push to main updates a release pull request. Merging it tags the version, and GoReleaser uploads the binaries to the draft GitHub Release that tagpr made and publishes it. Label the pull request `tagpr:minor` or `tagpr:major` to bump more than the patch version. The Homebrew formula lives in [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap), which picks up new GitHub Releases on its own, so fury needs no token for it.
