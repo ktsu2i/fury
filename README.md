@@ -10,7 +10,7 @@ fury has two entry points. Both are the same binary and use the same database (`
 ## Install
 
 ```sh
-brew install --cask ktsu2i/tap/fury
+brew install ktsu2i/tap/fury
 ```
 
 Binaries for each OS are also on [Releases](https://github.com/ktsu2i/fury/releases).
@@ -101,4 +101,4 @@ mise run generate   # regenerate sqlc code and TypeScript types
 
 To work on the Web UI, keep `fury browser --no-open` running and run `cd web && pnpm dev`; the Vite dev server forwards API requests to port 4747.
 
-Releases run on GitHub Actions when a `v*` tag is pushed. Updating the Homebrew cask needs the `ktsu2i/homebrew-tap` repository and a token that can write to it in the `HOMEBREW_TAP_GITHUB_TOKEN` secret.
+Releases run on GitHub Actions when a `v*` tag is pushed. The Homebrew formula lives in [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap), which picks up new GitHub Releases on its own, so fury needs no token for it.

@@ -37,11 +37,3 @@ changelog:
   filters:
     exclude: ["^docs:", "^test:"]
 
-homebrew_casks:
-  - name: fury
-    repository:
-      owner: ktsu2i
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    homepage: https://github.com/ktsu2i/fury
-    description: AI Agent向けのタスク・PR管理ツール
