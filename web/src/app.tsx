@@ -10,7 +10,7 @@ import {
   statuses,
 } from "./api";
 import { Detail, Editor, Row, Status } from "./tasks";
-import { PullRequests } from "./prs";
+import { PullRequests, finished } from "./prs";
 import {
   Band,
   Icon,
@@ -190,6 +190,11 @@ export function App() {
   });
   const data = prs ? (pulls.data ?? []) : (all.data ?? []);
   const scoped = data.filter((t) => !repo || t.repo === repo);
+  // Sidebar counts are of open work: no merged or closed PRs, no done or
+  // dismissed tasks.
+  const live: { repo: string }[] = prs
+    ? (pulls.data ?? []).filter((p) => !finished.includes(p.group))
+    : (all.data ?? []).filter((t) => !["done", "dismissed"].includes(t.status));
   // A fixed order, so picking a repository never moves it (or its color):
   // fury.yaml's repos as listed, then any others alphabetically, then the
   // one picked from the URL if no task or PR names it.
@@ -205,7 +210,9 @@ export function App() {
   const busy = mutation.isPending;
   const count = (name: string) =>
     name === "Pull Requests"
-      ? pulls.data?.filter((p) => !repo || p.repo === repo).length
+      ? pulls.data?.filter(
+          (p) => (!repo || p.repo === repo) && !finished.includes(p.group),
+        ).length
       : all.data?.filter(
           (t) =>
             (!repo || t.repo === repo) &&
@@ -295,7 +302,7 @@ export function App() {
             />
             <span className="flex-1 truncate">{r || "All repositories"}</span>
             <span className="text-xs text-mute">
-              {r ? data.filter((t) => t.repo === r).length : data.length}
+              {r ? live.filter((t) => t.repo === r).length : live.length}
             </span>
           </button>
         ))}

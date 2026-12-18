@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type PR, readable } from "./api";
-import { Band, Chip, Dot, Icon, css, hue, icons, short } from "./ui";
+import { Band, Chip, Dot, Icon, css, hue, icons, short, title } from "./ui";
 
 const groups: Record<string, [string, string]> = {
   ready_to_merge: ["Ready to merge", "#3fb950"],
@@ -8,8 +8,16 @@ const groups: Record<string, [string, string]> = {
   needs_fixes: ["Needs fixes", "#f5a524"],
   waiting_for_ci: ["Waiting for CI", "#8a8f98"],
   draft: ["Draft", "#5b5f66"],
+  merged: ["Merged", "#a78bfa"],
+  closed: ["Closed", "#8a8f98"],
 };
-const group = (g: string) => groups[g] ?? [readable(g), hue(g)];
+const group = (g: string) => groups[g] ?? [title(g), hue(g)];
+/** Groups in this order; any the server adds later go last. */
+const order = Object.keys(groups);
+const rank = (g: string) =>
+  order.includes(g) ? order.indexOf(g) : order.length;
+/** Finished PRs, folded until opened. */
+export const finished = ["merged", "closed"];
 
 const checks: Record<string, [string, string, string]> = {
   success: ["#3fb950", icons.ok, "CI passed"],
@@ -47,14 +55,23 @@ export function PullRequests({
   busy: boolean;
 }) {
   const [url, setUrl] = useState("");
-  const pr = items.find((p) => p.url === url) ?? items[0];
-  const buckets = Object.entries(Object.groupBy(items, (p) => p.group));
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).sort(
+    ([a], [b]) => rank(a) - rank(b),
+  );
+  // Fold finished PRs, unless they are all there is.
+  const folds = (g: string) =>
+    finished.includes(g) && buckets.some(([o]) => !finished.includes(o));
+  const folded = (g: string) => folds(g) && !unfolded.includes(g);
+  const shown = buckets.flatMap(([g, rows]) => (folded(g) ? [] : rows!));
+  const pr = items.find((p) => p.url === url) ?? shown[0];
+  const open = items.filter((p) => !finished.includes(p.group)).length;
   return (
     <>
       <main className={css.list}>
         <header className={css.bar}>
           <h1 className={css.h1}>Pull Requests</h1>
-          <span className="text-[13px] text-mute">{items.length}</span>
+          <span className="text-[13px] text-mute">{open}</span>
           <span className="flex-1" />
           <button
             type="button"
@@ -73,11 +90,22 @@ export function PullRequests({
           )}
           {buckets.map(([g, rows]) => (
             <section key={g}>
-              <Band count={rows!.length}>
+              <Band
+                count={rows!.length}
+                open={!folded(g)}
+                onToggle={
+                  folds(g)
+                    ? () =>
+                        setUnfolded((u) =>
+                          u.includes(g) ? u.filter((x) => x !== g) : [...u, g],
+                        )
+                    : undefined
+                }
+              >
                 <Dot color={group(g)[1]} size={8} />
                 {group(g)[0]}
               </Band>
-              {rows!.map((p) => (
+              {!folded(g) && rows!.map((p) => (
                 <button
                   key={p.url}
                   type="button"

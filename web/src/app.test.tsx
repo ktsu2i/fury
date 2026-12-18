@@ -375,3 +375,48 @@ it("keeps the repository list in place when one is picked", async () => {
     "org/web",
   ]);
 });
+it("orders PR groups and folds merged and closed ones", async () => {
+  const { user, state, events } = mount();
+  const at = (n: number, group: string) => ({
+    ...pr,
+    number: n,
+    title: "PR " + n,
+    url: pr.url.replace(/1$/, String(n)),
+    group,
+  });
+  state.prs = [
+    at(5, "merged"),
+    { ...at(6, "queued"), ci: "none" },
+    at(7, "closed"),
+    at(8, "draft"),
+    at(9, "ready_to_merge"),
+  ];
+  await user.click(button(/Pull Requests/));
+  const bands = () =>
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  await waitFor(() =>
+    expect(bands()).toEqual([
+      "Ready to merge1",
+      "Draft1",
+      "Merged1",
+      "Closed1",
+      "Queued1",
+    ]),
+  );
+  // Only open PRs are counted, and the first open one is shown.
+  expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("3");
+  expect(screen.getByRole("heading", { level: 2, name: "PR 9" })).toBeVisible();
+  expect(screen.queryByText("PR 5")).toBeNull();
+  const merged = screen
+    .getAllByRole("button", { name: /Merged/ })
+    .find((b) => b.hasAttribute("aria-expanded"))!;
+  await user.click(merged);
+  await user.click(button(/PR 5/));
+  expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
+  await user.click(merged);
+  expect(screen.queryByRole("button", { name: /PR 5/ })).toBeNull();
+  // With only finished PRs there is nothing to fold them under.
+  state.prs = [at(5, "merged")];
+  events.dispatchEvent(new Event("change"));
+  await screen.findByRole("button", { name: /PR 5/ });
+});
