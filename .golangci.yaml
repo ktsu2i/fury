@@ -15,6 +15,7 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+        - (*database/sql.Rows).Close
     revive:
       rules:
         - name: exported

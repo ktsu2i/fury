@@ -1,0 +1,111 @@
+package cli
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/ktsu2i/fury/internal/cli/output"
+	"github.com/ktsu2i/fury/internal/domain"
+	"github.com/ktsu2i/fury/internal/service"
+)
+
+func newTaskViewCmd(a *app) *cobra.Command {
+	var format func() output.Format
+	cmd := &cobra.Command{
+		Use:   "view <id>",
+		Short: "タスク1件の詳細を表示する",
+		Long:  "タスク1件の本文、notes、label、紐付いたRunとPRを表示します。IDは全リポジトリで一意なので、どこからでも参照できます。",
+		Example: `  fury task view TASK-142
+  fury task view 142 --json
+  fury task view TASK-142 --md`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := domain.ParseTaskID(args[0])
+			if err != nil {
+				return err
+			}
+			svc, err := a.service(cmd.Context())
+			if err != nil {
+				return err
+			}
+			t, err := svc.GetTask(cmd.Context(), id)
+			if err != nil {
+				return err
+			}
+			return output.Task(a.stdout, format(), t)
+		},
+	}
+	format = output.Flags(cmd)
+	return cmd
+}
+
+func newTaskListCmd(a *app) *cobra.Command {
+	var (
+		format   func() output.Format
+		all      bool
+		statuses []string
+		sort     string
+		limit    int
+	)
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "タスクを一覧する",
+		Long: `タスクを一覧します。既定では現在のリポジトリの、doneとdismissed以外のタスクを新しい順に出します。
+
+--sort priority はclaimで取り出される順（priorityの高い順、同じなら古い順）です。`,
+		Example: `  fury task list
+  fury task list --status inbox --compact
+  fury task list --all-repos --json
+  fury task list --status done --limit 20`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			ctx := cmd.Context()
+			svc, err := a.service(ctx)
+			if err != nil {
+				return err
+			}
+			opts := service.ListOptions{Sort: service.Sort(sort), Limit: limit}
+			switch opts.Sort {
+			case service.SortCreated, service.SortUpdated, service.SortPriority:
+			default:
+				return fmt.Errorf("unknown --sort %q (want created, updated or priority)", sort)
+			}
+			if !all {
+				repo, _, err := a.currentRepo(ctx)
+				if err != nil {
+					return err
+				}
+				opts.RepositoryID = repo.ID
+			}
+			if len(statuses) > 0 {
+				ph := ""
+				for i, s := range statuses {
+					st, err := domain.ParseStatus(s)
+					if err != nil {
+						return err
+					}
+					if i > 0 {
+						ph += ","
+					}
+					ph += "?"
+					opts.Args = append(opts.Args, string(st))
+				}
+				opts.Where = "t.status IN (" + ph + ")"
+				opts.IncludeClosed = true
+			}
+			ts, err := svc.ListTasks(ctx, opts)
+			if err != nil {
+				return err
+			}
+			return output.Tasks(a.stdout, format(), ts, all)
+		},
+	}
+	format = output.Flags(cmd)
+	f := cmd.Flags()
+	f.BoolVarP(&all, "all-repos", "A", false, "すべてのリポジトリを対象にする")
+	f.StringSliceVarP(&statuses, "status", "s", nil, "statusで絞り込む（複数可）")
+	f.StringVar(&sort, "sort", "created", "並び順: created / updated / priority")
+	f.IntVarP(&limit, "limit", "n", 0, "最大件数（0は無制限）")
+	return cmd
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/goccy/go-yaml"
 	"github.com/spf13/cobra"
 
+	"github.com/ktsu2i/fury/internal/cli/output"
 	"github.com/ktsu2i/fury/internal/service"
 )
 
@@ -112,9 +113,9 @@ statusは inbox（既定。Scoutが見つけたタスク）か todo（やると�
 			}
 			if jsonOut {
 				if len(created) == 1 && !isArray {
-					return writeJSON(a.stdout, created[0])
+					return output.WriteJSON(a.stdout, created[0])
 				}
-				return writeJSON(a.stdout, created)
+				return output.WriteJSON(a.stdout, created)
 			}
 			for _, t := range created {
 				fmt.Fprintf(a.stdout, "%s\t%s\n", t.ID, t.Title)
@@ -211,11 +212,4 @@ func readFileOrStdin(a *app, path string) (string, error) {
 	}
 	b, err := os.ReadFile(path)
 	return string(b), err
-}
-
-func writeJSON(w io.Writer, v any) error {
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	enc.SetEscapeHTML(false)
-	return enc.Encode(v)
 }
