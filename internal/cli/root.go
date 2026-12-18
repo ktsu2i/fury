@@ -25,6 +25,11 @@ func (e *exitError) Unwrap() error { return e.err }
 
 // NewRootCmd builds the command tree. Tests call it with their own writers.
 func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
+	return newRootCmd(newApp(stdout, stderr))
+}
+
+func newRootCmd(a *app) *cobra.Command {
+	stdout, stderr := a.stdout, a.stderr
 	root := &cobra.Command{
 		Use:   "fury",
 		Short: "AI Agent向けのタスク・PR管理ツール",
@@ -54,6 +59,12 @@ CLIはAgentと人間の両方が使い、Web UI（fury browser）は人間が俯
 		&cobra.Group{ID: groupTask, Title: "タスク:"},
 		&cobra.Group{ID: groupRun, Title: "実行:"},
 		&cobra.Group{ID: groupPR, Title: "Pull Request:"},
+	)
+	root.PersistentFlags().StringVar(&a.repoFlag, "repo", "", "対象のリポジトリ（owner/name）。省略時は現在のディレクトリから判定する")
+	root.PersistentPostRun = func(*cobra.Command, []string) { a.close() }
+
+	root.AddCommand(
+		newInitCmd(a),
 	)
 	return root
 }
