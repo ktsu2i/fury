@@ -50,10 +50,12 @@ Syncing pull requests needs GitHub authentication. fury takes the token from `gh
 ## Usage
 
 ```sh
-cd your-repo
-fury init                       # create fury.yaml and register the repository
+cd your-tasks-repo              # a repository (or directory) for managing tasks
+fury init                       # create fury.yaml there; every repository uses it
 fury browser                    # open the Web UI (Ctrl+C to stop)
 ```
+
+One fury.yaml configures every repository. Keep it in a repository for task management and list the repositories to manage under `repos`. Inside a code repository, fury acts on that repository (it is registered on first use, listed or not); elsewhere, including the task repository, commands cover every repository and `--repo owner/name` picks one.
 
 ### Tasks
 
@@ -96,6 +98,9 @@ Shared by `fury task list -q` and the Web UI's query bar. Terms are ANDed; a lea
 ## fury.yaml
 
 ```yaml
+repos:                    # repositories to manage: owner/name (github.com) or a git remote
+  - ktsu2i/blog
+  - ktsu2i/fury
 labels:
   type:
     description: Kind of task

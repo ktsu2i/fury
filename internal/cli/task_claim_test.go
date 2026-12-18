@@ -16,7 +16,7 @@ import (
 
 func TestTaskClaim(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Low priority", "-s", "todo", "-p", "low")
 	e.mustRun("task", "create", "Fix refresh token", "-s", "todo", "-p", "high")
 	e.mustRun("task", "create", "still in inbox")
@@ -45,7 +45,7 @@ func TestTaskClaim(t *testing.T) {
 
 func TestClaimConcurrent(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	for range 5 {
 		e.mustRun("task", "create", "todo", "-s", "todo")
 	}

@@ -77,6 +77,33 @@ func (q *Queries) InsertPriority(ctx context.Context, arg InsertPriorityParams) 
 	return err
 }
 
+const listPriorities = `-- name: ListPriorities :many
+SELECT repository_id, value, position FROM priorities ORDER BY repository_id, position
+`
+
+func (q *Queries) ListPriorities(ctx context.Context) ([]Priority, error) {
+	rows, err := q.db.QueryContext(ctx, listPriorities)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Priority{}
+	for rows.Next() {
+		var i Priority
+		if err := rows.Scan(&i.RepositoryID, &i.Value, &i.Position); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRepositories = `-- name: ListRepositories :many
 SELECT id, remote_url, owner, name, path, pr_synced_at, created_at FROM repositories ORDER BY owner, name
 `

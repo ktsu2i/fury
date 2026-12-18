@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"errors"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,23 +15,26 @@ func newInitCmd(a *app) *cobra.Command {
 	var force bool
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Create fury.yaml and register the repository",
-		Long: `Writes fury.yaml at the root of the current git repository and registers the
-repository in ~/.fury/fury.db. An existing fury.yaml is kept; it is only validated.`,
-		Example: `  fury init
+		Short: "Create fury.yaml and use it for every repository",
+		Long: `Writes fury.yaml at the root of the current git repository (or in the current
+directory outside one) and registers it in ~/.fury/fury.db as the configuration
+of every repository. Run it where you manage tasks, such as a repository kept
+for that; running it elsewhere later moves the configuration there.
+
+An existing fury.yaml is kept; it is only validated. The repositories listed in
+its repos are registered.`,
+		Example: `  cd ~/repos/tasks
+  fury init
   fury init --force   # overwrite fury.yaml with the template`,
 		Args:    cobra.NoArgs,
 		GroupID: groupSetup,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
-			repo, err := config.DetectRepo(ctx, a.dir)
-			if errors.Is(err, config.ErrNotRepository) {
-				return errors.New("fury init must run inside a git repository")
-			}
+			dir, err := configDir(ctx, a)
 			if err != nil {
 				return err
 			}
-			path := filepath.Join(repo.Root, config.FileName)
+			path := filepath.Join(dir, config.FileName)
 			_, statErr := os.Stat(path)
 			exists := statErr == nil
 			if !exists || force {
@@ -39,7 +42,7 @@ repository in ~/.fury/fury.db. An existing fury.yaml is kept; it is only validat
 					return fmt.Errorf("write %s: %w", config.FileName, err)
 				}
 			}
-			cfg, err := config.Load(repo.Root)
+			cfg, err := config.Load(dir)
 			if err != nil {
 				return err
 			}
@@ -47,20 +50,41 @@ repository in ~/.fury/fury.db. An existing fury.yaml is kept; it is only validat
 			if err != nil {
 				return err
 			}
-			r, err := svc.EnsureRepository(ctx, repo, cfg)
+			prev, err := svc.ConfigDir(ctx)
 			if err != nil {
 				return err
 			}
-			switch {
-			case exists && !force:
+			if err := svc.SetConfigDir(ctx, dir); err != nil {
+				return err
+			}
+			if err := svc.ApplyConfig(ctx, cfg); err != nil {
+				return err
+			}
+			if exists && !force {
 				fmt.Fprintf(a.stdout, "%s already exists; validated it\n", path)
-			default:
+			} else {
 				fmt.Fprintf(a.stdout, "Created %s\n", path)
 			}
-			fmt.Fprintf(a.stdout, "Registered %s\n", r.FullName)
+			if prev != "" && prev != dir {
+				fmt.Fprintf(a.stdout, "Moved the configuration from %s\n", prev)
+			}
+			fmt.Fprintln(a.stdout, "Every repository now uses this fury.yaml")
+			for _, r := range cfg.Repos {
+				fmt.Fprintf(a.stdout, "Registered %s\n", r.FullName())
+			}
 			return nil
 		},
 	}
 	cmd.Flags().BoolVar(&force, "force", false, "overwrite an existing fury.yaml with the template")
 	return cmd
+}
+
+// configDir is where fury init puts fury.yaml: the root of the git
+// repository around the working directory, or the directory itself. The
+// path has its symlinks resolved, as git reports repository roots.
+func configDir(ctx context.Context, a *app) (string, error) {
+	if root, err := config.RepoRoot(ctx, a.dir); err == nil {
+		return root, nil
+	}
+	return filepath.EvalSymlinks(a.dir)
 }

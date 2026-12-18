@@ -38,7 +38,7 @@ type Options struct {
 	GitHub service.PRFetcher
 	Logger *slog.Logger
 	Actor  string // recorded on writes from the Web UI
-	// SyncInterval is how often PRs are synced; 0 uses each repository's fury.yaml.
+	// SyncInterval is how often PRs are synced; 0 uses fury.yaml.
 	SyncInterval time.Duration
 }
 

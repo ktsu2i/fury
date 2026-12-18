@@ -14,7 +14,7 @@ import (
 
 func TestPRSync(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Fix refresh token", "-s", "todo")
 	e.mustRun("task", "create", "Trailer task", "-s", "todo")
 	e.mustRun("task", "create", "Closed one", "-s", "todo")
@@ -54,7 +54,7 @@ func TestPRSync(t *testing.T) {
 
 func TestPRListAndLink(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Manual", "-s", "todo")
 	now := time.Now()
 	e.gh.prs = []github.PR{

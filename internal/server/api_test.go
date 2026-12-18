@@ -185,7 +185,6 @@ func TestAPIRequestErrors(t *testing.T) {
 		want                 int
 	}{
 		{"GET", "/api/sidebar?repo=nope", "", 404},
-		{"GET", "/api/config?repo=nope", "", 404},
 		{"GET", "/api/tasks?repo=nope", "", 404},
 		{"GET", "/api/tasks?q=status:", "", 400},
 		{"GET", "/api/tasks/x", "", 400},
@@ -219,37 +218,36 @@ func TestAPIRequestErrors(t *testing.T) {
 	assert.Equal(t, 502, rec.Code, "sync without GitHub")
 
 	// A config without labels or views still returns lists.
+	cfgDir, err := svc.ConfigDir(t.Context())
+	require.NoError(t, err)
+	require.NoError(t, svc.SetConfigDir(t.Context(), t.TempDir()))
 	rec = do(t, s, "GET", "/api/config", host, nil, nil)
 	require.Contains(t, rec.Body.String(), `"labels":[]`, "default config: %s", rec.Body)
 	assert.Contains(t, rec.Body.String(), `"views":[]`, "default config: %s", rec.Body)
 
-	// A second repository: views are listed once, a selected repository
-	// skips the others, and a broken fury.yaml breaks only that repository.
+	// A second repository: the shared views are listed once, and a broken
+	// fury.yaml loses only the views of the sidebar.
 	ctx := t.Context()
-	other, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/k/other", Owner: "k", Name: "other", Root: repoDir(t, config.InitTemplate)}, config.Default())
+	other, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/k/other", Owner: "k", Name: "other"}, config.Default())
 	require.NoError(t, err)
+	require.NoError(t, svc.SetConfigDir(ctx, cfgDir))
+	dir := cfgDir
 	var sb server.Sidebar
 	_ = json.Unmarshal(do(t, s, "GET", "/api/sidebar", host, nil, nil).Body.Bytes(), &sb)
 	require.Len(t, sb.Views, 1, "two repositories: %+v", sb)
 	require.Len(t, sb.Repositories, 2, "two repositories: %+v", sb)
 	assert.NotEmpty(t, sb.LastSyncedAt, "two repositories: %+v", sb)
-	require.NoError(t, os.WriteFile(filepath.Join(other.Path, config.FileName), []byte("bogus: 1\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("bogus: 1\n"), 0o644))
 	rec = do(t, s, "GET", "/api/sidebar?repo=k/blog", host, nil, nil)
-	assert.Equal(t, 200, rec.Code, "sidebar with a broken fury.yaml elsewhere")
-	rec = do(t, s, "GET", "/api/sidebar", host, nil, nil)
 	assert.Equal(t, 200, rec.Code, "sidebar with a broken fury.yaml")
-	rec = do(t, s, "GET", "/api/config?repo=k/other", host, nil, nil)
+	sb = server.Sidebar{}
+	_ = json.Unmarshal(rec.Body.Bytes(), &sb)
+	assert.Empty(t, sb.Views, "views of a broken fury.yaml")
+	rec = do(t, s, "GET", "/api/config", host, nil, nil)
 	assert.Equal(t, 400, rec.Code, "config of a broken fury.yaml")
-	// PATCH needs the task's fury.yaml.
+	// PATCH needs fury.yaml.
 	tk, err := svc.CreateTask(ctx, other, config.Default(), service.CreateTaskInput{Title: "o"}, "me")
 	require.NoError(t, err)
 	rec = do(t, s, "PATCH", "/api/tasks/"+tk.ID, host, strings.NewReader("{}"), nil)
 	assert.Equal(t, 400, rec.Code, "patch with a broken fury.yaml")
-}
-
-func repoDir(t *testing.T, yaml string) string {
-	t.Helper()
-	dir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(yaml), 0o644))
-	return dir
 }

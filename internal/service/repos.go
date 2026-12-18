@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/config"
@@ -30,7 +29,7 @@ func toRepository(r sqlc.Repository) Repository {
 }
 
 // EnsureRepository registers the repository (or refreshes its path) and
-// copies the priority order from its config.
+// copies the priority order from cfg.
 func (s *Service) EnsureRepository(ctx context.Context, repo config.Repo, cfg *config.Config) (Repository, error) {
 	var out Repository
 	err := s.tx(ctx, func(q txn) error {
@@ -40,13 +39,8 @@ func (s *Service) EnsureRepository(ctx context.Context, repo config.Repo, cfg *c
 		if err != nil {
 			return fmt.Errorf("register repository: %w", err)
 		}
-		if err := q.DeletePriorities(ctx, r.ID); err != nil {
+		if err := setPriorities(ctx, q, r.ID, cfg); err != nil {
 			return err
-		}
-		for i, p := range cfg.Priorities.Values {
-			if err := q.InsertPriority(ctx, sqlc.InsertPriorityParams{RepositoryID: r.ID, Value: p, Position: int64(i)}); err != nil {
-				return err
-			}
 		}
 		out = toRepository(r)
 		return nil
@@ -103,18 +97,6 @@ func (s *Service) ListRepositories(ctx context.Context) ([]Repository, error) {
 		out[i] = toRepository(r)
 	}
 	return out, nil
-}
-
-// RepoConfig loads fury.yaml from the repository's last known path; a
-// repository whose checkout is gone falls back to the defaults.
-func (s *Service) RepoConfig(r Repository) (*config.Config, error) {
-	if r.Path == "" {
-		return config.Default(), nil
-	}
-	if _, err := os.Stat(r.Path); err != nil {
-		return config.Default(), nil
-	}
-	return config.Load(r.Path)
 }
 
 // RepoCounts is the number of tasks per state shown in the sidebar.

@@ -16,11 +16,14 @@ import (
 	"github.com/ktsu2i/fury/internal/query"
 )
 
-// FileName is the per-repository config file at the repository root.
+// FileName is the config file. One fury.yaml, kept in the directory that
+// fury init registered (typically a repository for task management), applies
+// to every repository.
 const FileName = "fury.yaml"
 
 // Config is the content of fury.yaml.
 type Config struct {
+	Repos      []Repo       `yaml:"-"`
 	Labels     []LabelGroup `yaml:"-"`
 	Priorities Priorities   `yaml:"priorities"`
 	Views      []View       `yaml:"views"`
@@ -70,6 +73,7 @@ func Default() *Config {
 // raw mirrors the YAML layout. labels is a mapping, so it is decoded as an
 // ordered MapSlice to keep the order the user wrote.
 type raw struct {
+	Repos      []string      `yaml:"repos"`
 	Labels     yaml.MapSlice `yaml:"labels"`
 	Priorities *Priorities   `yaml:"priorities"`
 	Views      []View        `yaml:"views"`
@@ -92,6 +96,18 @@ func Parse(data []byte) (*Config, error) {
 		return nil, fmt.Errorf("%s: %w", FileName, err)
 	}
 	c := Default()
+	seenRepo := map[string]bool{}
+	for _, ref := range r.Repos {
+		repo, err := ParseRepoRef(ref)
+		if err != nil {
+			return nil, fmt.Errorf("%s: repos: %w", FileName, err)
+		}
+		if seenRepo[repo.RemoteURL] {
+			return nil, fmt.Errorf("%s: repos: duplicate repository %q", FileName, ref)
+		}
+		seenRepo[repo.RemoteURL] = true
+		c.Repos = append(c.Repos, repo)
+	}
 	for _, item := range r.Labels {
 		name, ok := item.Key.(string)
 		if !ok {

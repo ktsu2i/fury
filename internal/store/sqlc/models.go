@@ -70,6 +70,11 @@ type Run struct {
 	EndedAt        sql.NullString
 }
 
+type Setting struct {
+	Key   string
+	Value string
+}
+
 type Task struct {
 	ID           int64
 	RepositoryID int64

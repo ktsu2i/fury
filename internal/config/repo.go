@@ -25,12 +25,22 @@ func (r Repo) FullName() string { return r.Owner + "/" + r.Name }
 // ErrNotRepository means dir is not inside a git working tree.
 var ErrNotRepository = errors.New("not inside a git repository")
 
+// RepoRoot returns the top-level directory of the git working tree
+// containing dir, or ErrNotRepository.
+func RepoRoot(ctx context.Context, dir string) (string, error) {
+	root, err := git(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return "", ErrNotRepository
+	}
+	return root, nil
+}
+
 // DetectRepo finds the repository containing dir from its git remote.
 // It prefers the "origin" remote and falls back to the first one.
 func DetectRepo(ctx context.Context, dir string) (Repo, error) {
-	root, err := git(ctx, dir, "rev-parse", "--show-toplevel")
+	root, err := RepoRoot(ctx, dir)
 	if err != nil {
-		return Repo{}, ErrNotRepository
+		return Repo{}, err
 	}
 	remote, err := git(ctx, dir, "remote", "get-url", "origin")
 	if err != nil {
@@ -48,6 +58,16 @@ func DetectRepo(ctx context.Context, dir string) (Repo, error) {
 	}
 	r.Root = root
 	return r, nil
+}
+
+// ParseRepoRef parses a repository as written in fury.yaml repos: owner/name
+// (on github.com) or any form ParseRemote accepts.
+func ParseRepoRef(ref string) (Repo, error) {
+	s := strings.TrimSpace(ref)
+	if strings.Count(s, "/") == 1 && !strings.ContainsAny(s, ":@") {
+		s = "github.com/" + s
+	}
+	return ParseRemote(s)
 }
 
 // ParseRemote normalizes git remote URLs such as

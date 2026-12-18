@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 
@@ -20,6 +21,7 @@ type app struct {
 	repoFlag       string // --repo owner/name
 
 	svc   *service.Service
+	cfg   *config.Config    // fury.yaml, loaded by config
 	ownDB bool              // svc's database was opened here, so close closes it
 	gh    service.PRFetcher // nil = github.New()
 }
@@ -60,58 +62,91 @@ func (a *app) close() {
 	}
 }
 
+// config loads the shared fury.yaml once per command and applies it to the
+// database (listed repositories, priority order).
+func (a *app) config(ctx context.Context) (*config.Config, error) {
+	if a.cfg != nil {
+		return a.cfg, nil
+	}
+	svc, err := a.service(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := svc.Config(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := svc.ApplyConfig(ctx, cfg); err != nil {
+		return nil, err
+	}
+	a.cfg = cfg
+	return cfg, nil
+}
+
+// errConfigRepo is detectRepo's error in the repository holding fury.yaml.
+var errConfigRepo = fmt.Errorf("%w: it holds fury.yaml", config.ErrNotRepository)
+
+// detectRepo finds the git repository of the working directory. The
+// directory holding fury.yaml is not a repository tasks are filed in, so
+// inside it detectRepo reports config.ErrNotRepository too.
+func (a *app) detectRepo(ctx context.Context) (config.Repo, error) {
+	svc, err := a.service(ctx)
+	if err != nil {
+		return config.Repo{}, err
+	}
+	detected, err := config.DetectRepo(ctx, a.dir)
+	if err != nil {
+		return detected, err
+	}
+	dir, err := svc.ConfigDir(ctx)
+	if err != nil {
+		return config.Repo{}, err
+	}
+	if dir == detected.Root {
+		return config.Repo{}, errConfigRepo
+	}
+	return detected, nil
+}
+
 // currentRepo resolves the repository a command acts on: --repo if given,
 // else the git repository of the working directory, registering it on the
-// way so that commands work without an explicit fury init.
+// way so that commands work without listing it in fury.yaml.
 func (a *app) currentRepo(ctx context.Context) (service.Repository, *config.Config, error) {
-	svc, err := a.service(ctx)
+	cfg, err := a.config(ctx)
 	if err != nil {
 		return service.Repository{}, nil, err
 	}
 	if a.repoFlag != "" {
-		r, err := svc.FindRepository(ctx, a.repoFlag)
-		if err != nil {
-			return r, nil, err
-		}
-		cfg, err := a.repoConfig(r)
+		r, err := a.svc.FindRepository(ctx, a.repoFlag)
 		return r, cfg, err
 	}
-	detected, err := config.DetectRepo(ctx, a.dir)
+	detected, err := a.detectRepo(ctx)
+	if errors.Is(err, errConfigRepo) {
+		return service.Repository{}, nil, errors.New("this repository holds fury.yaml, not tasks; pass --repo owner/name")
+	}
 	if errors.Is(err, config.ErrNotRepository) {
 		return service.Repository{}, nil, errors.New("not inside a git repository; run in a repository or pass --repo owner/name")
 	}
 	if err != nil {
 		return service.Repository{}, nil, err
 	}
-	cfg, err := config.Load(detected.Root)
-	if err != nil {
-		return service.Repository{}, nil, err
-	}
-	r, err := svc.EnsureRepository(ctx, detected, cfg)
+	r, err := a.svc.EnsureRepository(ctx, detected, cfg)
 	return r, cfg, err
 }
 
-// repoConfig loads fury.yaml from the repository's last known path.
-func (a *app) repoConfig(r service.Repository) (*config.Config, error) {
-	return a.svc.RepoConfig(r)
-}
-
 // optionalRepo is currentRepo for commands that also work across all
-// repositories: outside a git repository it reports ok=false.
+// repositories: outside a git repository, or in the one holding fury.yaml,
+// it reports ok=false.
 func (a *app) optionalRepo(ctx context.Context) (service.Repository, bool, error) {
-	if !a.inRepo(ctx) {
-		return service.Repository{}, false, nil
+	if a.repoFlag == "" {
+		_, err := a.detectRepo(ctx)
+		if errors.Is(err, config.ErrNotRepository) {
+			return service.Repository{}, false, nil
+		}
+		if err != nil {
+			return service.Repository{}, false, err
+		}
 	}
 	r, _, err := a.currentRepo(ctx)
 	return r, err == nil, err
-}
-
-// inRepo reports whether the command acts on one repository: --repo is
-// given or the working directory is inside a git repository.
-func (a *app) inRepo(ctx context.Context) bool {
-	if a.repoFlag != "" {
-		return true
-	}
-	_, err := config.DetectRepo(ctx, a.dir)
-	return !errors.Is(err, config.ErrNotRepository)
 }

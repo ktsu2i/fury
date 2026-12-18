@@ -10,7 +10,7 @@ import (
 
 func TestTriage(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	for _, title := range []string{"a", "b", "c", "d"} {
 		e.mustRun("task", "create", title)
 	}

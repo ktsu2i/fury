@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/service"
 )
@@ -135,7 +136,7 @@ func (s *Server) syncState() (bool, string) {
 // syncTick is how often the loop checks whether a repository is due.
 var syncTick = 20 * time.Second
 
-// syncLoop syncs each repository when its interval (fury.yaml
+// syncLoop syncs each repository when the interval (fury.yaml
 // pr_sync.interval, default 3m) has passed since its last sync.
 func (s *Server) syncLoop(ctx context.Context) {
 	if s.gh == nil {
@@ -153,19 +154,24 @@ func (s *Server) syncLoop(ctx context.Context) {
 }
 
 func (s *Server) syncDue(ctx context.Context) {
+	interval := s.sync.interval
+	if cfg, err := s.svc.Config(ctx); err == nil {
+		// Repositories added to fury.yaml get registered and synced.
+		if err := s.svc.ApplyConfig(ctx, cfg); err != nil && ctx.Err() == nil {
+			s.log.Warn("apply fury.yaml", "err", err)
+		}
+		if interval == 0 {
+			interval = cfg.PRSync.Interval
+		}
+	} else if interval == 0 {
+		interval = config.DefaultPRSyncInterval
+	}
 	repos, err := s.svc.ListRepositories(ctx)
 	if err != nil {
 		return
 	}
 	now := time.Now()
 	for _, r := range repos {
-		interval := s.sync.interval
-		if interval == 0 {
-			interval = 3 * time.Minute
-			if cfg, err := s.svc.RepoConfig(r); err == nil {
-				interval = cfg.PRSync.Interval
-			}
-		}
 		last := domain.ParseTime(r.PRSyncedAt)
 		if !last.IsZero() && now.Sub(last) < interval {
 			continue

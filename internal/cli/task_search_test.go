@@ -10,7 +10,7 @@ import (
 
 func TestTaskSearch(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Improve refresh token validation", "-b", "src/auth/refresh.ts returns the same error for expired and invalid tokens")
 	e.mustRun("task", "create", "Extend the token lifetime", "-b", "the refresh interval")
 	e.mustRun("task", "create", "Show RSS dates in JST")

@@ -13,7 +13,7 @@ import (
 
 func TestTaskViewList(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Low", "-p", "low")
 	e.mustRun("task", "create", "High", "-p", "high", "-l", "type:bug", "-b", "This is the body")
 	e.mustRun("task", "create", "Do it", "-s", "todo")
@@ -46,7 +46,7 @@ func TestTaskViewList(t *testing.T) {
 
 func TestTaskListQuery(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Validate the refresh token", "-l", "type:bug")
 	e.mustRun("task", "create", "RSS dates", "-s", "todo")
 	e.mustRun("task", "create", "Finished one")

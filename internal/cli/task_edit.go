@@ -18,22 +18,14 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// taskConfig loads a task and fury.yaml of the repository it belongs to.
+// taskConfig loads a task and fury.yaml.
 func (a *app) taskConfig(ctx context.Context, id int64) (*service.Service, service.Task, *config.Config, error) {
-	svc, err := a.service(ctx)
+	cfg, err := a.config(ctx)
 	if err != nil {
 		return nil, service.Task{}, nil, err
 	}
-	t, err := svc.GetTask(ctx, id)
-	if err != nil {
-		return nil, t, nil, err
-	}
-	repo, err := svc.GetRepository(ctx, t.RepositoryID)
-	if err != nil {
-		return nil, t, nil, err
-	}
-	cfg, err := a.repoConfig(repo)
-	return svc, t, cfg, err
+	t, err := a.svc.GetTask(ctx, id)
+	return a.svc, t, cfg, err
 }
 
 func newTaskEditCmd(a *app) *cobra.Command {

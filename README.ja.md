@@ -50,10 +50,12 @@ brew install ktsu2i/tap/fury
 ## 使い方
 
 ```sh
-cd your-repo
-fury init                       # fury.yaml を作り、リポジトリを登録する
+cd your-tasks-repo              # タスク管理用のリポジトリ（またはディレクトリ）
+fury init                       # fury.yaml を作る。全リポジトリがこれを使う
 fury browser                    # Web UI を開く（Ctrl+C で終了）
 ```
+
+fury.yaml は 1 つで、すべてのリポジトリに適用されます。タスク管理用のリポジトリに置き、管理するリポジトリを `repos` に並べてください。コードのリポジトリの中では、fury はそのリポジトリを対象にします（`repos` に無くても、初めて使ったときに登録されます）。それ以外の場所（タスク管理用のリポジトリも含む）では全リポジトリが対象になり、`--repo owner/name` で 1 つに絞れます。
 
 ### タスク
 
@@ -96,6 +98,9 @@ fury pr sync                                  # プルリクエストを取得�
 ## fury.yaml
 
 ```yaml
+repos:                    # 管理するリポジトリ。owner/name（github.com）か git remote
+  - ktsu2i/blog
+  - ktsu2i/fury
 labels:
   type:
     description: Kind of task

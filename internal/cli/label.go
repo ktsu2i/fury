@@ -21,7 +21,7 @@ func newLabelCmd(a *app) *cobra.Command {
 
 // labelList is the JSON shape of fury label list.
 type labelList struct {
-	Repository string              `json:"repository"`
+	Repository string              `json:"repository,omitempty"` // the current repository, if any
 	Groups     []config.LabelGroup `json:"groups"`
 	Priorities config.Priorities   `json:"priorities"`
 }
@@ -38,7 +38,12 @@ Agents should fetch this with --json before filing tasks and use only defined la
   fury label list --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			repo, cfg, err := a.currentRepo(cmd.Context())
+			ctx := cmd.Context()
+			cfg, err := a.config(ctx)
+			if err != nil {
+				return err
+			}
+			repo, _, err := a.optionalRepo(ctx)
 			if err != nil {
 				return err
 			}

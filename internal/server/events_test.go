@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/server"
@@ -188,15 +190,37 @@ func TestSyncLoopAndRun(t *testing.T) {
 	default:
 	}
 
-	// A failing repository list skips the round.
-	fs, _, inj := server.FaultServer(t)
+	// A failing repository list skips the round. The statements before it
+	// load fury.yaml (1) and apply it (2, 3).
+	fs, fsvc, inj := server.FaultServer(t)
+	var fsLog syncLog
+	fs.SetLogger(slog.New(slog.NewTextHandler(&fsLog, nil)))
 	fs.SetGitHub(gh)
 	fs.SetSyncInterval(time.Nanosecond)
-	inj.Arm(1)
+	inj.Arm(4)
 	fs.SyncDue(t.Context())
 	select {
 	case <-gh.calls:
 		assert.Fail(t, "nothing should sync without the repository list")
+	default:
+	}
+
+	// A fury.yaml that cannot be applied is logged; the round goes on.
+	inj.Arm(2)
+	fs.SyncDue(t.Context())
+	assert.True(t, fsLog.has(`msg="apply fury.yaml"`), "apply warning")
+	<-gh.calls
+
+	// Without fury.yaml the default interval applies: the repositories
+	// synced just now are not due.
+	dir, err := fsvc.ConfigDir(t.Context())
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("bogus: 1\n"), 0o644))
+	fs.SetSyncInterval(0)
+	fs.SyncDue(t.Context())
+	select {
+	case <-gh.calls:
+		assert.Fail(t, "nothing is due within the default interval")
 	default:
 	}
 }

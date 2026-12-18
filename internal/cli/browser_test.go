@@ -78,7 +78,7 @@ func freePort(t *testing.T) (net.Listener, int) {
 
 func TestBrowserServes(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	opened := stubBrowser(t, errors.New("no display"))
 	stubUI(t, fstest.MapFS{"index.html": {Data: []byte("app")}}, true)
 
