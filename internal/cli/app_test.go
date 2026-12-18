@@ -15,6 +15,8 @@ import (
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // testEnv is an isolated database plus a git repository to run commands in.
@@ -47,9 +49,8 @@ func newTestEnv(t testing.TB) *testEnv {
 		{"init", "-q"},
 		{"remote", "add", "origin", "git@github.com:ktsu2i/blog.git"},
 	} {
-		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
+		out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput()
+		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
 	return &testEnv{t: t, repo: repo, gh: &fakeGitHub{}}
 }
@@ -80,9 +81,7 @@ func (e *testEnv) runWith(dir string, stdin io.Reader, args ...string) (string, 
 func (e *testEnv) mustRun(args ...string) string {
 	e.t.Helper()
 	out, err := e.run(args...)
-	if err != nil {
-		e.t.Fatalf("fury %v: %v\n%s", args, err, out)
-	}
+	require.NoError(e.t, err, "fury %v: %v\n%s", args, err, out)
 	return out
 }
 
@@ -91,9 +90,7 @@ func (e *testEnv) mustRun(args ...string) string {
 func seededRepo(t *testing.T) *testEnv {
 	t.Helper()
 	e := newTestEnv(t)
-	if err := os.WriteFile(filepath.Join(e.repo, config.FileName), []byte(config.InitTemplate), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(e.repo, config.FileName), []byte(config.InitTemplate), 0o644))
 	return e
 }
 
@@ -107,34 +104,26 @@ func faultEnv(t testing.TB, repo *testEnv) (*testEnv, *dbtest.Injector) {
 	svc := service.New(db)
 	e := &testEnv{t: t, repo: repo.repo, gh: &fakeGitHub{}, svc: svc}
 	cfg, err := config.Load(repo.repo)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	r, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/ktsu2i/blog", Owner: "ktsu2i", Name: "blog", Root: repo.repo}, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, in := range []service.CreateTaskInput{
 		{Title: "A", Labels: []string{"type:bug"}, Body: "- [ ] x\n"},
 		{Title: "B", Status: "todo"},
 		{Title: "C", Status: "todo"},
 	} {
-		if _, err := svc.CreateTask(ctx, r, cfg, in, "me"); err != nil {
-			t.Fatal(err)
-		}
+		_, err := svc.CreateTask(ctx, r, cfg, in, "me")
+		require.NoError(t, err)
 	}
 	c, err := svc.Claim(ctx, service.ClaimOptions{TaskID: 3, Agent: "claude"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	now := time.Now()
 	e.gh.prs = []github.PR{
 		{Number: 8, Title: "Other", State: "open", HeadRef: "x", CIState: "success", UpdatedAt: now},
 		{Number: 7, Title: "Fix", State: "open", HeadRef: c.Run.Branch, CIState: "success", UpdatedAt: now},
 	}
-	if _, err := svc.SyncPRs(ctx, e.gh, r.ID, true); err != nil {
-		t.Fatal(err)
-	}
+	_, err = svc.SyncPRs(ctx, e.gh, r.ID, true)
+	require.NoError(t, err)
 	return e, inj
 }
 
@@ -177,14 +166,12 @@ func runCases(t *testing.T, cases []cliCase) {
 				stdin = strings.NewReader("")
 			}
 			out, err := e.runWith(dir, stdin, c.args...)
-			switch {
-			case c.err == "" && err != nil:
-				t.Fatalf("fury %v: %v\n%s", c.args, err, out)
-			case c.err != "" && (err == nil || !strings.Contains(err.Error(), c.err)):
-				t.Fatalf("fury %v: got %v, want an error containing %q\n%s", c.args, err, c.err, out)
-			case !strings.Contains(out, c.out):
-				t.Fatalf("fury %v: output lacks %q:\n%s", c.args, c.out, out)
+			if c.err == "" {
+				require.NoError(t, err, "fury %v\n%s", c.args, out)
+			} else {
+				require.ErrorContains(t, err, c.err, "fury %v\n%s", c.args, out)
 			}
+			assert.Contains(t, out, c.out, "fury %v", c.args)
 		})
 	}
 }
@@ -192,9 +179,7 @@ func runCases(t *testing.T, cases []cliCase) {
 // brokenDB is a $FURY_DB that cannot be opened.
 func brokenDB(t *testing.T) map[string]string {
 	file := filepath.Join(t.TempDir(), "file")
-	if err := os.WriteFile(file, nil, 0o600); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
 	return map[string]string{"FURY_DB": filepath.Join(file, "fury.db")}
 }
 
@@ -217,9 +202,7 @@ func TestCommandsWithoutDatabase(t *testing.T) {
 }
 
 func TestGitHubClientDefault(t *testing.T) {
-	if (&app{}).github() == nil {
-		t.Error("no default GitHub client")
-	}
+	assert.NotNil(t, (&app{}).github(), "no default GitHub client")
 }
 
 // dbCase is a command whose database error paths exhaustCommands walks.
@@ -255,14 +238,11 @@ func gitRepo(t testing.TB, origin, furyYAML string) string {
 		cmds = append(cmds, []string{"remote", "add", "origin", origin})
 	}
 	for _, args := range cmds {
-		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
 	if furyYAML != "" {
-		if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte(furyYAML), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(furyYAML), 0o644))
 	}
 	return dir
 }

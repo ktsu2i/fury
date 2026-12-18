@@ -3,6 +3,9 @@ package cli
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTriage(t *testing.T) {
@@ -12,39 +15,28 @@ func TestTriage(t *testing.T) {
 		e.mustRun("task", "create", title)
 	}
 	out := e.mustRun("task", "approve", "TASK-1", "2")
-	if !strings.Contains(out, "TASK-1 → todo") || !strings.Contains(out, "TASK-2 → todo") {
-		t.Errorf("approve: %s", out)
-	}
+	require.Contains(t, out, "TASK-1 → todo", "approve")
+	assert.Contains(t, out, "TASK-2 → todo", "approve")
 	e.mustRun("task", "dismiss", "TASK-3", "-m", "works as intended")
 	out = e.mustRun("task", "view", "TASK-3")
-	if !strings.Contains(out, "dismissed") || !strings.Contains(out, "works as intended") {
-		t.Errorf("dismiss: %s", out)
-	}
+	require.Contains(t, out, "dismissed", "dismiss")
+	assert.Contains(t, out, "works as intended", "dismiss")
 	// Re-approving a dismissed task works.
 	e.mustRun("task", "approve", "TASK-3")
 
 	out = e.mustRun("task", "list", "--compact", "--status", "inbox")
-	if strings.TrimSpace(out) != "TASK-4 inbox/medium d" {
-		t.Errorf("inbox: %q", out)
-	}
+	assert.Equal(t, "TASK-4 inbox/medium d", strings.TrimSpace(out), "inbox: %q", out)
 	// Unknown id in a batch changes nothing.
-	if _, err := e.run("task", "approve", "TASK-4", "TASK-99"); err == nil {
-		t.Error("expected error")
-	}
+	_, err := e.run("task", "approve", "TASK-4", "TASK-99")
+	assert.Error(t, err, "expected error")
 	out = e.mustRun("task", "list", "--compact", "--status", "inbox")
-	if !strings.Contains(out, "TASK-4") {
-		t.Error("batch should be atomic")
-	}
+	assert.Contains(t, out, "TASK-4", "batch should be atomic")
 
 	out = e.mustRun("task", "list", "--json", "--status", "inbox")
-	if !strings.Contains(out, `"unseen": true`) {
-		t.Errorf("new task should be unseen: %s", out)
-	}
+	assert.Contains(t, out, `"unseen": true`, "new task should be unseen")
 	e.mustRun("task", "seen", "TASK-4")
 	out = e.mustRun("task", "list", "--json", "--status", "inbox")
-	if !strings.Contains(out, `"unseen": false`) {
-		t.Errorf("seen: %s", out)
-	}
+	assert.Contains(t, out, `"unseen": false`, "seen")
 }
 
 func TestTriageDatabaseFailures(t *testing.T) {

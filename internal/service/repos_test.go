@@ -1,13 +1,14 @@
 package service_test
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestReposDatabaseFailures(t *testing.T) {
@@ -48,26 +49,21 @@ func TestReposDatabaseFailures(t *testing.T) {
 
 func TestRepositories(t *testing.T) {
 	f := newFx(t)
-	if _, err := f.svc.FindRepository(f.ctx, "nope"); !errors.Is(err, service.ErrNotFound) {
-		t.Errorf("unknown name: %v", err)
-	}
-	if _, err := f.svc.EnsureRepository(f.ctx, config.Repo{RemoteURL: "github.com/o/r", Owner: "o", Name: "r"}, f.cfg); err != nil {
-		t.Fatal(err)
-	}
-	_, err := f.svc.FindRepository(f.ctx, "r")
-	wantErr(t, "ambiguous", err, "ambiguous")
+	_, err := f.svc.FindRepository(f.ctx, "nope")
+	assert.ErrorIs(t, err, service.ErrNotFound, "unknown name")
+	_, err = f.svc.EnsureRepository(f.ctx, config.Repo{RemoteURL: "github.com/o/r", Owner: "o", Name: "r"}, f.cfg)
+	require.NoError(t, err)
+	_, err = f.svc.FindRepository(f.ctx, "r")
+	assert.ErrorContains(t, err, "ambiguous", "ambiguous")
 
-	if cfg, err := f.svc.RepoConfig(service.Repository{}); err != nil || cfg.Priorities.Default != "medium" {
-		t.Errorf("no path: %v", err)
-	}
-	if _, err := f.svc.RepoConfig(service.Repository{Path: filepath.Join(t.TempDir(), "gone")}); err != nil {
-		t.Errorf("missing checkout: %v", err)
-	}
+	cfg, err := f.svc.RepoConfig(service.Repository{})
+	require.NoError(t, err, "no path")
+	assert.Equal(t, "medium", cfg.Priorities.Default, "no path: %v", err)
+	_, err = f.svc.RepoConfig(service.Repository{Path: filepath.Join(t.TempDir(), "gone")})
+	assert.NoError(t, err, "missing checkout")
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte("priorities:\n  values: [p1]\n  default: p1\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if cfg, err := f.svc.RepoConfig(service.Repository{Path: dir}); err != nil || cfg.Priorities.Default != "p1" {
-		t.Errorf("fury.yaml: %+v %v", cfg, err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("priorities:\n  values: [p1]\n  default: p1\n"), 0o644))
+	cfg, err = f.svc.RepoConfig(service.Repository{Path: dir})
+	require.NoError(t, err, "fury.yaml: %+v", cfg)
+	assert.Equal(t, "p1", cfg.Priorities.Default, "fury.yaml: %+v %v", cfg, err)
 }

@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTaskEditFlags(t *testing.T) {
@@ -16,16 +19,13 @@ func TestTaskEditFlags(t *testing.T) {
 
 	e.mustRun("task", "edit", "TASK-1", "--title", "New title", "-p", "high", "--add-label", "type:test")
 	out := e.mustRun("task", "view", "TASK-1")
-	if !strings.Contains(out, "TASK-1  New title") || !strings.Contains(out, "high · type:test") || strings.Contains(out, "type:bug") {
-		t.Errorf("edit flags:\n%s", out)
-	}
+	require.Contains(t, out, "TASK-1  New title", "edit flags")
+	require.Contains(t, out, "high · type:test", "edit flags")
+	assert.NotContains(t, out, "type:bug", "edit flags")
 	out = e.mustRun("task", "edit", "TASK-1", "--title", "New title")
-	if !strings.Contains(out, "nothing changed") {
-		t.Errorf("no-op edit: %s", out)
-	}
-	if _, err := e.run("task", "edit", "TASK-1", "--add-label", "type:nope"); err == nil {
-		t.Error("undefined label should fail")
-	}
+	assert.Contains(t, out, "nothing changed", "no-op edit")
+	_, err := e.run("task", "edit", "TASK-1", "--add-label", "type:nope")
+	assert.Error(t, err, "undefined label should fail")
 }
 
 func TestTaskEditEditor(t *testing.T) {
@@ -35,16 +35,12 @@ func TestTaskEditEditor(t *testing.T) {
 
 	script := filepath.Join(t.TempDir(), "editor.sh")
 	content := "#!/bin/sh\ncat > \"$1\" <<'X'\n---\ntitle: Changed in the editor\npriority: low\nlabels: [type:docs]\n---\nnew body\nX\n"
-	if err := os.WriteFile(script, []byte(content), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(script, []byte(content), 0o755))
 	t.Setenv("VISUAL", script)
 	e.mustRun("task", "edit", "TASK-1")
 	out := e.mustRun("task", "view", "TASK-1")
 	for _, want := range []string{"Changed in the editor", "low · type:docs", "new body"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("missing %q:\n%s", want, out)
-		}
+		assert.Contains(t, out, want)
 	}
 }
 
@@ -54,38 +50,30 @@ func TestTaskAppend(t *testing.T) {
 	e.mustRun("task", "create", "Task")
 	t.Setenv("FURY_ACTOR", "scout")
 	e.mustRun("task", "append", "TASK-1", "also happens elsewhere")
-	if out, err := e.runIn(e.repo, "from stdin", "task", "append", "TASK-1", "-"); err != nil {
-		t.Fatal(err, out)
-	}
-	out := e.mustRun("task", "view", "TASK-1")
-	if !strings.Contains(out, "scout") || !strings.Contains(out, "also happens elsewhere") || !strings.Contains(out, "from stdin") {
-		t.Errorf("append:\n%s", out)
-	}
-	if _, err := e.run("task", "append", "TASK-1"); err == nil {
-		t.Error("missing note should fail")
-	}
+	out, err := e.runIn(e.repo, "from stdin", "task", "append", "TASK-1", "-")
+	require.NoError(t, err, out)
+	out = e.mustRun("task", "view", "TASK-1")
+	require.Contains(t, out, "scout", "append")
+	require.Contains(t, out, "also happens elsewhere", "append")
+	assert.Contains(t, out, "from stdin", "append")
+	_, err = e.run("task", "append", "TASK-1")
+	assert.Error(t, err, "missing note should fail")
 }
 
 // fakeEditor writes a script that replaces the edited file with content.
 func fakeEditor(t *testing.T, content string) string {
 	t.Helper()
 	src := filepath.Join(t.TempDir(), "edited.md")
-	if err := os.WriteFile(src, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(src, []byte(content), 0o644))
 	return "cp " + src
 }
 
 func TestEditor(t *testing.T) {
 	// A fake vi for the case where neither $VISUAL nor $EDITOR is set.
 	bin := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bin, "vi"), []byte("#!/bin/sh\nprintf -- '---\\ntitle: From vi\\n---\\n' > \"$1\"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "vi"), []byte("#!/bin/sh\nprintf -- '---\\ntitle: From vi\\n---\\n' > \"$1\"\n"), 0o755))
 	devNull, err := os.Open(os.DevNull)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = devNull.Close() })
 	edit := []string{"task", "edit", "TASK-1"}
 	editor := func(cmd string) map[string]string { return map[string]string{"VISUAL": "", "EDITOR": cmd} }
@@ -104,14 +92,11 @@ func TestEditor(t *testing.T) {
 
 	t.Run("temp file not writable", func(t *testing.T) {
 		ro := filepath.Join(t.TempDir(), "ro.md")
-		if err := os.WriteFile(ro, nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, os.WriteFile(ro, nil, 0o644))
 		createTemp = func(string, string) (*os.File, error) { return os.Open(ro) }
 		t.Cleanup(func() { createTemp = os.CreateTemp })
-		if _, err := editInEditor(&app{stdin: strings.NewReader("")}, "x"); err == nil {
-			t.Error("a temp file that cannot be written should fail")
-		}
+		_, err := editInEditor(&app{stdin: strings.NewReader("")}, "x")
+		assert.Error(t, err, "a temp file that cannot be written should fail")
 	})
 }
 
@@ -126,9 +111,7 @@ func TestTaskEditInputs(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, content string) string {
 		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, os.WriteFile(p, []byte(content), 0o644))
 		return p
 	}
 	body := write("body.md", "the body\n")

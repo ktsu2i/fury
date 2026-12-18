@@ -15,6 +15,8 @@ import (
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type fakeGH struct{ prs []github.PR }
@@ -29,25 +31,18 @@ func seed(t testing.TB, svc *service.Service) {
 	t.Helper()
 	ctx := context.Background()
 	cfg, err := config.Parse([]byte(config.InitTemplate))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte(config.InitTemplate), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(config.InitTemplate), 0o644))
 	repo, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/k/blog", Owner: "k", Name: "blog", Root: dir}, cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	for _, in := range []service.CreateTaskInput{
 		{Title: "Refresh token", Labels: []string{"type:bug"}, Body: "- [ ] one\n- [ ] two\n"},
 		{Title: "RSS", Priority: "high"},
 		{Title: "Todo one", Status: "todo"},
 	} {
-		if _, err := svc.CreateTask(ctx, repo, cfg, in, "scout"); err != nil {
-			t.Fatal(err)
-		}
+		_, err := svc.CreateTask(ctx, repo, cfg, in, "scout")
+		require.NoError(t, err)
 	}
 }
 
@@ -66,94 +61,77 @@ func TestAPI(t *testing.T) {
 			*p = service.Task{}
 		}
 		rec := do(t, s, "GET", target, host, nil, nil)
-		if rec.Code != 200 {
-			t.Fatalf("%s: %d %s", target, rec.Code, rec.Body)
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), out); err != nil {
-			t.Fatal(err)
-		}
+		require.Equal(t, 200, rec.Code, "%s: %d %s", target, rec.Code, rec.Body)
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), out))
 	}
 	post := func(method, target string, body any) []byte {
 		t.Helper()
 		rec := do(t, s, method, target, host, jsonBody(body), map[string]string{"Origin": "http://" + host})
-		if rec.Code >= 300 {
-			t.Fatalf("%s %s: %d %s", method, target, rec.Code, rec.Body)
-		}
+		require.Less(t, rec.Code, 300, "%s %s: %s", method, target, rec.Body)
 		return rec.Body.Bytes()
 	}
 
 	var sb Sidebar
 	get("/api/sidebar?repo=k/blog", &sb)
-	if sb.Inbox != 2 || sb.Unseen != 2 || len(sb.Repositories) != 1 || len(sb.Views) != 1 || sb.Views[0].Count != 2 {
-		t.Errorf("sidebar: %+v", sb)
-	}
+	require.Equal(t, 2, sb.Inbox, "sidebar: %+v", sb)
+	require.Equal(t, 2, sb.Unseen, "sidebar: %+v", sb)
+	require.Len(t, sb.Repositories, 1, "sidebar: %+v", sb)
+	require.Len(t, sb.Views, 1, "sidebar: %+v", sb)
+	assert.Equal(t, 2, sb.Views[0].Count, "sidebar: %+v", sb)
 
 	var ts []service.Task
 	get("/api/tasks?q=status:inbox&repo=blog", &ts)
-	if len(ts) != 2 {
-		t.Fatalf("tasks: %+v", ts)
-	}
+	require.Len(t, ts, 2, "tasks")
 	var cfg RepoConfig
 	get("/api/config?repo=k/blog", &cfg)
-	if len(cfg.Labels) != 1 || cfg.Priorities.Default != "medium" {
-		t.Errorf("config: %+v", cfg)
-	}
+	require.Len(t, cfg.Labels, 1, "config: %+v", cfg)
+	assert.Equal(t, "medium", cfg.Priorities.Default, "config: %+v", cfg)
 
 	post("POST", "/api/tasks/approve", IDsRequest{IDs: []string{"TASK-1", "TASK-2"}})
 	var one service.Task
 	get("/api/tasks/TASK-1", &one)
-	if one.Status != "todo" {
-		t.Errorf("approve: %+v", one)
-	}
+	assert.Equal(t, "todo", one.Status, "approve: %+v", one)
 	// Undo reverts the whole batch.
 	post("POST", "/api/undo", nil)
 	get("/api/tasks/TASK-2", &one)
-	if one.Status != "inbox" {
-		t.Errorf("undo: %+v", one)
-	}
+	assert.Equal(t, "inbox", one.Status, "undo: %+v", one)
 	post("POST", "/api/tasks/dismiss", DismissRequest{IDs: []string{"TASK-2"}, Note: "not needed"})
 	get("/api/tasks/TASK-2", &one)
-	if one.Status != "dismissed" || len(one.Notes) != 1 {
-		t.Errorf("dismiss: %+v", one)
-	}
+	require.Equal(t, "dismissed", one.Status, "dismiss: %+v", one)
+	assert.Len(t, one.Notes, 1, "dismiss: %+v", one)
 	post("POST", "/api/undo", nil)
 	get("/api/tasks/TASK-2", &one)
-	if one.Status != "inbox" || len(one.Notes) != 0 {
-		t.Errorf("undo dismiss should remove the note: %+v", one)
-	}
-	if rec := do(t, s, "POST", "/api/undo", host, nil, nil); rec.Code != 409 {
-		t.Errorf("nothing to undo: %d", rec.Code)
-	}
+	require.Equal(t, "inbox", one.Status, "undo dismiss should remove the note: %+v", one)
+	assert.Len(t, one.Notes, 0, "undo dismiss should remove the note: %+v", one)
+	rec := do(t, s, "POST", "/api/undo", host, nil, nil)
+	assert.Equal(t, 409, rec.Code, "nothing to undo")
 
 	hi := "high"
 	post("PATCH", "/api/tasks/TASK-1", UpdateTaskRequest{Priority: &hi, AddLabels: []string{"type:test"}})
 	get("/api/tasks/TASK-1", &one)
-	if one.Priority != "high" || len(one.Labels) != 1 || one.Labels[0] != "type:test" {
-		t.Errorf("patch: %+v", one)
-	}
+	require.Equal(t, "high", one.Priority, "patch: %+v", one)
+	require.Len(t, one.Labels, 1, "patch: %+v", one)
+	assert.Equal(t, "type:test", one.Labels[0], "patch: %+v", one)
 	post("POST", "/api/tasks/TASK-1/checklist", ChecklistRequest{Index: 1, Checked: true})
 	get("/api/tasks/TASK-1", &one)
-	if one.Body != "- [ ] one\n- [x] two\n" {
-		t.Errorf("checklist: %q", one.Body)
-	}
+	assert.Equal(t, "- [ ] one\n- [x] two\n", one.Body, "checklist")
 	post("POST", "/api/tasks/seen", SeenRequest{IDs: []string{"TASK-1"}, Seen: true})
 
 	var res []service.SyncResult
-	if err := json.Unmarshal(post("POST", "/api/prs/sync", SyncRequest{}), &res); err != nil || len(res) != 1 || res[0].PRs != 1 {
-		t.Errorf("sync: %+v %v", res, err)
-	}
+	err := json.Unmarshal(post("POST", "/api/prs/sync", SyncRequest{}), &res)
+	require.NoError(t, err, "sync: %+v", res)
+	require.Len(t, res, 1, "sync: %+v %v", res, err)
+	assert.Equal(t, 1, res[0].PRs, "sync: %+v %v", res, err)
 	var prs []service.PullRequest
 	get("/api/prs?repo=k/blog", &prs)
-	if len(prs) != 1 || prs[0].Group != "needs_my_review" || prs[0].Tasks[0] != "TASK-3" {
-		t.Errorf("prs: %+v", prs)
-	}
+	require.Len(t, prs, 1, "prs")
+	require.Equal(t, "needs_my_review", prs[0].Group, "prs: %+v", prs)
+	assert.Equal(t, "TASK-3", prs[0].Tasks[0], "prs: %+v", prs)
 
-	if rec := do(t, s, "GET", "/api/tasks/TASK-99", host, nil, nil); rec.Code != 404 {
-		t.Errorf("missing: %d", rec.Code)
-	}
-	if rec := do(t, s, "POST", "/api/tasks/approve", host, strings.NewReader(`{"ids":["TASK-1"],"x":1}`), nil); rec.Code != 400 {
-		t.Errorf("unknown field: %d", rec.Code)
-	}
+	rec = do(t, s, "GET", "/api/tasks/TASK-99", host, nil, nil)
+	assert.Equal(t, 404, rec.Code, "missing")
+	rec = do(t, s, "POST", "/api/tasks/approve", host, strings.NewReader(`{"ids":["TASK-1"],"x":1}`), nil)
+	assert.Equal(t, 400, rec.Code, "unknown field")
 }
 
 // faultServer is a seeded server on a fault-injecting database. TASK-3 is
@@ -163,14 +141,12 @@ func faultServer(t testing.TB) (*Server, *service.Service, *dbtest.Injector) {
 	db, inj := dbtest.Open(t)
 	svc := service.New(db)
 	seed(t, svc)
-	if _, err := svc.Claim(context.Background(), service.ClaimOptions{TaskID: 3, Agent: "claude"}); err != nil {
-		t.Fatal(err)
-	}
+	_, err := svc.Claim(context.Background(), service.ClaimOptions{TaskID: 3, Agent: "claude"})
+	require.NoError(t, err)
 	gh := &fakeGH{prs: []github.PR{{Number: 7, Title: "Fix", HeadRef: "fury/TASK-3-x", State: "open", CIState: "success", UpdatedAt: time.Now()}}}
 	s := New(svc, Options{Port: 4747, GitHub: gh})
-	if _, err := s.SyncNow(context.Background(), ""); err != nil {
-		t.Fatal(err)
-	}
+	_, err = s.SyncNow(context.Background(), "")
+	require.NoError(t, err)
 	return s, svc, inj
 }
 
@@ -208,9 +184,8 @@ func TestAPIDatabaseFailures(t *testing.T) {
 		return nil
 	}
 	approve := func(t testing.TB, s *Server, svc *service.Service) {
-		if _, err := svc.Approve(context.Background(), []int64{1}, "web"); err != nil {
-			t.Fatal(err)
-		}
+		_, err := svc.Approve(context.Background(), []int64{1}, "web")
+		require.NoError(t, err)
 	}
 	calls := []apiCall{
 		{method: "GET", target: "/api/sidebar", check: viewCount},
@@ -274,62 +249,46 @@ func TestAPIRequestErrors(t *testing.T) {
 		{"POST", "/api/prs/sync", `{"repo":"nope"}`, 502},
 	} {
 		rec := do(t, s, c.method, c.target, host, strings.NewReader(c.body), nil)
-		if rec.Code != c.want {
-			t.Errorf("%s %s %s: %d, want %d (%s)", c.method, c.target, c.body, rec.Code, c.want, rec.Body)
-		}
+		assert.Equal(t, c.want, rec.Code, "%s %s %s: %d, want %d (%s)", c.method, c.target, c.body, rec.Code, c.want, rec.Body)
 	}
 
 	// Without a GitHub client sync is unavailable.
 	s.gh = nil
-	if rec := do(t, s, "POST", "/api/prs/sync", host, strings.NewReader(""), nil); rec.Code != 502 {
-		t.Errorf("sync without GitHub: %d", rec.Code)
-	}
+	rec := do(t, s, "POST", "/api/prs/sync", host, strings.NewReader(""), nil)
+	assert.Equal(t, 502, rec.Code, "sync without GitHub")
 
 	// A config without labels or views still returns lists.
-	rec := do(t, s, "GET", "/api/config", host, nil, nil)
-	if !strings.Contains(rec.Body.String(), `"labels":[]`) || !strings.Contains(rec.Body.String(), `"views":[]`) {
-		t.Errorf("default config: %s", rec.Body)
-	}
+	rec = do(t, s, "GET", "/api/config", host, nil, nil)
+	require.Contains(t, rec.Body.String(), `"labels":[]`, "default config: %s", rec.Body)
+	assert.Contains(t, rec.Body.String(), `"views":[]`, "default config: %s", rec.Body)
 
 	// A second repository: views are listed once, a selected repository
 	// skips the others, and a broken fury.yaml breaks only that repository.
 	ctx := context.Background()
 	other, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/k/other", Owner: "k", Name: "other", Root: repoDir(t, config.InitTemplate)}, config.Default())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	var sb Sidebar
 	_ = json.Unmarshal(do(t, s, "GET", "/api/sidebar", host, nil, nil).Body.Bytes(), &sb)
-	if len(sb.Views) != 1 || len(sb.Repositories) != 2 || sb.LastSyncedAt == "" {
-		t.Errorf("two repositories: %+v", sb)
-	}
-	if err := os.WriteFile(filepath.Join(other.Path, config.FileName), []byte("bogus: 1\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if rec := do(t, s, "GET", "/api/sidebar?repo=k/blog", host, nil, nil); rec.Code != 200 {
-		t.Errorf("sidebar with a broken fury.yaml elsewhere: %d", rec.Code)
-	}
-	if rec := do(t, s, "GET", "/api/sidebar", host, nil, nil); rec.Code != 200 {
-		t.Errorf("sidebar with a broken fury.yaml: %d", rec.Code)
-	}
-	if rec := do(t, s, "GET", "/api/config?repo=k/other", host, nil, nil); rec.Code != 400 {
-		t.Errorf("config of a broken fury.yaml: %d", rec.Code)
-	}
+	require.Len(t, sb.Views, 1, "two repositories: %+v", sb)
+	require.Len(t, sb.Repositories, 2, "two repositories: %+v", sb)
+	assert.NotEqual(t, "", sb.LastSyncedAt, "two repositories: %+v", sb)
+	require.NoError(t, os.WriteFile(filepath.Join(other.Path, config.FileName), []byte("bogus: 1\n"), 0o644))
+	rec = do(t, s, "GET", "/api/sidebar?repo=k/blog", host, nil, nil)
+	assert.Equal(t, 200, rec.Code, "sidebar with a broken fury.yaml elsewhere")
+	rec = do(t, s, "GET", "/api/sidebar", host, nil, nil)
+	assert.Equal(t, 200, rec.Code, "sidebar with a broken fury.yaml")
+	rec = do(t, s, "GET", "/api/config?repo=k/other", host, nil, nil)
+	assert.Equal(t, 400, rec.Code, "config of a broken fury.yaml")
 	// PATCH needs the task's fury.yaml.
 	tk, err := svc.CreateTask(ctx, other, config.Default(), service.CreateTaskInput{Title: "o"}, "me")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rec := do(t, s, "PATCH", "/api/tasks/"+tk.ID, host, strings.NewReader("{}"), nil); rec.Code != 400 {
-		t.Errorf("patch with a broken fury.yaml: %d", rec.Code)
-	}
+	require.NoError(t, err)
+	rec = do(t, s, "PATCH", "/api/tasks/"+tk.ID, host, strings.NewReader("{}"), nil)
+	assert.Equal(t, 400, rec.Code, "patch with a broken fury.yaml")
 }
 
 func repoDir(t *testing.T, yaml string) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, config.FileName), []byte(yaml), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(yaml), 0o644))
 	return dir
 }

@@ -1,13 +1,15 @@
 package config
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
 
 func TestInitTemplateParses(t *testing.T) {
 	c, err := Parse([]byte(InitTemplate))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(c.Labels) != 1 || len(c.Views) != 1 {
-		t.Errorf("unexpected template config: %+v", c)
-	}
+	require.NoError(t, err)
+	require.Len(t, c.Labels, 1, "unexpected template config: %+v", c)
+	assert.Len(t, c.Views, 1, "unexpected template config: %+v", c)
 }

@@ -3,6 +3,9 @@ package cli
 import (
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTaskSearch(t *testing.T) {
@@ -18,40 +21,33 @@ func TestTaskSearch(t *testing.T) {
 
 	// Title match ranks above body match.
 	out := e.mustRun("task", "search", "refresh", "--compact")
-	if l := lines(out); len(l) != 2 || !strings.HasPrefix(l[0], "TASK-1 ") || !strings.HasPrefix(l[1], "TASK-2 ") {
-		t.Errorf("ranking:\n%s", out)
-	}
+	l := lines(out)
+	require.Len(t, l, 2, "ranking:\n%s", out)
+	require.True(t, strings.HasPrefix(l[0], "TASK-1 "), "ranking:\n%s", out)
+	assert.True(t, strings.HasPrefix(l[1], "TASK-2 "), "ranking:\n%s", out)
 	out = e.mustRun("task", "search", "refresh", "expired", "--compact")
-	if l := lines(out); len(l) != 1 || !strings.HasPrefix(l[0], "TASK-1 ") {
-		t.Errorf("AND:\n%s", out)
-	}
+	l = lines(out)
+	require.Len(t, l, 1, "AND:\n%s", out)
+	assert.True(t, strings.HasPrefix(l[0], "TASK-1 "), "AND:\n%s", out)
 	out = e.mustRun("task", "search", "expired", "JST", "--any", "--compact")
-	if l := lines(out); len(l) != 2 {
-		t.Errorf("OR:\n%s", out)
-	}
+	l = lines(out)
+	assert.Len(t, l, 2, "OR:\n%s", out)
 	// Dismissed tasks are included; a 2-character word matches as a substring.
 	out = e.mustRun("task", "search", "JS", "--compact")
-	if !strings.Contains(out, "TASK-3 dismissed") {
-		t.Errorf("dismissed:\n%s", out)
-	}
+	assert.Contains(t, out, "TASK-3 dismissed", "dismissed")
 	out = e.mustRun("task", "search", "--file", "src/auth/refresh.ts", "--compact")
-	if l := lines(out); len(l) != 1 || !strings.HasPrefix(l[0], "TASK-1 ") {
-		t.Errorf("file:\n%s", out)
-	}
+	l = lines(out)
+	require.Len(t, l, 1, "file:\n%s", out)
+	assert.True(t, strings.HasPrefix(l[0], "TASK-1 "), "file:\n%s", out)
 	// Notes are indexed.
 	out = e.mustRun("task", "search", "login screen", "--compact")
-	if !strings.Contains(out, "TASK-2") {
-		t.Errorf("notes:\n%s", out)
-	}
+	assert.Contains(t, out, "TASK-2", "notes")
 	// Edits re-index.
 	e.mustRun("task", "edit", "TASK-3", "--title", "Feed time zone")
 	out = e.mustRun("task", "search", "zone", "--compact")
-	if !strings.Contains(out, "TASK-3") {
-		t.Errorf("reindex:\n%s", out)
-	}
-	if _, err := e.run("task", "search"); err == nil {
-		t.Error("empty search should fail")
-	}
+	assert.Contains(t, out, "TASK-3", "reindex")
+	_, err := e.run("task", "search")
+	assert.Error(t, err, "empty search should fail")
 }
 
 func TestTaskSearchDatabaseFailures(t *testing.T) {

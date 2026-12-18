@@ -6,9 +6,11 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const page1 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests":{
@@ -30,9 +32,7 @@ const page2 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests"
 func TestFetchPRs(t *testing.T) {
 	var calls int
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "bearer tok" {
-			t.Errorf("auth header %q", r.Header.Get("Authorization"))
-		}
+		assert.Equal(t, "bearer tok", r.Header.Get("Authorization"), "auth header")
 		b, _ := io.ReadAll(r.Body)
 		var req struct{ Variables map[string]any }
 		_ = json.Unmarshal(b, &req)
@@ -47,26 +47,27 @@ func TestFetchPRs(t *testing.T) {
 	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
 
 	prs, viewer, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if viewer != "ktsu2i" || len(prs) != 2 || calls != 2 {
-		t.Fatalf("got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
-	}
+	require.NoError(t, err)
+	require.Equal(t, "ktsu2i", viewer, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
+	require.Len(t, prs, 2, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
+	require.Equal(t, 2, calls, "got %d PRs, viewer %q, calls", len(prs), viewer)
 	p := prs[0]
-	if p.State != "open" || p.CIState != "failure" || p.ReviewDecision != "review_required" || !p.ReviewRequested ||
-		p.Mergeable != "mergeable" || p.Author != "claude" || p.CommitMessages[0] != "fix" {
-		t.Errorf("converted: %+v", p)
-	}
-	if prs[1].State != "merged" || prs[1].CIState != "none" || prs[1].ReviewDecision != "" {
-		t.Errorf("second: %+v", prs[1])
-	}
+	require.Equal(t, "open", p.State, "converted: %+v", p)
+	require.Equal(t, "failure", p.CIState, "converted: %+v", p)
+	require.Equal(t, "review_required", p.ReviewDecision, "converted: %+v", p)
+	require.True(t, p.ReviewRequested, "converted: %+v", p)
+	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
+	require.Equal(t, "claude", p.Author, "converted: %+v", p)
+	assert.Equal(t, "fix", p.CommitMessages[0], "converted: %+v", p)
+	require.Equal(t, "merged", prs[1].State, "second: %+v", prs[1])
+	require.Equal(t, "none", prs[1].CIState, "second: %+v", prs[1])
+	assert.Equal(t, "", prs[1].ReviewDecision, "second: %+v", prs[1])
 
 	calls = 0
 	prs, _, err = c.FetchPRs(context.Background(), "k", "b", FetchOptions{Since: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
-	if err != nil || len(prs) != 1 || calls != 2 {
-		t.Errorf("since: %d PRs, %d calls, %v", len(prs), calls, err)
-	}
+	require.NoError(t, err, "since: %d PRs, %d calls,", len(prs), calls)
+	require.Len(t, prs, 1, "since: %d PRs, %d calls, %v", len(prs), calls, err)
+	assert.Equal(t, 2, calls, "since: %d PRs, %d calls, %v", len(prs), calls, err)
 }
 
 func TestFetchErrors(t *testing.T) {
@@ -76,24 +77,23 @@ func TestFetchErrors(t *testing.T) {
 	defer srv.Close()
 	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
 	_, _, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{})
-	if err == nil || !strings.Contains(err.Error(), "Could not resolve") {
-		t.Errorf("got %v", err)
-	}
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "Could not resolve", "got %v", err)
 }
 
 func TestNew(t *testing.T) {
-	if c := New(); c.Endpoint != "https://api.github.com/graphql" || c.Token == nil {
-		t.Errorf("got %+v", c)
-	}
+	c := New()
+	require.Equal(t, "https://api.github.com/graphql", c.Endpoint, "got %+v", c)
+	assert.NotNil(t, c.Token, "got %+v", c)
 }
 
 func TestToken(t *testing.T) {
 	ctx := context.Background()
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv("GITHUB_TOKEN", "env")
-	if tok, err := GHToken(ctx); tok != "env" || err != nil {
-		t.Errorf("GHToken: %q %v", tok, err)
-	}
+	tok, err := GHToken(ctx)
+	require.Equal(t, "env", tok, "GHToken: %q %v", tok, err)
+	assert.NoError(t, err, "GHToken: %q", tok)
 	t.Setenv("GITHUB_TOKEN", "")
 	cmd := ghTokenCmd
 	t.Cleanup(func() { ghTokenCmd = cmd })
@@ -108,9 +108,8 @@ func TestToken(t *testing.T) {
 	} {
 		ghTokenCmd = c.cmd
 		tok, err := lookupToken(ctx)
-		if tok != c.want || (err == nil) != c.ok {
-			t.Errorf("%v: %q %v", c.cmd, tok, err)
-		}
+		require.Equal(t, c.want, tok, "%v: %q %v", c.cmd, tok, err)
+		assert.Equal(t, c.ok, (err == nil), "%v: %q %v", c.cmd, tok, err)
 	}
 }
 
@@ -136,9 +135,8 @@ func TestFetchFailures(t *testing.T) {
 	down.Close()
 	cases["network"] = &Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
 	for name, c := range cases {
-		if _, _, err := c.FetchPRs(ctx, "k", "b", FetchOptions{}); err == nil {
-			t.Errorf("%s: expected an error", name)
-		}
+		_, _, err := c.FetchPRs(ctx, "k", "b", FetchOptions{})
+		assert.Error(t, err, "%s: expected an error", name)
 	}
 }
 
@@ -153,7 +151,8 @@ func TestFetchMaxAndCIStates(t *testing.T) {
 	defer srv.Close()
 	c := &Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
 	prs, _, err := c.FetchPRs(context.Background(), "k", "b", FetchOptions{Max: 2})
-	if err != nil || len(prs) != 2 || prs[0].CIState != "success" || prs[1].CIState != "pending" {
-		t.Errorf("got %+v %v", prs, err)
-	}
+	require.NoError(t, err, "got %+v", prs)
+	require.Len(t, prs, 2, "got %+v %v", prs, err)
+	require.Equal(t, "success", prs[0].CIState, "got %+v %v", prs, err)
+	assert.Equal(t, "pending", prs[1].CIState, "got %+v %v", prs, err)
 }

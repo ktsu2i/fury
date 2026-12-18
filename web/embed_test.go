@@ -3,11 +3,11 @@ package web
 import (
 	"io/fs"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestDist(t *testing.T) {
 	_, err := fs.Stat(Dist(), "index.html")
-	if Built() != (err == nil) {
-		t.Errorf("Built() = %v, but index.html: %v", Built(), err)
-	}
+	assert.Equal(t, (err == nil), Built(), "Built() = %v, but index.html: %v", Built(), err)
 }

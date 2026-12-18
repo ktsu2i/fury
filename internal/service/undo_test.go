@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUndoDatabaseFailures(t *testing.T) {
@@ -34,56 +36,48 @@ func TestToggleChecklistIndex(t *testing.T) {
 	f := newFx(t)
 	tk := f.task("x", "inbox")
 	_, err := f.svc.ToggleChecklist(f.ctx, tk.Number, 5, true)
-	wantErr(t, "checklist index", err, "")
+	assert.ErrorContains(t, err, "", "checklist index")
 }
 
 func TestUndoEdges(t *testing.T) {
 	f := newFx(t)
 	exec := func(q string, args ...any) {
 		t.Helper()
-		if _, err := f.svc.DB().ExecContext(f.ctx, q, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := f.svc.DB().ExecContext(f.ctx, q, args...)
+		require.NoError(t, err)
 	}
 
 	// An event from before batches existed is undone on its own.
 	tk := f.task("x", "inbox")
-	if _, err := f.svc.Approve(f.ctx, []int64{tk.Number}, "me"); err != nil {
-		t.Fatal(err)
-	}
+	_, err := f.svc.Approve(f.ctx, []int64{tk.Number}, "me")
+	require.NoError(t, err)
 	exec(`UPDATE events SET batch = ''`)
-	if res, err := f.svc.Undo(f.ctx, "me"); err != nil || len(res.Tasks) != 1 {
-		t.Errorf("legacy event: %v %v", res, err)
-	}
+	res, err := f.svc.Undo(f.ctx, "me")
+	require.NoError(t, err, "legacy event: %v", res)
+	assert.Len(t, res.Tasks, 1, "legacy event: %v %v", res, err)
 
 	// The task moved on since the triage.
-	if _, err := f.svc.Approve(f.ctx, []int64{tk.Number}, "me"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.svc.Claim(f.ctx, service.ClaimOptions{TaskID: tk.Number, Agent: "a"}); err != nil {
-		t.Fatal(err)
-	}
-	_, err := f.svc.Undo(f.ctx, "me")
-	wantErr(t, "changed since", err, "changed since")
+	_, err = f.svc.Approve(f.ctx, []int64{tk.Number}, "me")
+	require.NoError(t, err)
+	_, err = f.svc.Claim(f.ctx, service.ClaimOptions{TaskID: tk.Number, Agent: "a"})
+	require.NoError(t, err)
+	_, err = f.svc.Undo(f.ctx, "me")
+	assert.ErrorContains(t, err, "changed since", "changed since")
 
 	// Undo cannot reverse every transition (requeue out of in_progress).
-	if _, err := f.svc.Requeue(f.ctx, []int64{tk.Number}, "me"); err != nil {
-		t.Fatal(err)
-	}
+	_, err = f.svc.Requeue(f.ctx, []int64{tk.Number}, "me")
+	require.NoError(t, err)
 	_, err = f.svc.Undo(f.ctx, "me")
-	wantErr(t, "not reversible", err, "cannot undo")
+	assert.ErrorContains(t, err, "cannot undo", "not reversible")
 
 	// Corrupt payloads.
 	exec(`UPDATE events SET payload = 'x' WHERE kind = 'status:requeue'`)
-	if _, err := f.svc.Undo(f.ctx, "me"); err == nil {
-		t.Error("a corrupt status payload should fail")
-	}
+	_, err = f.svc.Undo(f.ctx, "me")
+	assert.Error(t, err, "a corrupt status payload should fail")
 	exec(`UPDATE events SET undone_at = 'x'`)
-	if _, err := f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{AddLabels: []string{"type:bug"}}, "me"); err != nil {
-		t.Fatal(err)
-	}
+	_, err = f.svc.UpdateTask(f.ctx, tk.Number, f.cfg, service.UpdateTaskInput{AddLabels: []string{"type:bug"}}, "me")
+	require.NoError(t, err)
 	exec(`UPDATE events SET payload = 'x' WHERE kind = 'meta'`)
-	if _, err := f.svc.Undo(f.ctx, "me"); err == nil {
-		t.Error("a corrupt meta payload should fail")
-	}
+	_, err = f.svc.Undo(f.ctx, "me")
+	assert.Error(t, err, "a corrupt meta payload should fail")
 }

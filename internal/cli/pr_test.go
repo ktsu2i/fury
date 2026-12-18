@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/github"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPRSync(t *testing.T) {
@@ -26,36 +28,27 @@ func TestPRSync(t *testing.T) {
 	}
 	out := e.mustRun("pr", "sync")
 	for _, want := range []string{"synced 4 pull request(s)", "TASK-1 ← #31", "TASK-1: in-progress → in-review (#31)", "TASK-2: todo → done (#32)", "TASK-3: todo → in-review (#33)"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("missing %q:\n%s", want, out)
-		}
+		assert.Contains(t, out, want, "missing %q", want)
 	}
 	out = e.mustRun("task", "view", "TASK-1")
-	if !strings.Contains(out, "PR #31 Fix token (open)") || !strings.Contains(out, "finished") && !strings.Contains(out, "running") {
-		t.Errorf("view:\n%s", out)
-	}
+	require.Contains(t, out, "PR #31 Fix token (open)", "view")
+	assert.True(t, strings.Contains(out, "finished") || strings.Contains(out, "running"), "view:\n%s", out)
 
 	// Close PR 33 without merging: TASK-3 goes back to todo.
 	e.gh.prs = []github.PR{{Number: 33, Title: "Nope", HeadRef: "x", CommitMessages: []string{"Task-ID: TASK-3"}, State: "closed", UpdatedAt: now}}
 	out = e.mustRun("pr", "sync")
-	if !strings.Contains(out, "TASK-3: in-review → todo (#33)") {
-		t.Errorf("closed:\n%s", out)
-	}
-	if len(e.gh.calls) != 2 || e.gh.calls[1].Since.IsZero() {
-		t.Errorf("second sync should be incremental: %+v", e.gh.calls)
-	}
+	assert.Contains(t, out, "TASK-3: in-review → todo (#33)", "closed")
+	require.Len(t, e.gh.calls, 2, "second sync should be incremental")
+	assert.False(t, e.gh.calls[1].Since.IsZero(), "second sync should be incremental: %+v", e.gh.calls)
 	e.mustRun("pr", "sync", "--full")
-	if !e.gh.calls[2].Since.IsZero() {
-		t.Error("--full should ignore the last sync")
-	}
+	assert.True(t, e.gh.calls[2].Since.IsZero(), "--full should ignore the last sync")
 
 	// Merge PR 31: TASK-1 done and its run finished.
 	e.gh.prs = []github.PR{{Number: 31, Title: "Fix token", HeadRef: "fury/TASK-1-fix-refresh-token", State: "merged", UpdatedAt: now}}
 	e.mustRun("pr", "sync")
 	out = e.mustRun("task", "view", "TASK-1")
-	if !strings.Contains(out, "· done ·") || !strings.Contains(out, "Run #1 finished") {
-		t.Errorf("merged:\n%s", out)
-	}
+	require.Contains(t, out, "· done ·", "merged")
+	assert.Contains(t, out, "Run #1 finished", "merged")
 }
 
 func TestPRListAndLink(t *testing.T) {
@@ -77,39 +70,24 @@ func TestPRListAndLink(t *testing.T) {
 	pos := -1
 	for _, w := range order {
 		i := strings.Index(out, w)
-		if i < pos {
-			t.Fatalf("%q out of order:\n%s", w, out)
-		}
+		require.GreaterOrEqual(t, i, pos, "%q out of order:\n%s", w, out)
 		pos = i
 	}
-	if strings.Contains(out, "Old") {
-		t.Errorf("merged PRs should be hidden by default:\n%s", out)
-	}
+	assert.NotContains(t, out, "Old", "merged PRs should be hidden by default")
 	out = e.mustRun("pr", "list", "--needs-fixes", "--compact")
-	if strings.TrimSpace(out) != "#3 needs_fixes ci=failure review=- Broken" {
-		t.Errorf("filter: %q", out)
-	}
+	assert.Equal(t, "#3 needs_fixes ci=failure review=- Broken", strings.TrimSpace(out), "filter: %q", out)
 	out = e.mustRun("pr", "list", "--group", "merged", "--compact")
-	if !strings.Contains(out, "#6 merged") {
-		t.Errorf("merged group: %q", out)
-	}
+	assert.Contains(t, out, "#6 merged", "merged group")
 
 	out = e.mustRun("pr", "link", "2", "TASK-1")
-	if !strings.Contains(out, "TASK-1: todo → in-review") {
-		t.Errorf("link: %s", out)
-	}
+	assert.Contains(t, out, "TASK-1: todo → in-review", "link")
 	out = e.mustRun("pr", "list", "--needs-review", "--compact")
-	if !strings.Contains(out, "tasks=TASK-1") {
-		t.Errorf("linked tasks: %s", out)
-	}
+	assert.Contains(t, out, "tasks=TASK-1", "linked tasks")
 	out = e.mustRun("task", "view", "TASK-1", "--json")
-	if !strings.Contains(out, `"group": "needs_my_review"`) {
-		t.Errorf("task json group: %s", out)
-	}
+	assert.Contains(t, out, `"group": "needs_my_review"`, "task json group")
 	e.mustRun("pr", "link", "2", "TASK-1", "--unlink")
-	if _, err := e.run("pr", "link", "99", "TASK-1"); err == nil {
-		t.Error("unknown PR should fail")
-	}
+	_, err := e.run("pr", "link", "99", "TASK-1")
+	assert.Error(t, err, "unknown PR should fail")
 }
 
 func TestPRDatabaseFailures(t *testing.T) {
@@ -132,9 +110,8 @@ func TestPRCommandCases(t *testing.T) {
 		{name: "pr list text outside", dir: "out", args: []string{"pr", "list"}, out: "ktsu2i/blog#7"},
 		{name: "pr list none", args: []string{"pr", "list", "--ready"}, out: "No matching pull requests"},
 		{name: "pr list review decision", args: []string{"pr", "list", "--compact"}, out: "review=approved", before: func(t *testing.T, e *testEnv) {
-			if _, err := e.svc.DB().Exec(`UPDATE pull_requests SET review_decision = 'approved'`); err != nil {
-				t.Fatal(err)
-			}
+			_, err := e.svc.DB().Exec(`UPDATE pull_requests SET review_decision = 'approved'`)
+			require.NoError(t, err)
 		}},
 		{name: "pr list bad group", args: []string{"pr", "list", "--group", "x"}, err: "unknown PR group"},
 		{name: "pr link bad number", args: []string{"pr", "link", "x", "TASK-1"}, err: "invalid PR number"},

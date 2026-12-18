@@ -3,6 +3,8 @@ package main
 import (
 	"os"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestMainRunsCLI(t *testing.T) {
@@ -13,7 +15,5 @@ func TestMainRunsCLI(t *testing.T) {
 	t.Cleanup(func() { os.Args = args })
 	os.Args = []string{"fury", "--version"}
 	main()
-	if code != 0 {
-		t.Errorf("exit code = %d", code)
-	}
+	assert.Equal(t, 0, code, "exit code")
 }

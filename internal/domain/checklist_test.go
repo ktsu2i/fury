@@ -1,18 +1,20 @@
 package domain
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
 
 func TestSetChecklistItem(t *testing.T) {
 	body := "## AC\n- [ ] one\n```\n- [ ] code\n```\n* [x] two\n"
 	got, err := SetChecklistItem(body, 1, false)
-	if err != nil || got != "## AC\n- [ ] one\n```\n- [ ] code\n```\n* [ ] two\n" {
-		t.Errorf("uncheck: %q %v", got, err)
-	}
+	require.NoError(t, err, "uncheck: %q", got)
+	assert.Equal(t, "## AC\n- [ ] one\n```\n- [ ] code\n```\n* [ ] two\n", got, "uncheck: %q %v", got, err)
 	got, err = SetChecklistItem(body, 0, true)
-	if err != nil || got != "## AC\n- [x] one\n```\n- [ ] code\n```\n* [x] two\n" {
-		t.Errorf("check: %q %v", got, err)
-	}
-	if _, err := SetChecklistItem(body, 2, true); err == nil {
-		t.Error("out of range should fail")
-	}
+	require.NoError(t, err, "check: %q", got)
+	assert.Equal(t, "## AC\n- [x] one\n```\n- [ ] code\n```\n* [x] two\n", got, "check: %q %v", got, err)
+	_, err = SetChecklistItem(body, 2, true)
+	assert.Error(t, err, "out of range should fail")
 }

@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"os/exec"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestLabelList(t *testing.T) {
@@ -11,18 +14,14 @@ func TestLabelList(t *testing.T) {
 	e.mustRun("init")
 	out := e.mustRun("label", "list", "--json")
 	var got labelList
-	if err := json.Unmarshal([]byte(out), &got); err != nil {
-		t.Fatal(err, out)
-	}
-	if got.Repository != "ktsu2i/blog" || len(got.Groups) != 1 || got.Groups[0].Name != "type" || !got.Groups[0].Single {
-		t.Errorf("unexpected %+v", got)
-	}
-	if got.Priorities.Default != "medium" {
-		t.Errorf("priorities: %+v", got.Priorities)
-	}
-	if out := e.mustRun("label", "list"); out == "" {
-		t.Error("empty text output")
-	}
+	require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+	require.Equal(t, "ktsu2i/blog", got.Repository, "unexpected %+v", got)
+	require.Len(t, got.Groups, 1, "unexpected %+v", got)
+	require.Equal(t, "type", got.Groups[0].Name, "unexpected %+v", got)
+	assert.True(t, got.Groups[0].Single, "unexpected %+v", got)
+	assert.Equal(t, "medium", got.Priorities.Default, "priorities: %+v", got.Priorities)
+	out = e.mustRun("label", "list")
+	assert.NotEqual(t, "", out, "empty text output")
 }
 
 func TestLabelDatabaseFailures(t *testing.T) {
@@ -38,18 +37,16 @@ func TestLabelListFormats(t *testing.T) {
 		{name: "no labels", args: []string{"label", "list"}, out: "No labels defined", before: func(t *testing.T, e *testEnv) {
 			dir := t.TempDir()
 			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/k/nolabels"}} {
-				if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
-					t.Fatalf("%v %s", err, out)
-				}
+				out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+				require.NoError(t, err, "%v %s", err, out)
 			}
 			e.repo = dir
 		}},
 		{name: "no labels json", args: []string{"label", "list", "--json"}, out: `"groups": []`, before: func(t *testing.T, e *testEnv) {
 			dir := t.TempDir()
 			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/k/nolabels"}} {
-				if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
-					t.Fatalf("%v %s", err, out)
-				}
+				out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+				require.NoError(t, err, "%v %s", err, out)
 			}
 			e.repo = dir
 		}},

@@ -5,106 +5,80 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestInjector(t *testing.T) {
 	ctx := context.Background()
 	db, inj := Open(t)
 	inj.Arm(0)
-	if _, err := db.ExecContext(ctx, `SELECT 1`); err != nil {
-		t.Fatal(err)
-	}
-	if inj.Count() != 1 {
-		t.Errorf("count = %d", inj.Count())
-	}
+	_, err := db.ExecContext(ctx, `SELECT 1`)
+	require.NoError(t, err)
+	assert.Equal(t, 1, inj.Count(), "count")
 
 	inj.Arm(1)
-	if _, err := db.ExecContext(ctx, `SELECT 1`); !errors.Is(err, ErrInjected) {
-		t.Errorf("exec: %v", err)
-	}
+	_, err = db.ExecContext(ctx, `SELECT 1`)
+	assert.ErrorIs(t, err, ErrInjected, "exec")
 	inj.Arm(1)
-	if _, err := db.QueryContext(ctx, `SELECT 1`); !errors.Is(err, ErrInjected) {
-		t.Errorf("query: %v", err)
-	}
+	_, err = db.QueryContext(ctx, `SELECT 1`)
+	assert.ErrorIs(t, err, ErrInjected, "query")
 	inj.Arm(1)
-	if _, err := db.PrepareContext(ctx, `SELECT 1`); !errors.Is(err, ErrInjected) {
-		t.Errorf("prepare: %v", err)
-	}
+	_, err = db.PrepareContext(ctx, `SELECT 1`)
+	assert.ErrorIs(t, err, ErrInjected, "prepare")
 	inj.Arm(0)
 	st, err := db.PrepareContext(ctx, `SELECT 1`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	_ = st.Close()
 	inj.Arm(1)
-	if _, err := db.BeginTx(ctx, nil); !errors.Is(err, ErrInjected) {
-		t.Errorf("begin: %v", err)
-	}
+	_, err = db.BeginTx(ctx, nil)
+	assert.ErrorIs(t, err, ErrInjected, "begin")
 
 	// A failed commit rolls back.
 	inj.Arm(3)
 	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := tx.ExecContext(ctx, `CREATE TABLE x (a)`); err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); !errors.Is(err, ErrInjected) {
-		t.Errorf("commit: %v", err)
-	}
+	require.NoError(t, err)
+	_, err = tx.ExecContext(ctx, `CREATE TABLE x (a)`)
+	require.NoError(t, err)
+	err = tx.Commit()
+	assert.ErrorIs(t, err, ErrInjected, "commit")
 	inj.Arm(0)
-	if _, err := db.ExecContext(ctx, `SELECT * FROM x`); err == nil {
-		t.Error("table of the failed commit exists")
-	}
+	_, err = db.ExecContext(ctx, `SELECT * FROM x`)
+	assert.Error(t, err, "table of the failed commit exists")
 
 	tx, err = db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Rollback(); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	require.NoError(t, tx.Rollback())
 	tx, err = db.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := tx.Commit(); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
 
 	// The deprecated entry points go through the same counter.
 	c, err := db.Driver().Open("")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	_ = c.Close()
 	raw := &conn{inner: mustInner(t), inj: inj}
 	inj.Arm(1)
-	if _, err := raw.Prepare(`SELECT 1`); !errors.Is(err, ErrInjected) {
-		t.Errorf("Prepare: %v", err)
-	}
+	_, err = raw.Prepare(`SELECT 1`)
+	assert.ErrorIs(t, err, ErrInjected, "Prepare")
 	inj.Arm(1)
-	if _, err := raw.Begin(); !errors.Is(err, ErrInjected) {
-		t.Errorf("Begin: %v", err)
-	}
+	_, err = raw.Begin()
+	assert.ErrorIs(t, err, ErrInjected, "Begin")
 	_ = raw.Close()
 }
 
 func mustInner(t *testing.T) innerConn {
 	t.Helper()
 	c, err := (&connector{dsn: ":memory:", inj: &Injector{}}).Connect(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	return c.(*conn).inner
 }
 
 func TestConnectError(t *testing.T) {
 	c := &connector{dsn: "file:" + filepath.Join(t.TempDir(), "x") + "?_pragma=bogus(", inj: &Injector{}}
-	if _, err := c.Connect(context.Background()); err == nil {
-		t.Error("bad DSN should fail")
-	}
+	_, err := c.Connect(context.Background())
+	assert.Error(t, err, "bad DSN should fail")
 }
 
 func TestOpenMigrateError(t *testing.T) {
@@ -116,18 +90,16 @@ func TestOpenMigrateError(t *testing.T) {
 			open(ft, &Injector{failAt: k})
 		}()
 	}
-	if !ft.failed {
-		t.Error("a failing migration should fail the test")
-	}
+	assert.True(t, ft.failed, "a failing migration should fail the test")
 }
 
-// fatalT records failures; Fatalf stops the goroutine like testing.T would.
+// fatalT records failures; FailNow stops the goroutine like testing.T would.
 type fatalT struct {
 	testing.TB
 	failed, errored bool
 }
 
-func (f *fatalT) Fatalf(string, ...any) { f.failed = true; panic("fatal") }
+func (f *fatalT) FailNow()              { f.failed = true; panic("fatal") }
 func (f *fatalT) Errorf(string, ...any) { f.errored = true }
 
 func TestExhaust(t *testing.T) {
@@ -153,9 +125,7 @@ func TestExhaustReportsProblems(t *testing.T) {
 			return &Injector{}, func() error { return errors.New("broken") }
 		})
 	}()
-	if !ft.failed {
-		t.Error("an operation failing on its own should be fatal")
-	}
+	assert.True(t, ft.failed, "an operation failing on its own should be fatal")
 
 	ft = &fatalT{TB: t}
 	Exhaust(ft, func(t testing.TB) (*Injector, func() error) {
@@ -165,7 +135,5 @@ func TestExhaustReportsProblems(t *testing.T) {
 			return nil
 		}
 	})
-	if !ft.errored {
-		t.Error("a swallowed failure should be reported")
-	}
+	assert.True(t, ft.errored, "a swallowed failure should be reported")
 }

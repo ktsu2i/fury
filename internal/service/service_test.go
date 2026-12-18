@@ -3,7 +3,6 @@ package service_test
 import (
 	"context"
 	"database/sql"
-	"strings"
 	"testing"
 	"time"
 
@@ -11,14 +10,9 @@ import (
 	"github.com/ktsu2i/fury/internal/dbtest"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
-
-func wantErr(t *testing.T, name string, err error, sub string) {
-	t.Helper()
-	if err == nil || !strings.Contains(err.Error(), sub) {
-		t.Errorf("%s: got %v, want an error containing %q", name, err, sub)
-	}
-}
 
 func ptr(s string) *string { return &s }
 
@@ -51,9 +45,7 @@ func newFx(t testing.TB) *fx {
 
 func (f *fx) must(err error) {
 	f.t.Helper()
-	if err != nil {
-		f.t.Fatal(err)
-	}
+	require.NoError(f.t, err)
 }
 
 func (f *fx) must1(r service.Repository, err error) service.Repository {
@@ -120,7 +112,6 @@ func exhaust(t *testing.T, name string, setup func(t testing.TB) (*fx, func() er
 func TestScanAllScanError(t *testing.T) {
 	db, _ := dbtest.Open(t)
 	rows, err := db.QueryContext(context.Background(), `SELECT 'not a number'`)
-	if _, err := service.ScanAll(rows, err, func(rows *sql.Rows, n *int64) error { return rows.Scan(n) }); err == nil {
-		t.Error("a failing scan should fail")
-	}
+	_, err = service.ScanAll(rows, err, func(rows *sql.Rows, n *int64) error { return rows.Scan(n) })
+	assert.Error(t, err, "a failing scan should fail")
 }

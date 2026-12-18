@@ -7,14 +7,14 @@ import (
 
 	"github.com/ktsu2i/fury/internal/store"
 	"github.com/ktsu2i/fury/internal/store/sqlc"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTaskQueries(t *testing.T) {
 	ctx := context.Background()
 	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "fury.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 	q := sqlc.New(db)
 
@@ -22,33 +22,22 @@ func TestTaskQueries(t *testing.T) {
 	repo, err := q.UpsertRepository(ctx, sqlc.UpsertRepositoryParams{
 		RemoteUrl: "github.com/ktsu2i/blog", Owner: "ktsu2i", Name: "blog", Path: "/tmp/blog", CreatedAt: now,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	again, err := q.UpsertRepository(ctx, sqlc.UpsertRepositoryParams{
 		RemoteUrl: "github.com/ktsu2i/blog", Owner: "ktsu2i", Name: "blog", CreatedAt: now,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if again.ID != repo.ID || again.Path != "/tmp/blog" {
-		t.Fatalf("upsert should keep id and path: %+v", again)
-	}
+	require.NoError(t, err)
+	require.Equal(t, repo.ID, again.ID, "upsert should keep id and path: %+v", again)
+	require.Equal(t, "/tmp/blog", again.Path, "upsert should keep id and path: %+v", again)
 
 	task, err := q.CreateTask(ctx, sqlc.CreateTaskParams{
 		RepositoryID: repo.ID, Title: "Fix RSS", Status: "inbox", Priority: "medium", CreatedAt: now, UpdatedAt: now,
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if task.ID != 1 {
-		t.Errorf("first task id = %d, want 1", task.ID)
-	}
-	if _, err := q.UpdateTaskStatus(ctx, sqlc.UpdateTaskStatusParams{Status: "bogus", UpdatedAt: now, ID: task.ID}); err == nil {
-		t.Error("status CHECK constraint should reject unknown status")
-	}
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), task.ID, "first task id = %d, want 1", task.ID)
+	_, err = q.UpdateTaskStatus(ctx, sqlc.UpdateTaskStatusParams{Status: "bogus", UpdatedAt: now, ID: task.ID})
+	assert.Error(t, err, "status CHECK constraint should reject unknown status")
 	got, err := q.UpdateTaskStatus(ctx, sqlc.UpdateTaskStatusParams{Status: "todo", UpdatedAt: now, ID: task.ID})
-	if err != nil || got.Status != "todo" {
-		t.Fatalf("update status: %v %+v", err, got)
-	}
+	require.NoError(t, err, "update status: %v %+v", err, got)
+	require.Equal(t, "todo", got.Status, "update status: %v %+v", err, got)
 }

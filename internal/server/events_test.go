@@ -18,6 +18,8 @@ import (
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/store"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestSSEOnExternalWrite(t *testing.T) {
@@ -33,13 +35,10 @@ func TestSSEOnExternalWrite(t *testing.T) {
 	req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/events", nil)
 	req.Host = strings.Replace(srv.Listener.Addr().String(), "127.0.0.1", "localhost", 1)
 	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer res.Body.Close()
-	if ct := res.Header.Get("Content-Type"); ct != "text/event-stream" {
-		t.Fatalf("content type %q", ct)
-	}
+	ct := res.Header.Get("Content-Type")
+	require.Equal(t, "text/event-stream", ct, "content type")
 	lines := make(chan string, 16)
 	go func() {
 		sc := bufio.NewScanner(res.Body)
@@ -57,7 +56,7 @@ func TestSSEOnExternalWrite(t *testing.T) {
 					return
 				}
 			case <-deadline:
-				t.Fatalf("no %q", want)
+				require.Failf(t, "timed out", "no %q", want)
 			}
 		}
 	}
@@ -66,13 +65,10 @@ func TestSSEOnExternalWrite(t *testing.T) {
 
 	// A write through a separate connection, as the CLI would make.
 	other, err := store.Open(ctx, dbPath(t, svc))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer other.Close()
-	if _, err := other.Exec(`UPDATE tasks SET title = 'changed' WHERE id = 1`); err != nil {
-		t.Fatal(err)
-	}
+	_, err = other.Exec(`UPDATE tasks SET title = 'changed' WHERE id = 1`)
+	require.NoError(t, err)
 	waitFor("event: change")
 }
 
@@ -80,9 +76,7 @@ func dbPath(t *testing.T, svc *service.Service) string {
 	t.Helper()
 	var seq int
 	var name, file string
-	if err := svc.DB().QueryRow("PRAGMA database_list").Scan(&seq, &name, &file); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, svc.DB().QueryRow("PRAGMA database_list").Scan(&seq, &name, &file))
 	return file
 }
 
@@ -93,14 +87,10 @@ func TestSyncDue(t *testing.T) {
 	s.gh = gh
 	s.syncDue(context.Background())
 	s.syncDue(context.Background())
-	if gh.n != 1 {
-		t.Errorf("second check within the interval should not sync: %d", gh.n)
-	}
+	assert.Equal(t, 1, gh.n, "second check within the interval should not sync")
 	s.sync.interval = time.Nanosecond
 	s.syncDue(context.Background())
-	if gh.n != 2 {
-		t.Errorf("due repository should sync: %d", gh.n)
-	}
+	assert.Equal(t, 2, gh.n, "due repository should sync")
 }
 
 type countingGH struct{ n int }
@@ -130,13 +120,7 @@ func (l *syncLog) has(s string) bool {
 
 func waitUntil(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(3 * time.Second)
-	for !cond() {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for %s", what)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	require.Eventually(t, cond, 3*time.Second, 5*time.Millisecond, "timed out waiting for %s", what)
 }
 
 func TestWatchErrors(t *testing.T) {
@@ -147,9 +131,7 @@ func TestWatchErrors(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	s.watch(ctx) // no connection with a canceled context
-	if !log.has("level=ERROR msg=watch") {
-		t.Errorf("log: %s", log.b.String())
-	}
+	assert.True(t, log.has("level=ERROR msg=watch"), "log: %s", log.b.String())
 
 	ctx, cancel = context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -212,7 +194,7 @@ func TestSyncLoopAndRun(t *testing.T) {
 	fs.syncDue(context.Background())
 	select {
 	case <-gh.calls:
-		t.Error("nothing should sync without the repository list")
+		assert.Fail(t, "nothing should sync without the repository list")
 	default:
 	}
 }
@@ -223,17 +205,13 @@ func TestEventsHeartbeat(t *testing.T) {
 	ch := b.subscribe()
 	b.publish()
 	b.publish() // already pending: dropped
-	if len(ch) != 1 {
-		t.Errorf("pending notifications: %d", len(ch))
-	}
+	assert.Len(t, ch, 1, "pending notifications")
 	b.unsubscribe(ch)
 
 	// A writer that cannot flush cannot stream.
 	rec := &noFlush{header: http.Header{}}
 	s.handleEvents(rec, httptest.NewRequest("GET", "/api/events", nil))
-	if rec.code != 500 {
-		t.Errorf("no flusher: %d", rec.code)
-	}
+	assert.Equal(t, 500, rec.code, "no flusher")
 
 	srv := httptest.NewServer(s)
 	defer srv.Close()
@@ -242,17 +220,13 @@ func TestEventsHeartbeat(t *testing.T) {
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+"/api/events", nil)
 	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer res.Body.Close()
 	buf := make([]byte, 4096)
 	var got strings.Builder
 	for !strings.Contains(got.String(), ": ping") {
 		n, err := res.Body.Read(buf)
-		if err != nil {
-			t.Fatalf("read: %v (%q)", err, got.String())
-		}
+		require.NoError(t, err, "read: %v (%q)", err, got.String())
 		got.Write(buf[:n])
 	}
 }
