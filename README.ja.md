@@ -51,7 +51,7 @@ fury browser                                   # Web UI を開く
 fury agent-guide                               # コーディングエージェント向けに CLI と設定を出力
 ```
 
-状態は inbox、todo、in-progress、in-review、done、dismissed です。コードリポジトリの中ではそのリポジトリが対象になります。それ以外の場所では `--repo owner/name` を指定し、`task list` では `--all-repos` も使えます。完了・却下のタスクも検索するにはクエリに `is:open,closed` を加えます。タスクは `tasks/`、`done/`、`dismissed/` に置かれます。
+状態は inbox、todo、in-progress、in-review、done、dismissed です。対象は今いるリポジトリで、`--repo owner/name` で切り替えられます（`task list` は `--all-repos` で全リポジトリ）。
 
 ## fury.yaml
 

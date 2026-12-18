@@ -51,7 +51,7 @@ fury browser                                   # open the Web UI
 fury agent-guide                               # print the CLI and settings for coding agents
 ```
 
-Statuses are inbox, todo, in-progress, in-review, done and dismissed. Inside a code repository fury acts on it; elsewhere pass `--repo owner/name`, or `--all-repos` to `task list`. Add `is:open,closed` to a query to include done and dismissed tasks. Tasks live in `tasks/`, `done/` and `dismissed/`.
+Statuses: inbox, todo, in-progress, in-review, done, dismissed. fury acts on the repository you are in; pass `--repo owner/name` to pick another, or `--all-repos` to `task list` to see them all.
 
 ## fury.yaml
 
