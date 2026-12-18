@@ -24,6 +24,8 @@
 
 <p align="center"><strong>English</strong> | <a href="README.ja.md">日本語</a></p>
 
+<p align="center"><img src="assets/screenshot.png" alt="fury Web UI"></p>
+
 fury keeps each task as a Markdown file in a Git repository and shows the open GitHub pull requests of your repositories in a Web UI. One task repository holds the tasks of every code repository listed in its `fury.yaml`.
 
 ## Install

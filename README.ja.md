@@ -24,6 +24,8 @@
 
 <p align="center"><a href="README.md">English</a> | <strong>日本語</strong></p>
 
+<p align="center"><img src="assets/screenshot.png" alt="fury Web UI"></p>
+
 fury はタスクを 1 件ずつ Markdown ファイルとして Git リポジトリに保存し、管理するリポジトリの open な GitHub プルリクエストを Web UI に表示します。1 つのタスク用リポジトリで、`fury.yaml` に並べたすべてのコードリポジトリのタスクを扱います。
 
 ## インストール
