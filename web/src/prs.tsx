@@ -52,8 +52,11 @@ export function PullRequests({
   filter,
   sync,
   busy,
+  searching,
 }: {
   items: PR[];
+  /** Whether the sidebar's search narrows the list. */
+  searching?: boolean;
   /** The repository filter, shown above the list. */
   filter: ReactNode;
   sync: () => void;
@@ -91,7 +94,9 @@ export function PullRequests({
         <div className="flex-1 overflow-auto">
           {!items.length && (
             <p className={css.empty}>
-              No pull requests cached. Refresh to load from GitHub.
+              {searching
+                ? "No pull requests match the search"
+                : "No pull requests cached. Refresh to load from GitHub."}
             </p>
           )}
           {buckets.map(([g, rows]) => (
