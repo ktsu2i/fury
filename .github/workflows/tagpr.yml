@@ -46,8 +46,12 @@ jobs:
     if: ${{ needs.tagpr.outputs.tagpr-tag != '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    # Keeps the tap token out of other jobs.
+    environment: release
     permissions:
       contents: write
+    env:
+      TAG: ${{ needs.tagpr.outputs.tagpr-tag }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,3 +86,14 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # HOMEBREW_TAP_TOKEN: fine-grained PAT with Actions: write on ktsu2i/homebrew-tap.
+      - name: Trigger Homebrew tap update
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set; the tap will pick up ${TAG} on its next scheduled run"
+            exit 0
+          fi
+          gh workflow run update.yml --repo ktsu2i/homebrew-tap --ref main
