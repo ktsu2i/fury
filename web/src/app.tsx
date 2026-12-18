@@ -45,6 +45,34 @@ export function words(search: string) {
     .map((w) => `"${w}"`);
 }
 
+/**
+ * Splits a saved view's query in two: the terms the dropdowns above the task
+ * list can show (one status, priority or label value they offer) and the
+ * rest, which the view keeps applying as written.
+ */
+export function fromView(query: string, cfg: Config) {
+  const options: Record<string, string[]> = {
+    status: statuses.filter((s) => s !== "inbox"),
+    priority: cfg.priorities.values,
+    ...Object.fromEntries(
+      (cfg.labels ?? []).map((g) => [g.name, g.values.map((v) => v.name)]),
+    ),
+  };
+  const filters: Record<string, string> = {};
+  const rest: string[] = [];
+  for (const term of query.match(/(?:[^\s"]+|"[^"]*")+/g) ?? []) {
+    const m = /^([^\s:"-][^\s:"]*):([^\s,"]+)$/.exec(term);
+    const [, k = "", value = ""] = m ?? [];
+    const key = k.toLowerCase();
+    if (options[key]?.includes(value) && !(key in filters)) {
+      filters[key] = value;
+    } else {
+      rest.push(term);
+    }
+  }
+  return { filters, rest: rest.join(" ") };
+}
+
 function useData<T>(path: string, enabled = true) {
   return useQuery({
     queryKey: [path],
@@ -81,7 +109,11 @@ export function App() {
   const all = useData<Task[]>("tasks?q=is:open,closed", !prs);
   const pulls = useData<PR[]>("prs", prs);
   const views = cfg?.views ?? [];
-  const viewQuery = views.find((v) => v.name === view)?.query ?? "";
+  // What of the view's query the dropdowns cannot show; the rest is in
+  // filters, set when the view was opened.
+  const viewQuery = cfg
+    ? fromView(views.find((v) => v.name === view)?.query ?? "", cfg).rest
+    : "";
   const filtered = Object.values(filters).some(Boolean);
   // The Inbox has its own page, so Tasks leaves inbox tasks out unless a
   // saved view asks for a status itself.
@@ -155,7 +187,8 @@ export function App() {
   function navigate(name: string, saved = "") {
     setPage(name);
     setView(saved);
-    setFilters({});
+    const query = views.find((v) => v.name === saved)?.query;
+    setFilters(query && cfg ? fromView(query, cfg).filters : {});
     setActive("");
     setSelected([]);
     mutation.reset();
