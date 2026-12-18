@@ -85,6 +85,7 @@ func Seed(t testing.TB, svc *service.Service) {
 	require.NoError(t, err)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(config.InitTemplate), 0o644))
+	require.NoError(t, svc.SetConfigDir(ctx, dir))
 	repo, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/k/blog", Owner: "k", Name: "blog", Root: dir}, cfg)
 	require.NoError(t, err)
 	for _, in := range []service.CreateTaskInput{

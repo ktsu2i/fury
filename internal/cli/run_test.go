@@ -14,7 +14,7 @@ import (
 
 func TestRunLifecycle(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "a", "-s", "todo")
 	e.mustRun("task", "create", "b", "-s", "todo")
 	e.mustRun("task", "claim", "TASK-1")

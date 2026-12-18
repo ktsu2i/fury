@@ -162,7 +162,6 @@ func (s *Server) handleSidebar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sb := Sidebar{Repositories: []RepoSummary{}, Views: []ViewCount{}, Address: r.Host}
-	seenView := map[string]bool{}
 	for _, repo := range repos {
 		c := counts[repo.ID]
 		sb.Repositories = append(sb.Repositories, RepoSummary{Repository: repo, Inbox: c.Inbox, Unseen: c.Unseen, Open: c.Open, PRs: c.PRs})
@@ -175,15 +174,10 @@ func (s *Server) handleSidebar(w http.ResponseWriter, r *http.Request) {
 		if repo.PRSyncedAt > sb.LastSyncedAt {
 			sb.LastSyncedAt = repo.PRSyncedAt
 		}
-		cfg, err := s.svc.RepoConfig(repo)
-		if err != nil {
-			continue // a broken fury.yaml must not break the sidebar
-		}
+	}
+	// A broken fury.yaml must not break the sidebar: it only loses the views.
+	if cfg, err := s.svc.Config(ctx); err == nil {
 		for _, v := range cfg.Views {
-			if seenView[v.Name+"\x00"+v.Query] {
-				continue
-			}
-			seenView[v.Name+"\x00"+v.Query] = true
 			sb.Views = append(sb.Views, ViewCount{Name: v.Name, Query: v.Query})
 		}
 	}
@@ -201,17 +195,10 @@ func (s *Server) handleSidebar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
-	sel, err := s.repoParam(r)
+	cfg, err := s.svc.Config(r.Context())
 	if err != nil {
 		s.fail(w, err)
 		return
-	}
-	cfg := config.Default()
-	if sel != nil {
-		if cfg, err = s.svc.RepoConfig(*sel); err != nil {
-			s.fail(w, err)
-			return
-		}
 	}
 	labels := cfg.Labels
 	if labels == nil {
@@ -277,17 +264,7 @@ func (s *Server) handleUpdateTask(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	cur, err := s.svc.GetTask(ctx, id)
-	if err != nil {
-		s.fail(w, err)
-		return
-	}
-	repo, err := s.svc.GetRepository(ctx, cur.RepositoryID)
-	if err != nil {
-		s.fail(w, err)
-		return
-	}
-	cfg, err := s.svc.RepoConfig(repo)
+	cfg, err := s.svc.Config(ctx)
 	if err != nil {
 		s.fail(w, err)
 		return

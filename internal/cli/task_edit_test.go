@@ -16,7 +16,7 @@ import (
 
 func TestTaskEditFlags(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Old title", "-l", "type:bug")
 
 	e.mustRun("task", "edit", "TASK-1", "--title", "New title", "-p", "high", "--add-label", "type:test")
@@ -32,7 +32,7 @@ func TestTaskEditFlags(t *testing.T) {
 
 func TestTaskEditEditor(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Old", "-b", "old body")
 
 	script := filepath.Join(t.TempDir(), "editor.sh")
@@ -48,7 +48,7 @@ func TestTaskEditEditor(t *testing.T) {
 
 func TestTaskAppend(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Task")
 	t.Setenv("FURY_ACTOR", "scout")
 	e.mustRun("task", "append", "TASK-1", "also happens elsewhere")

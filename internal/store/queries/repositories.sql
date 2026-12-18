@@ -24,3 +24,6 @@ DELETE FROM priorities WHERE repository_id = ?;
 
 -- name: InsertPriority :exec
 INSERT INTO priorities (repository_id, value, position) VALUES (?, ?, ?);
+
+-- name: ListPriorities :many
+SELECT * FROM priorities ORDER BY repository_id, position;

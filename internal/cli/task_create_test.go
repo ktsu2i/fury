@@ -17,7 +17,7 @@ import (
 
 func TestTaskCreate(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 
 	out := e.mustRun("task", "create", "Show RSS dates in JST", "-l", "type:bug", "-p", "high")
 	assert.True(t, strings.HasPrefix(out, "TASK-1\t"), "unexpected output %q", out)

@@ -2,7 +2,6 @@ package cli_test
 
 import (
 	"encoding/json"
-	"os/exec"
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/cli"
@@ -13,7 +12,7 @@ import (
 
 func TestLabelList(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	out := e.mustRun("label", "list", "--json")
 	var got cli.LabelList
 	require.NoError(t, json.Unmarshal([]byte(out), &got), out)
@@ -36,21 +35,13 @@ func TestLabelListFormats(t *testing.T) {
 	runCases(t, []cliCase{
 		{name: "label md", args: []string{"label", "list", "--md"}, out: "Kind of task"},
 		{name: "label compact", args: []string{"label", "list", "--compact"}, out: "type:bug\t"},
-		{name: "no labels", args: []string{"label", "list"}, out: "No labels defined", before: func(t *testing.T, e *testEnv) {
-			dir := t.TempDir()
-			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/k/nolabels"}} {
-				out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
-				require.NoError(t, err, "%v %s", err, out)
-			}
-			e.repo = dir
-		}},
-		{name: "no labels json", args: []string{"label", "list", "--json"}, out: `"groups": []`, before: func(t *testing.T, e *testEnv) {
-			dir := t.TempDir()
-			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/k/nolabels"}} {
-				out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
-				require.NoError(t, err, "%v %s", err, out)
-			}
-			e.repo = dir
-		}},
+		{name: "no labels", args: []string{"label", "list"}, out: "No labels defined", before: noConfig},
+		{name: "no labels json", args: []string{"label", "list", "--json"}, out: `"groups": []`, before: noConfig},
+		{name: "label outside", dir: "out", args: []string{"label", "list", "--json"}, out: `"groups"`},
 	})
+}
+
+// noConfig points the commands at a directory without fury.yaml.
+func noConfig(t *testing.T, e *testEnv) {
+	require.NoError(t, e.svc.SetConfigDir(t.Context(), t.TempDir()))
 }

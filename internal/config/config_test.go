@@ -46,6 +46,14 @@ pr_sync:
 	assert.Error(t, err, "undefined label should fail")
 }
 
+func TestParseRepos(t *testing.T) {
+	c, err := config.Parse([]byte("repos:\n  - ktsu2i/blog\n  - git@github.com:ktsu2i/fury.git\n"))
+	require.NoError(t, err)
+	require.Len(t, c.Repos, 2)
+	assert.Equal(t, "github.com/ktsu2i/blog", c.Repos[0].RemoteURL)
+	assert.Equal(t, "ktsu2i/fury", c.Repos[1].FullName())
+}
+
 func TestParseDefaults(t *testing.T) {
 	c, err := config.Parse([]byte(""))
 	require.NoError(t, err)
@@ -71,6 +79,8 @@ func TestParseErrors(t *testing.T) {
 		"dup group":    "labels:\n  type:\n    values: [bug]\n  type:\n    values: [bug]\n",
 		"priorities":   "priorities:\n  values: [P1, p2, p2]\n",
 		"bad interval": "pr_sync:\n  interval: soon\n",
+		"bad repo":     "repos: [blog]\n",
+		"dup repo":     "repos: [k/blog, https://github.com/k/blog]\n",
 	} {
 		_, err := config.Parse([]byte(src))
 		assert.Error(t, err, "%s: expected error", name)

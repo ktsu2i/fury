@@ -26,6 +26,7 @@ import (
 type testEnv struct {
 	t    testing.TB
 	repo string
+	hub  string // the directory fury.yaml lives in (a repository for task management)
 	gh   *fakeGitHub
 	svc  *service.Service // nil: commands open $FURY_DB themselves
 }
@@ -55,7 +56,17 @@ func newTestEnv(t testing.TB) *testEnv {
 		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", repo}, args...)...).CombinedOutput()
 		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
-	return &testEnv{t: t, repo: repo, gh: &fakeGitHub{}}
+	hub, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	return &testEnv{t: t, repo: repo, hub: hub, gh: &fakeGitHub{}}
+}
+
+// mustInit runs fury init in the hub, so the repository uses its fury.yaml.
+func (e *testEnv) mustInit() string {
+	e.t.Helper()
+	out, err := e.runIn(e.hub, "", "init")
+	require.NoError(e.t, err, "fury init: %v\n%s", err, out)
+	return out
 }
 
 // run executes fury with args in the test repository.
@@ -83,12 +94,12 @@ func (e *testEnv) mustRun(args ...string) string {
 	return out
 }
 
-// seededRepo is a git repository with fury.yaml, shared by the fixtures of a
-// test (the commands only read it).
+// seededRepo is a git repository and a hub with fury.yaml, shared by the
+// fixtures of a test (the commands only read them).
 func seededRepo(t *testing.T) *testEnv {
 	t.Helper()
 	e := newTestEnv(t)
-	require.NoError(t, os.WriteFile(filepath.Join(e.repo, config.FileName), []byte(config.InitTemplate), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(e.hub, config.FileName), []byte(config.InitTemplate), 0o644))
 	return e
 }
 
@@ -100,8 +111,9 @@ func faultEnv(t testing.TB, repo *testEnv) (*testEnv, *dbtest.Injector) {
 	ctx := t.Context()
 	db, inj := dbtest.Open(t)
 	svc := service.New(db)
-	e := &testEnv{t: t, repo: repo.repo, gh: &fakeGitHub{}, svc: svc}
-	cfg, err := config.Load(repo.repo)
+	e := &testEnv{t: t, repo: repo.repo, hub: repo.hub, gh: &fakeGitHub{}, svc: svc}
+	require.NoError(t, svc.SetConfigDir(ctx, repo.hub))
+	cfg, err := config.Load(repo.hub)
 	require.NoError(t, err)
 	r, err := svc.EnsureRepository(ctx, config.Repo{RemoteURL: "github.com/ktsu2i/blog", Owner: "ktsu2i", Name: "blog", Root: repo.repo}, cfg)
 	require.NoError(t, err)
@@ -128,7 +140,7 @@ func faultEnv(t testing.TB, repo *testEnv) (*testEnv, *dbtest.Injector) {
 // cliCase runs one command against a fresh faultEnv.
 type cliCase struct {
 	name   string
-	dir    string // "" runs in the repository; "out" outside any repository
+	dir    string // "" runs in the repository; "out" outside any repository; "hub" in a git repository holding fury.yaml
 	args   []string
 	stdin  io.Reader
 	env    map[string]string
@@ -154,9 +166,13 @@ func runCases(t *testing.T, cases []cliCase) {
 				c.before(t, e)
 			}
 			dir := e.repo
-			if c.dir == "out" {
+			switch c.dir {
+			case "":
+			case "out":
 				dir = t.TempDir()
-			} else if c.dir != "" {
+			case "hub":
+				dir = hubRepo(t, e)
+			default:
 				dir = c.dir
 			}
 			stdin := c.stdin
@@ -227,8 +243,8 @@ func exhaustCommands(t *testing.T, cases []dbCase) {
 	}
 }
 
-// gitRepo makes a git repository with an optional origin and fury.yaml.
-func gitRepo(t testing.TB, origin, furyYAML string) string {
+// gitRepo makes a git repository with an optional origin.
+func gitRepo(t testing.TB, origin string) string {
 	t.Helper()
 	dir := t.TempDir()
 	cmds := [][]string{{"init", "-q"}}
@@ -239,16 +255,26 @@ func gitRepo(t testing.TB, origin, furyYAML string) string {
 		out, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...).CombinedOutput()
 		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
-	if furyYAML != "" {
-		require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(furyYAML), 0o644))
-	}
 	return dir
 }
 
-func noRemoteRepo(t testing.TB) string { return gitRepo(t, "", "") }
+func noRemoteRepo(t testing.TB) string { return gitRepo(t, "") }
 
-func brokenRepo(t testing.TB) string {
-	return gitRepo(t, "https://github.com/ktsu2i/blog", "bogus: 1\n")
+// hubRepo makes a git repository holding fury.yaml and registers it as the
+// configuration, as fury init in a repository for task management does.
+func hubRepo(t *testing.T, e *testEnv) string {
+	dir, err := filepath.EvalSymlinks(gitRepo(t, "https://github.com/ktsu2i/tasks"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte(config.InitTemplate), 0o644))
+	require.NoError(t, e.svc.SetConfigDir(t.Context(), dir))
+	return dir
+}
+
+// brokenConfig points the commands at a fury.yaml that does not parse.
+func brokenConfig(t *testing.T, e *testEnv) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, config.FileName), []byte("bogus: 1\n"), 0o644))
+	require.NoError(t, e.svc.SetConfigDir(t.Context(), dir))
 }
 
 func TestCurrentRepo(t *testing.T) {
@@ -256,8 +282,10 @@ func TestCurrentRepo(t *testing.T) {
 		{name: "--repo", dir: "out", args: []string{"--repo", "ktsu2i/blog", "label", "list"}, out: "type:bug"},
 		{name: "--repo list", dir: "out", args: []string{"--repo", "ktsu2i/blog", "task", "list"}, out: "TASK-1"},
 		{name: "--repo unknown", dir: "out", args: []string{"--repo", "nope/nope", "label", "list"}, err: "not found"},
-		{name: "outside", dir: "out", args: []string{"label", "list"}, err: "not inside a git repository"},
+		{name: "outside", dir: "out", args: []string{"task", "create", "x"}, err: "not inside a git repository"},
+		{name: "in the hub", dir: "hub", args: []string{"task", "create", "x"}, err: "holds fury.yaml"},
+		{name: "list in the hub", dir: "hub", args: []string{"task", "list", "-q", "is:open"}, out: "blog"},
 		{name: "no remote", dir: noRemoteRepo(t), args: []string{"label", "list"}, err: "no git remote"},
-		{name: "broken fury.yaml", dir: brokenRepo(t), args: []string{"label", "list"}, err: "bogus"},
+		{name: "broken fury.yaml", args: []string{"label", "list"}, err: "bogus", before: brokenConfig},
 	})
 }

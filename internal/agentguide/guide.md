@@ -103,7 +103,7 @@ A task as JSON:
 }
 ```
 
-## Labels of this repository
+## Labels (shared by every repository)
 
 {{.Labels}}
 

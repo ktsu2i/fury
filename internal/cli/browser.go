@@ -68,11 +68,7 @@ While running, it syncs pull requests with GitHub every pr_sync.interval of fury
 				return fmt.Errorf("port %d is in use by another program; choose another with --port", port)
 			}
 
-			svc, err := a.service(ctx)
-			if err != nil {
-				_ = ln.Close()
-				return err
-			}
+			svc, _ := a.service(ctx) // optionalRepo opened it
 			opts := server.Options{Port: port, GitHub: a.github(), Logger: slog.New(slog.NewTextHandler(a.stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))}
 			if static, ok := webUI(); ok {
 				opts.Static = static

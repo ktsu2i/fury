@@ -8,7 +8,7 @@ import (
 
 func TestAgentGuide(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	out := e.mustRun("agent-guide")
 	for _, want := range []string{"Repository: ktsu2i/blog", "`type:bug` Fix a defect", "high > medium > low", "fury task claim --next"} {
 		assert.Contains(t, out, want, "guide")
@@ -19,7 +19,7 @@ func TestAgentGuide(t *testing.T) {
 
 func TestViewForAgent(t *testing.T) {
 	e := newTestEnv(t)
-	e.mustRun("init")
+	e.mustInit()
 	e.mustRun("task", "create", "Fix refresh token", "-s", "todo", "-b", "Tell expired tokens apart", "-l", "type:bug")
 	e.mustRun("task", "append", "TASK-1", "check session.ts too")
 	e.mustRun("task", "claim", "TASK-1")
@@ -38,6 +38,9 @@ func TestAgentGuideDatabaseFailures(t *testing.T) {
 func TestAgentGuideRepositories(t *testing.T) {
 	runCases(t, []cliCase{
 		{name: "agent-guide outside", dir: "out", args: []string{"agent-guide"}, out: "outside a repository"},
-		{name: "agent-guide broken", dir: brokenRepo(t), args: []string{"agent-guide"}, err: "bogus"},
+		{name: "agent-guide outside with labels", dir: "out", args: []string{"agent-guide"}, out: "`type:bug`"},
+		{name: "agent-guide without labels", dir: "out", args: []string{"agent-guide"}, out: "(none defined)", before: noConfig},
+		{name: "agent-guide broken", args: []string{"agent-guide"}, err: "bogus", before: brokenConfig},
+		{name: "agent-guide no remote", dir: noRemoteRepo(t), args: []string{"agent-guide"}, err: "no git remote"},
 	})
 }

@@ -7,7 +7,9 @@ Package config loads and validates fury.yaml and detects the repository.
 */
 
 /**
- * FileName is the per-repository config file at the repository root.
+ * FileName is the config file. One fury.yaml, kept in the directory that
+ * fury init registered (typically a repository for task management), applies
+ * to every repository.
  */
 export const FileName = "fury.yaml";
 /**

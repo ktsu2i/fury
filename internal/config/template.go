@@ -1,7 +1,14 @@
 package config
 
 // InitTemplate is the fury.yaml written by fury init.
-const InitTemplate = `# fury configuration
+const InitTemplate = `# fury configuration, shared by every repository
+# repos: repositories to manage, as owner/name (github.com) or a git remote.
+# Listed repositories can be named with --repo and get their pull requests
+# synced without a local checkout. A repository you run fury in is added on
+# its own, listed or not.
+repos: []
+#  - owner/name
+
 # labels: labels for tasks, written as group:value (e.g. type:bug)
 labels:
   type:
