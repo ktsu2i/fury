@@ -137,22 +137,23 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await user.click(button(/Undo/));
   await user.click(button(/Next/));
   await user.click(button("Bugs"));
-  expect(screen.getByRole("searchbox")).toHaveValue("type:bug");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs");
+  expect(button("Bugs")).toHaveAttribute("aria-current", "true");
   key("/");
   const search = screen.getByRole("searchbox");
   expect(search).toHaveFocus();
-  await user.clear(search);
   await user.type(search, "auth");
   await waitFor(() =>
     expect(
       fetch.mock.calls.some(([path]) =>
-        path.includes("is%3Aopen%2Cclosed+auth"),
+        path.includes("is%3Aopen%2Cclosed+type%3Abug+%22auth%22"),
       ),
     ).toBe(true),
   );
   state.tasks = [];
   events.dispatchEvent(new Event("change"));
   await screen.findByText("No matching tasks");
+  await user.clear(search);
   await user.click(button(/^Inbox/));
   await screen.findByText("Inbox is clear");
   key("2");
@@ -281,8 +282,6 @@ it("accepts and dismisses from the selection bar, the detail pane and keys", asy
   await ready();
   key("x");
   await last(["TASK-1"], "dismissed");
-  await user.click(button(/Search/));
-  expect(screen.getByRole("searchbox")).toHaveFocus();
 });
 it("shows plain-text server errors as they are", async () => {
   const { state } = mount();
@@ -336,7 +335,7 @@ it("folds done and dismissed tasks and restores them", async () => {
   );
   // A search that finds only closed tasks shows them unfolded.
   state.tasks = [{ ...another, status: "dismissed" }];
-  await user.type(screen.getByRole("searchbox"), "status:dismissed");
+  await user.selectOptions(screen.getByLabelText("Filter by status"), "dismissed");
   await screen.findByRole("heading", { name: /Dismissed/ });
   expect(
     screen.queryAllByRole("button", { expanded: false, name: /Dismissed/ }),
@@ -419,4 +418,48 @@ it("orders PR groups and folds merged and closed ones", async () => {
   state.prs = [at(5, "merged")];
   events.dispatchEvent(new Event("change"));
   await screen.findByRole("button", { name: /PR 5/ });
+});
+it("narrows tasks with filter dropdowns and searches plain words", async () => {
+  const { user, fetch, state } = mount();
+  await screen.findByText("Next");
+  const asked = (q: string) =>
+    waitFor(() =>
+      expect(fetch).toHaveBeenLastCalledWith(
+        "/api/tasks?" + new URLSearchParams({ q, repo: "" }),
+        undefined,
+      ),
+    );
+  // The Inbox is all one status, so it has no status filter.
+  expect(screen.queryByLabelText("Filter by status")).toBeNull();
+  await user.selectOptions(screen.getByLabelText("Filter by type"), "bug");
+  await asked("status:inbox type:bug");
+  expect(screen.queryByText("Inbox is clear")).toBeNull();
+  await user.click(button(/^Tasks/));
+  // Moving to another page starts unfiltered.
+  expect(screen.getByLabelText("Filter by type")).toHaveValue("");
+  await user.selectOptions(screen.getByLabelText("Filter by status"), "todo");
+  await user.selectOptions(screen.getByLabelText("Filter by priority"), "high");
+  await asked("status:todo priority:high");
+  // Words are searched as written, even ones that look like filters.
+  await user.type(screen.getByRole("searchbox"), 'refresh status:done -x "');
+  await asked('status:todo priority:high "refresh" "status:done" "-x"');
+  await user.click(button("Clear filters"));
+  await asked('is:open,closed "refresh" "status:done" "-x"');
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  // On the PR page the search narrows PRs by title.
+  state.prs = [pr, { ...pr, number: 3, title: "Refresh tokens", url: pr.url + "3" }];
+  // The search stays as the page changes.
+  await user.click(button(/Pull Requests/));
+  const search = screen.getByRole("searchbox");
+  await screen.findByText("No pull requests match the search");
+  await user.clear(search);
+  await screen.findByRole("heading", { level: 2, name: "Release" });
+  await user.type(search, "TOKENS");
+  await screen.findByRole("heading", { level: 2, name: "Refresh tokens" });
+  expect(screen.queryByText("Release")).toBeNull();
+  // Escape leaves the box; / comes back to it from anywhere.
+  await user.keyboard("{Escape}");
+  expect(search).not.toHaveFocus();
+  key("/");
+  expect(search).toHaveFocus();
 });

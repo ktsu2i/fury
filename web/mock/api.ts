@@ -32,8 +32,12 @@ const status = (v: string) => {
 function matcher(query: string) {
   const terms = query.split(/\s+/).filter(Boolean);
   const tests = terms.map((term) => {
-    const neg = term.startsWith("-");
-    const [key, rest] = term.replace(/^-/, "").split(/:(.*)/s) as [string, string?];
+    // A "quoted" word is looked for as written, never read as key:value.
+    const quoted = /^"(.*)"$/s.exec(term);
+    const neg = !quoted && term.startsWith("-");
+    const [key, rest] = quoted
+      ? [quoted[1]!, undefined]
+      : (term.replace(/^-/, "").split(/:(.*)/s) as [string, string?]);
     const one = (v: string): ((t: Task) => boolean) => {
       switch (key) {
         case "status":
@@ -60,7 +64,7 @@ function matcher(query: string) {
             (t: Task) =>
               (t.title + "\n" + t.body + "\n" + t.notes)
                 .toLowerCase()
-                .includes(term.replace(/^-/, "").toLowerCase()),
+                .includes(key.toLowerCase()),
           ]
         : rest.split(",").map(one);
     return (t: Task) => alternatives.some((a) => a(t)) !== neg;

@@ -1,4 +1,4 @@
-// Package query parses task filters. The CLI (-q), the Web UI query bar and the
+// Package query parses task filters. The CLI (-q), the Web UI filters and the
 // saved views in fury.yaml all share it.
 //
 // Syntax (terms are ANDed; a leading - negates a term):

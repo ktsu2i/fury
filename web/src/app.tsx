@@ -21,6 +21,7 @@ import {
   day,
   icons,
   title,
+  Filter,
   RepoFilter,
 } from "./ui";
 
@@ -30,6 +31,19 @@ const pages = [
   ["Tasks", icons.tasks],
   ["Pull Requests", icons.pr],
 ] as const;
+
+/**
+ * The sidebar's search as query terms: every word must appear in a task's
+ * title, body or notes. Each is quoted, so "status:todo" or "-x" is looked
+ * for as written rather than read as a filter.
+ */
+export function words(search: string) {
+  return search
+    .split(/\s+/)
+    .map((w) => w.replaceAll('"', ""))
+    .filter(Boolean)
+    .map((w) => `"${w}"`);
+}
 
 function useData<T>(path: string, enabled = true) {
   return useQuery({
@@ -46,22 +60,38 @@ export function App() {
   const [repo, setRepo] = useState(
     new URLSearchParams(location.search).get("repo") ?? "",
   );
-  const [query, setQuery] = useState("");
+  // Plain words from the sidebar's search box; they narrow every page.
+  const [search, setSearch] = useState("");
+  // The dropdowns above the task list: status, priority and each label
+  // group, by query key. Empty or missing means not narrowed.
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  // The saved view (fury.yaml) the Tasks page shows, if any.
+  const [view, setView] = useState("");
   // Done and Dismissed are folded on the Tasks screen until opened.
   const [unfolded, setUnfolded] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
-  const search = useRef<HTMLInputElement>(null);
+  const searchBox = useRef<HTMLInputElement>(null);
   const inbox = page === "Inbox",
     prs = page === "Pull Requests";
   const config = useData<Config>("config");
   const cfg = config.data;
   const all = useData<Task[]>("tasks?q=is:open,closed", !prs);
   const pulls = useData<PR[]>("prs", prs);
-  const q = [inbox ? "status:inbox" : "is:open,closed", query]
-    .join(" ")
-    .trim();
+  const views = cfg?.views ?? [];
+  const viewQuery = views.find((v) => v.name === view)?.query ?? "";
+  const filtered = Object.values(filters).some(Boolean);
+  const q = [
+    inbox ? "status:inbox" : filters.status ? "" : "is:open,closed",
+    viewQuery,
+    ...Object.entries(filters)
+      .filter(([k, v]) => v && !(inbox && k === "status"))
+      .map(([k, v]) => `${k}:${v}`),
+    ...words(search),
+  ]
+    .filter(Boolean)
+    .join(" ");
   const tasks = useData<Task[]>(
     "tasks?" + new URLSearchParams({ q, repo }),
     !prs,
@@ -115,9 +145,10 @@ export function App() {
     return () => events.close();
   }, [client]);
 
-  function navigate(name: string, filter = "") {
+  function navigate(name: string, saved = "") {
     setPage(name);
-    setQuery(filter);
+    setView(saved);
+    setFilters({});
     setActive("");
     setSelected([]);
     mutation.reset();
@@ -134,7 +165,6 @@ export function App() {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
-        prs ||
         editor ||
         e.altKey ||
         e.ctrlKey ||
@@ -143,11 +173,14 @@ export function App() {
           e.target.matches("input,select,textarea"))
       )
         return;
+      if (e.key === "/") {
+        searchBox.current?.focus();
+        e.preventDefault();
+        return;
+      }
+      if (prs) return;
       const i = current ? rows.indexOf(current) : 0;
       switch (e.key) {
-        case "/":
-          search.current?.focus();
-          break;
         case "j":
         case "ArrowDown":
         case "k":
@@ -189,7 +222,16 @@ export function App() {
     return () => window.removeEventListener("keydown", key);
   });
   const data = prs ? (pulls.data ?? []) : (all.data ?? []);
-  const scoped = data.filter((t) => !repo || t.repo === repo);
+  // PRs are searched here by title; tasks by the server, with the query.
+  const scoped = data.filter(
+    (t) =>
+      (!repo || t.repo === repo) &&
+      (!prs ||
+        search
+          .toLowerCase()
+          .split(/\s+/)
+          .every((w) => t.title.toLowerCase().includes(w))),
+  );
   // The repository filter's choices, in a fixed order: fury.yaml's repos as
   // listed, then those of this page's tasks or PRs alphabetically, then the
   // one picked from the URL if nothing names it.
@@ -214,17 +256,27 @@ export function App() {
             ? t.status === "inbox"
             : !["done", "dismissed"].includes(t.status),
         ).length;
+  const narrowed = () => {
+    setSelected([]);
+    setActive("");
+  };
   const filter = (
     <RepoFilter
       repos={repos}
       value={repo}
       onChange={(r) => {
         setRepo(r);
-        setSelected([]);
-        setActive("");
+        narrowed();
       }}
     />
   );
+  const by = (key: string) => ({
+    value: filters[key] ?? "",
+    onChange: (v: string) => {
+      setFilters((f) => ({ ...f, [key]: v }));
+      narrowed();
+    },
+  });
   const nav =
     "flex h-[30px] w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
   const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute max-lg:hidden";
@@ -239,16 +291,25 @@ export function App() {
           fury
         </div>
         <div className="mb-3.5 flex gap-1.5 max-lg:mb-0">
-          <button
-            type="button"
-            className={css.btn + " flex-1 border border-line bg-panel font-normal text-mute hover:bg-raised"}
-            onClick={() => search.current?.focus()}
-            disabled={prs}
-          >
+          <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute focus-within:border-edge">
             <Icon d={icons.search} />
-            <span className="flex-1 text-left">Search</span>
-            <Kbd>/</Kbd>
-          </button>
+            <input
+              ref={searchBox}
+              type="search"
+              aria-label="Search"
+              placeholder="Search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                narrowed();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.blur();
+              }}
+              className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-ink outline-none placeholder:text-mute"
+            />
+            {!search && <Kbd>/</Kbd>}
+          </label>
           <button
             type="button"
             aria-label="New task"
@@ -267,7 +328,7 @@ export function App() {
             key={name}
             type="button"
             className={nav}
-            aria-current={page === name}
+            aria-current={page === name && !view}
             onClick={() => navigate(name)}
           >
             <Icon d={d} />
@@ -275,13 +336,15 @@ export function App() {
             <span className="text-xs text-mute">{count(name)}</span>
           </button>
         ))}
-        {cfg?.views?.length ? <h2 className={heading}>Views</h2> : null}
-        {cfg?.views?.map((v) => (
+        {views.length ? <h2 className={heading}>Views</h2> : null}
+        {views.map((v) => (
           <button
             key={v.name}
             type="button"
             className={nav}
-            onClick={() => navigate("Tasks", v.query)}
+            title={v.query}
+            aria-current={!inbox && !prs && view === v.name}
+            onClick={() => navigate("Tasks", v.name)}
           >
             <Icon d={icons.view} />
             <span className="flex-1">{v.name}</span>
@@ -322,13 +385,14 @@ export function App() {
           items={scoped as PR[]}
           filter={filter}
           sync={() => write("sync", { repo })}
+          searching={!!search.trim()}
           busy={busy}
         />
       ) : (
         <>
           <main className={css.list}>
             <header className={css.bar}>
-              <h1 className={css.h1}>{page}</h1>
+              <h1 className={css.h1}>{view || page}</h1>
               <span className="text-[13px] text-mute">{rows.length}</span>
               <span className="flex-1" />
               {inbox && (
@@ -353,31 +417,50 @@ export function App() {
             </header>
             <div className={css.filters}>
               {filter}
-              <label htmlFor="query" className="text-xs whitespace-nowrap text-mute">
-                Query
-              </label>
-              <input
-                id="query"
-                ref={search}
-                type="search"
-                aria-label="Search"
-                placeholder={
-                  inbox ? "Filter the Inbox, e.g. type:bug" : "Search tasks or filter, e.g. status:todo"
-                }
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setSelected([]);
-                }}
-                className={css.field + " flex-1 font-mono"}
-              />
+              {!inbox && (
+                <Filter
+                  label="Filter by status"
+                  all="Any status"
+                  options={statuses.map((s) => [s, title(s)])}
+                  {...by("status")}
+                />
+              )}
+              {cfg && (
+                <Filter
+                  label="Filter by priority"
+                  all="Any priority"
+                  options={cfg.priorities.values.map((p) => [p, title(p)])}
+                  {...by("priority")}
+                />
+              )}
+              {cfg?.labels?.map((g) => (
+                <Filter
+                  key={g.name}
+                  label={"Filter by " + g.name}
+                  all={"Any " + g.name}
+                  options={g.values.map((v) => v.name)}
+                  {...by(g.name)}
+                />
+              ))}
+              {filtered && (
+                <button
+                  type="button"
+                  className="cursor-pointer border-0 bg-transparent p-0 text-xs text-mute hover:text-ink"
+                  onClick={() => {
+                    setFilters({});
+                    narrowed();
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
             <div className="flex-1 overflow-auto pb-20">
               {!groups.length && !tasks.error && (
                 <p className={css.empty}>
                   {tasks.isPending
                     ? "Loading…"
-                    : inbox && !query
+                    : inbox && !search && !filtered
                       ? "Inbox is clear"
                       : "No matching tasks"}
                 </p>
