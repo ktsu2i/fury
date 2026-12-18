@@ -57,8 +57,10 @@ export function App() {
     prs = page === "Pull Requests";
   const config = useData<Config>("config");
   const cfg = config.data;
-  const all = useData<Task[]>("tasks?q=is:open,closed", !prs);
-  const pulls = useData<PR[]>("prs", prs);
+  // Both are fetched on every page, so the repository list and its counts
+  // do not depend on which page is open.
+  const all = useData<Task[]>("tasks?q=is:open,closed");
+  const pulls = useData<PR[]>("prs");
   const q = [inbox ? "status:inbox" : "is:open,closed", query]
     .join(" ")
     .trim();
@@ -188,20 +190,27 @@ export function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  const data = prs ? (pulls.data ?? []) : (all.data ?? []);
-  const scoped = data.filter((t) => !repo || t.repo === repo);
-  // Sidebar counts are of open work: no merged or closed PRs, no done or
-  // dismissed tasks.
-  const live: { repo: string }[] = prs
-    ? (pulls.data ?? []).filter((p) => !finished.includes(p.group))
-    : (all.data ?? []).filter((t) => !["done", "dismissed"].includes(t.status));
-  // A fixed order, so picking a repository never moves it (or its color):
-  // fury.yaml's repos as listed, then any others alphabetically, then the
-  // one picked from the URL if no task or PR names it.
+  const scoped = (pulls.data ?? []).filter((p) => !repo || p.repo === repo);
+  // What each page counts: the Inbox its tasks, Tasks the open ones, Pull
+  // Requests the open PRs. No merged or closed PRs, no done or dismissed
+  // tasks.
+  const open = (name: string): { repo: string }[] =>
+    name === "Pull Requests"
+      ? (pulls.data ?? []).filter((p) => !finished.includes(p.group))
+      : (all.data ?? []).filter((t) =>
+          name === "Inbox"
+            ? t.status === "inbox"
+            : !["done", "dismissed"].includes(t.status),
+        );
+  const live = open(page);
+  // The same on every page, and a fixed order, so neither switching pages
+  // nor picking a repository moves one (or its color): fury.yaml's repos as
+  // listed, then those of any task or PR alphabetically, then the one picked
+  // from the URL if nothing names it.
   const repos = [
     ...new Set([
       ...(cfg?.repos ?? []),
-      ...data.map((t) => t.repo).sort(),
+      ...[...(all.data ?? []), ...(pulls.data ?? [])].map((t) => t.repo).sort(),
       repo,
     ]),
   ].filter(Boolean);
@@ -209,17 +218,8 @@ export function App() {
     config.error ?? (prs ? pulls.error : tasks.error) ?? mutation.error;
   const busy = mutation.isPending;
   const count = (name: string) =>
-    name === "Pull Requests"
-      ? pulls.data?.filter(
-          (p) => (!repo || p.repo === repo) && !finished.includes(p.group),
-        ).length
-      : all.data?.filter(
-          (t) =>
-            (!repo || t.repo === repo) &&
-            (name === "Inbox"
-              ? t.status === "inbox"
-              : !["done", "dismissed"].includes(t.status)),
-        ).length;
+    (name === "Pull Requests" ? pulls : all).data &&
+    open(name).filter((t) => !repo || t.repo === repo).length;
   const nav =
     "flex h-[30px] w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
   const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute max-lg:hidden";
@@ -302,7 +302,8 @@ export function App() {
             />
             <span className="flex-1 truncate">{r || "All repositories"}</span>
             <span className="text-xs text-mute">
-              {r ? live.filter((t) => t.repo === r).length : live.length}
+              {(r ? live.filter((t) => t.repo === r).length : live.length) ||
+                null}
             </span>
           </button>
         ))}
@@ -338,7 +339,7 @@ export function App() {
       )}
       {prs ? (
         <PullRequests
-          items={scoped as PR[]}
+          items={scoped}
           sync={() => write("sync", { repo })}
           busy={busy}
         />

@@ -352,31 +352,58 @@ it("keeps the repository list in place when one is picked", async () => {
   state.tasks = [
     { ...task, repo: "org/web" },
     { ...another, repo: "org/api" },
+    { ...another, id: "TASK-3", repo: "org/web", status: "todo" },
   ];
+  state.prs = [{ ...pr, repo: "org/cli" }, { ...merged, repo: "org/api" }];
   events.dispatchEvent(new Event("change"));
   const nav = within(await screen.findByRole("navigation"));
-  const names = () =>
-    nav
-      .getAllByRole("button", { name: /^(All repositories|org\/)/ })
-      .map((b) => b.textContent);
+  const repos = () =>
+    nav.getAllByRole("button", { name: /^(All repositories|org\/)/ });
+  const names = () => repos().map((b) => b.textContent);
+  const colors = () =>
+    repos().map((b) => (b.firstChild as HTMLElement).style.background);
+  // Every page lists the same repositories, those of tasks and PRs alike,
+  // and counts only what it shows; a repository with none shows no count.
   await waitFor(() =>
     expect(names()).toEqual([
       "All repositories2",
-      "org/app0",
+      "org/app",
       "org/api1",
+      "org/cli",
       "org/web1",
     ]),
   );
+  const inboxColors = colors();
+  await user.click(button(/^Tasks/));
+  expect(names()).toEqual([
+    "All repositories3",
+    "org/app",
+    "org/api1",
+    "org/cli",
+    "org/web2",
+  ]);
+  await user.click(button(/Pull Requests/));
+  expect(names()).toEqual([
+    "All repositories1",
+    "org/app",
+    "org/api",
+    "org/cli1",
+    "org/web",
+  ]);
+  expect(colors()).toEqual(inboxColors);
   await user.click(nav.getByRole("button", { name: /org\/web/ }));
   expect(names().map((n) => n!.replace(/\d+$/, ""))).toEqual([
     "All repositories",
     "org/app",
     "org/api",
+    "org/cli",
     "org/web",
   ]);
+  expect(colors()).toEqual(inboxColors);
 });
 it("orders PR groups and folds merged and closed ones", async () => {
   const { user, state, events } = mount();
+  await screen.findByText("Next");
   const at = (n: number, group: string) => ({
     ...pr,
     number: n,
@@ -391,6 +418,7 @@ it("orders PR groups and folds merged and closed ones", async () => {
     at(8, "draft"),
     at(9, "ready_to_merge"),
   ];
+  events.dispatchEvent(new Event("change"));
   await user.click(button(/Pull Requests/));
   const bands = () =>
     screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
