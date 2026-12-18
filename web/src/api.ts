@@ -53,7 +53,14 @@ export async function request<T>(path: string, data?: object): Promise<T> {
         }
       : undefined,
   );
-  const result = await response.json();
+  // Errors from the server's own checks (host, origin) are plain text.
+  const text = await response.text();
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch {
+    throw new Error(text.trim() || response.statusText);
+  }
   if (!response.ok) throw new Error(result.error);
   return result;
 }

@@ -68,11 +68,19 @@ function mount() {
     },
   );
   Element.prototype.scrollIntoView = vi.fn();
-  const state = { tasks: [task, another], prs: [pr, merged], fail: false };
+  const state = {
+    tasks: [task, another],
+    prs: [pr, merged],
+    fail: false as boolean | "text" | "empty",
+  };
   const post = vi.fn();
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
     if (opts) {
       post(path, JSON.parse(String(opts.body)));
+      if (state.fail === "text")
+        return new Response("forbidden origin\n", { status: 403 });
+      if (state.fail === "empty")
+        return new Response("", { status: 502, statusText: "Bad Gateway" });
       if (state.fail)
         return Response.json({ error: "stale edit" }, { status: 409 });
     }
@@ -266,4 +274,15 @@ it("accepts and dismisses from the selection bar, the detail pane and keys", asy
   await last(["TASK-1"], "dismissed");
   await user.click(button(/Search/));
   expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+it("shows plain-text server errors as they are", async () => {
+  const { state } = mount();
+  await screen.findByText("Next");
+  state.fail = "text";
+  key("a");
+  expect(await screen.findByRole("alert")).toHaveTextContent("forbidden origin");
+  state.fail = "empty";
+  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  key("a");
+  await screen.findByText("Bad Gateway");
 });

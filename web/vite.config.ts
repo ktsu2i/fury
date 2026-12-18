@@ -13,6 +13,11 @@ export default defineConfig({
       "/api": {
         target: api,
         changeOrigin: true,
+        // fury refuses writes from other origins; this page is its own.
+        configure: (proxy) =>
+          proxy.on("proxyReq", (req) => {
+            if (req.getHeader("origin")) req.setHeader("origin", api);
+          }),
       },
     },
   },
