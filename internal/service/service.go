@@ -79,3 +79,5 @@ FROM tasks t WHERE t.id = ?`, taskID)
 }
 
 func sqlNullInt(v int64) sql.NullInt64 { return sql.NullInt64{Int64: v, Valid: v != 0} }
+
+func sqlNullString(v string) sql.NullString { return sql.NullString{String: v, Valid: v != ""} }
