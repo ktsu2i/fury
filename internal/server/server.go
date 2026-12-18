@@ -4,7 +4,6 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -148,6 +147,3 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 func writeError(w http.ResponseWriter, status int, err error) {
 	writeJSON(w, status, ErrorResponse{Error: err.Error()})
 }
-
-// Run starts background work (change notifications and PR sync) until ctx ends.
-func (s *Server) Run(ctx context.Context) { <-ctx.Done() }
