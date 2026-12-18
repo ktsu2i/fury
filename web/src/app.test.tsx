@@ -332,3 +332,32 @@ it("folds done and dismissed tasks and restores them", async () => {
     screen.queryAllByRole("button", { expanded: false }),
   ).toHaveLength(0);
 });
+it("keeps the repository list in place when one is picked", async () => {
+  const { user, state, events } = mount();
+  await screen.findByText("Next");
+  state.tasks = [
+    { ...task, repo: "org/web" },
+    { ...another, repo: "org/api" },
+  ];
+  events.dispatchEvent(new Event("change"));
+  const nav = within(await screen.findByRole("navigation"));
+  const names = () =>
+    nav
+      .getAllByRole("button", { name: /^(All repositories|org\/)/ })
+      .map((b) => b.textContent);
+  await waitFor(() =>
+    expect(names()).toEqual([
+      "All repositories2",
+      "org/app0",
+      "org/api1",
+      "org/web1",
+    ]),
+  );
+  await user.click(nav.getByRole("button", { name: /org\/web/ }));
+  expect(names().map((n) => n!.replace(/\d+$/, ""))).toEqual([
+    "All repositories",
+    "org/app",
+    "org/api",
+    "org/web",
+  ]);
+});

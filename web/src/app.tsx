@@ -190,8 +190,15 @@ export function App() {
   });
   const data = prs ? (pulls.data ?? []) : (all.data ?? []);
   const scoped = data.filter((t) => !repo || t.repo === repo);
+  // A fixed order, so picking a repository never moves it (or its color):
+  // fury.yaml's repos as listed, then any others alphabetically, then the
+  // one picked from the URL if no task or PR names it.
   const repos = [
-    ...new Set([repo, ...(cfg?.repos ?? []), ...data.map((t) => t.repo)]),
+    ...new Set([
+      ...(cfg?.repos ?? []),
+      ...data.map((t) => t.repo).sort(),
+      repo,
+    ]),
   ].filter(Boolean);
   const error =
     config.error ?? (prs ? pulls.error : tasks.error) ?? mutation.error;
