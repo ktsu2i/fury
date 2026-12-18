@@ -22,6 +22,7 @@ func newTaskCmd(a *app) *cobra.Command {
 		newTaskDismissCmd(a),
 		newTaskSeenCmd(a),
 		newTaskSearchCmd(a),
+		newTaskClaimCmd(a),
 	)
 	return cmd
 }

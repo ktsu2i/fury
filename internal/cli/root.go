@@ -16,8 +16,9 @@ var Version = "dev"
 
 // exitError carries an exit code without printing usage.
 type exitError struct {
-	code int
-	err  error
+	code  int
+	err   error
+	quiet bool // the command already printed what happened
 }
 
 func (e *exitError) Error() string { return e.err.Error() }
@@ -82,11 +83,14 @@ const (
 func Execute() {
 	cmd := NewRootCmd(os.Stdout, os.Stderr)
 	if err := cmd.ExecuteContext(context.Background()); err != nil {
-		fmt.Fprintln(os.Stderr, "Error:", err)
 		var ee *exitError
 		if errors.As(err, &ee) {
+			if !ee.quiet {
+				fmt.Fprintln(os.Stderr, "Error:", err)
+			}
 			os.Exit(ee.code)
 		}
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
