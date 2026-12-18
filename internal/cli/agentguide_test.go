@@ -1,8 +1,9 @@
 package cli
 
 import (
-	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestAgentGuide(t *testing.T) {
@@ -10,13 +11,10 @@ func TestAgentGuide(t *testing.T) {
 	e.mustRun("init")
 	out := e.mustRun("agent-guide")
 	for _, want := range []string{"Repository: ktsu2i/blog", "`type:bug` Fix a defect", "high > medium > low", "fury task claim --next"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("guide missing %q", want)
-		}
+		assert.Contains(t, out, want, "guide")
 	}
-	if _, err := e.runIn(t.TempDir(), "", "agent-guide"); err != nil {
-		t.Errorf("outside repo: %v", err)
-	}
+	_, err := e.runIn(t.TempDir(), "", "agent-guide")
+	assert.NoError(t, err, "outside repo")
 }
 
 func TestViewForAgent(t *testing.T) {
@@ -27,9 +25,7 @@ func TestViewForAgent(t *testing.T) {
 	e.mustRun("task", "claim", "TASK-1")
 	out := e.mustRun("task", "view", "TASK-1", "--for-agent")
 	for _, want := range []string{"# Fix refresh token", "Tell expired tokens apart", "check session.ts too", "`fury/TASK-1-fix-refresh-token`", "Task-ID: TASK-1"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("prompt missing %q:\n%s", want, out)
-		}
+		assert.Contains(t, out, want, "prompt")
 	}
 }
 

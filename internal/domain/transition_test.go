@@ -1,6 +1,10 @@
 package domain
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestTransition(t *testing.T) {
 	ok := []struct {
@@ -17,9 +21,7 @@ func TestTransition(t *testing.T) {
 		{StatusInProgress, StatusTodo, TriggerRequeue},
 	}
 	for _, c := range ok {
-		if err := Transition(c.from, c.to, c.by); err != nil {
-			t.Errorf("%s %s→%s: %v", c.by, c.from, c.to, err)
-		}
+		assert.NoError(t, Transition(c.from, c.to, c.by), "%s %s→%s", c.by, c.from, c.to)
 	}
 	bad := []struct {
 		from, to Status
@@ -31,8 +33,7 @@ func TestTransition(t *testing.T) {
 		{StatusDone, StatusTodo, TriggerRequeue},
 	}
 	for _, c := range bad {
-		if err := Transition(c.from, c.to, c.by); err == nil {
-			t.Errorf("%s %s→%s should fail", c.by, c.from, c.to)
-		}
+		err := Transition(c.from, c.to, c.by)
+		assert.Error(t, err, "%s %s→%s should fail", c.by, c.from, c.to)
 	}
 }

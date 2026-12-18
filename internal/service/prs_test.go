@@ -6,6 +6,8 @@ import (
 	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPRsDatabaseFailures(t *testing.T) {
@@ -43,26 +45,22 @@ func TestPRsDatabaseFailures(t *testing.T) {
 func TestListPRsEdges(t *testing.T) {
 	f := newFx(t)
 	prs, err := f.svc.ListPRs(f.ctx, service.PRListOptions{})
-	if err != nil || len(prs) != 0 {
-		t.Errorf("no PRs: %v %v", prs, err)
-	}
+	require.NoError(t, err, "no PRs: %v", prs)
+	assert.Len(t, prs, 0, "no PRs: %v %v", prs, err)
 	gh := &fakeGH{prs: []github.PR{pr(2, "closed", "x", ""), pr(1, "closed", "y", "")}}
-	if _, err := f.svc.SyncPRs(f.ctx, gh, f.repo.ID, true); err != nil {
-		t.Fatal(err)
-	}
+	_, err = f.svc.SyncPRs(f.ctx, gh, f.repo.ID, true)
+	require.NoError(t, err)
 	prs, err = f.svc.ListPRs(f.ctx, service.PRListOptions{Groups: []domain.PRGroup{domain.GroupClosed, domain.GroupReadyToMerge}, Limit: 1})
-	if err != nil || len(prs) != 1 {
-		t.Errorf("closed + ready, limit 1: %v %v", prs, err)
-	}
+	require.NoError(t, err, "closed + ready, limit 1: %v", prs)
+	assert.Len(t, prs, 1, "closed + ready, limit 1: %v %v", prs, err)
 	for in, want := range map[string]domain.PRGroup{
 		"ready": domain.GroupReadyToMerge, "needs-review": domain.GroupNeedsMyReview, "fixes": domain.GroupNeedsFixes,
 		"ci": domain.GroupWaitingForCI, "draft": domain.GroupDraft, "merged": domain.GroupMerged, "closed": domain.GroupClosed,
 	} {
-		if g, err := service.ParsePRGroup(in); g != want || err != nil {
-			t.Errorf("ParsePRGroup(%q) = %v %v", in, g, err)
-		}
+		g, err := service.ParsePRGroup(in)
+		require.Equal(t, want, g, "ParsePRGroup(%q) = %v %v", in, g, err)
+		assert.NoError(t, err, "ParsePRGroup(%q) = %v", in, g)
 	}
-	if _, err := service.ParsePRGroup("x"); err == nil {
-		t.Error("unknown group should fail")
-	}
+	_, err = service.ParsePRGroup("x")
+	assert.Error(t, err, "unknown group should fail")
 }

@@ -3,27 +3,24 @@ package query_test
 import (
 	"context"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/ktsu2i/fury/internal/query"
 	"github.com/ktsu2i/fury/internal/store"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCompileAgainstDB(t *testing.T) {
 	ctx := context.Background()
 	db, err := store.Open(ctx, filepath.Join(t.TempDir(), "fury.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	defer db.Close()
 	exec := func(q string, args ...any) {
 		t.Helper()
-		if _, err := db.ExecContext(ctx, q, args...); err != nil {
-			t.Fatal(err)
-		}
+		_, err := db.ExecContext(ctx, q, args...)
+		require.NoError(t, err)
 	}
 	exec(`INSERT INTO repositories (id, remote_url, owner, name, created_at) VALUES (1,'github.com/k/blog','k','blog',''),(2,'github.com/k/api','k','api','')`)
 	tasks := []struct {
@@ -69,17 +66,11 @@ func TestCompileAgainstDB(t *testing.T) {
 		"area:auth":                      {4},
 	} {
 		q, err := query.Parse(src)
-		if err != nil {
-			t.Fatalf("%q: %v", src, err)
-		}
+		require.NoError(t, err, "%q", src)
 		c, err := q.Compile(now)
-		if err != nil {
-			t.Fatalf("%q: %v", src, err)
-		}
+		require.NoError(t, err, "%q", src)
 		got := run(t, db, c)
-		if !slices.Equal(got, want) {
-			t.Errorf("%q: got %v, want %v (where %s)", src, got, want, c.Where)
-		}
+		assert.Equal(t, want, got, "%q: got %v, want %v (where %s)", src, got, want, c.Where)
 	}
 }
 
@@ -94,12 +85,9 @@ func TestCompileEdges(t *testing.T) {
 		`is:closed`,
 	} {
 		q, err := query.Parse(s)
-		if err != nil {
-			t.Fatalf("%q: %v", s, err)
-		}
-		if _, err := q.Compile(now); err != nil {
-			t.Errorf("%q: %v", s, err)
-		}
+		require.NoError(t, err, "%q", s)
+		_, err = q.Compile(now)
+		assert.NoError(t, err, "%q", s)
 	}
 	for _, s := range []string{
 		`status:bogus`, `id:x`, `created:x..today`, `created:today..x`, `created:>x`, `created:x`, `sort:created,updated`,
@@ -109,12 +97,10 @@ func TestCompileEdges(t *testing.T) {
 		if err != nil {
 			continue
 		}
-		if _, err := q.Compile(now); err == nil {
-			t.Errorf("%q: expected a compile error", s)
-		}
+		_, err = q.Compile(now)
+		assert.Error(t, err, "%q: expected a compile error", s)
 	}
 	q, _ := query.Parse(`is:seen`)
-	if c, _ := q.Compile(now); !strings.Contains(c.Where, "seen_at IS NOT NULL") {
-		t.Errorf("is:seen: %s", c.Where)
-	}
+	c, _ := q.Compile(now)
+	assert.Contains(t, c.Where, "seen_at IS NOT NULL", "is:seen")
 }

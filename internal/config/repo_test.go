@@ -2,12 +2,14 @@ package config
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseRemote(t *testing.T) {
@@ -20,59 +22,43 @@ func TestParseRemote(t *testing.T) {
 		"ssh://git@example.com:2222/a/b/c.git":     "example.com/a/b/c",
 	} {
 		r, err := ParseRemote(in)
-		if err != nil {
-			t.Errorf("%s: %v", in, err)
+		if !assert.NoError(t, err, in) {
 			continue
 		}
-		if r.RemoteURL != want {
-			t.Errorf("%s: got %s, want %s", in, r.RemoteURL, want)
-		}
+		assert.Equal(t, want, r.RemoteURL, "%s: got %s", in, r.RemoteURL)
 	}
-	if _, err := ParseRemote("nonsense"); err == nil {
-		t.Error("expected error")
-	}
+	_, err := ParseRemote("nonsense")
+	assert.Error(t, err, "expected error")
 }
 
 func TestDetectRepo(t *testing.T) {
 	dir := t.TempDir()
 	run := func(args ...string) {
 		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, "git %v: %v %s", args, err, out)
 	}
 	run("init", "-q")
 	run("remote", "add", "origin", "git@github.com:ktsu2i/blog.git")
 	sub := filepath.Join(dir, "a", "b")
-	if err := os.MkdirAll(sub, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.MkdirAll(sub, 0o755))
 	r, err := DetectRepo(context.Background(), sub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r.FullName() != "ktsu2i/blog" {
-		t.Errorf("got %+v", r)
-	}
+	require.NoError(t, err)
+	assert.Equal(t, "ktsu2i/blog", r.FullName(), "got %+v", r)
 	real, _ := filepath.EvalSymlinks(dir)
-	if r.Root != real && !strings.HasSuffix(r.Root, filepath.Base(dir)) {
-		t.Errorf("root = %s, want %s", r.Root, real)
-	}
+	assert.True(t, r.Root == real || strings.HasSuffix(r.Root, filepath.Base(dir)), "root = %s, want %s", r.Root, real)
 	// Without origin the first remote is used; a remote without a URL, or
 	// none at all, fails.
 	run("remote", "rename", "origin", "upstream")
-	if r, err := DetectRepo(context.Background(), dir); err != nil || r.FullName() != "ktsu2i/blog" {
-		t.Errorf("upstream only: %+v %v", r, err)
-	}
+	r, err = DetectRepo(context.Background(), dir)
+	require.NoError(t, err, "upstream only: %+v", r)
+	assert.Equal(t, "ktsu2i/blog", r.FullName(), "upstream only: %+v %v", r, err)
 	run("remote", "remove", "upstream")
-	if _, err := DetectRepo(context.Background(), dir); err == nil {
-		t.Error("no remote should fail")
-	}
+	_, err = DetectRepo(context.Background(), dir)
+	assert.Error(t, err, "no remote should fail")
 	run("config", "remote.foo.fetch", "+refs/heads/*:refs/remotes/foo/*")
-	if _, err := DetectRepo(context.Background(), dir); err == nil {
-		t.Error("a remote without a URL should fail")
-	}
-	if _, err := DetectRepo(context.Background(), t.TempDir()); !errors.Is(err, ErrNotRepository) {
-		t.Errorf("expected ErrNotRepository, got %v", err)
-	}
+	_, err = DetectRepo(context.Background(), dir)
+	assert.Error(t, err, "a remote without a URL should fail")
+	_, err = DetectRepo(context.Background(), t.TempDir())
+	assert.ErrorIs(t, err, ErrNotRepository, "expected ErrNotRepository")
 }

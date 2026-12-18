@@ -3,9 +3,11 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParse(t *testing.T) {
@@ -29,34 +31,24 @@ views:
 pr_sync:
   interval: 2m
 `))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(c.Labels) != 2 || c.Labels[0].Name != "type" || c.Labels[1].Name != "area" {
-		t.Fatalf("labels order not kept: %+v", c.Labels)
-	}
-	if !c.Labels[0].Single || c.Labels[0].Values[1].Description != "New feature" {
-		t.Errorf("label group parsed wrong: %+v", c.Labels[0])
-	}
-	if c.Priorities.Default != "p1" || c.PRSync.Interval != 2*time.Minute {
-		t.Errorf("got %+v %v", c.Priorities, c.PRSync.Interval)
-	}
-	if err := c.CheckLabel("type", "bug"); err != nil {
-		t.Error(err)
-	}
-	if err := c.CheckLabel("type", "nope"); err == nil {
-		t.Error("undefined label should fail")
-	}
+	require.NoError(t, err)
+	require.Len(t, c.Labels, 2, "labels order not kept")
+	require.Equal(t, "type", c.Labels[0].Name, "labels order not kept: %+v", c.Labels)
+	require.Equal(t, "area", c.Labels[1].Name, "labels order not kept: %+v", c.Labels)
+	require.True(t, c.Labels[0].Single, "label group parsed wrong: %+v", c.Labels[0])
+	assert.Equal(t, "New feature", c.Labels[0].Values[1].Description, "label group parsed wrong: %+v", c.Labels[0])
+	require.Equal(t, "p1", c.Priorities.Default, "got %+v %v", c.Priorities, c.PRSync.Interval)
+	assert.Equal(t, 2*time.Minute, c.PRSync.Interval, "got %+v", c.Priorities)
+	assert.NoError(t, c.CheckLabel("type", "bug"))
+	err = c.CheckLabel("type", "nope")
+	assert.Error(t, err, "undefined label should fail")
 }
 
 func TestParseDefaults(t *testing.T) {
 	c, err := Parse([]byte(""))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.Priorities.Default != "medium" || c.PRSync.Interval != DefaultPRSyncInterval {
-		t.Errorf("defaults wrong: %+v", c)
-	}
+	require.NoError(t, err)
+	require.Equal(t, "medium", c.Priorities.Default, "defaults wrong: %+v", c)
+	assert.Equal(t, DefaultPRSyncInterval, c.PRSync.Interval, "defaults wrong: %+v", c)
 }
 
 func TestParseErrors(t *testing.T) {
@@ -78,55 +70,46 @@ func TestParseErrors(t *testing.T) {
 		"priorities":   "priorities:\n  values: [P1, p2, p2]\n",
 		"bad interval": "pr_sync:\n  interval: soon\n",
 	} {
-		if _, err := Parse([]byte(src)); err == nil {
-			t.Errorf("%s: expected error", name)
-		}
+		_, err := Parse([]byte(src))
+		assert.Error(t, err, "%s: expected error", name)
 	}
 }
 
 func TestValidateEmptyPriorities(t *testing.T) {
 	c := Default()
 	c.Priorities.Values = nil
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "must not be empty") {
-		t.Errorf("got %v", err)
-	}
-	if c.HasPriority("medium") {
-		t.Error("no priorities are defined")
-	}
+	err := c.Validate()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "must not be empty", "got %v", err)
+	assert.False(t, c.HasPriority("medium"), "no priorities are defined")
 	c = Default()
 	g := LabelGroup{Name: "type", Values: []LabelValue{{Name: "bug"}}}
 	c.Labels = []LabelGroup{g, g}
-	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "duplicate group") {
-		t.Errorf("got %v", err)
-	}
+	err = c.Validate()
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "duplicate group", "got %v", err)
 }
 
 func TestPriorityDefaultsToMiddle(t *testing.T) {
 	c, err := Parse([]byte("priorities:\n  values: [p0, p1, p2]\n"))
-	if err != nil || c.Priorities.Default != "p1" {
-		t.Errorf("got %+v %v", c, err)
-	}
-	if err := c.CheckLabel("type", "bug"); err == nil {
-		t.Error("an undefined group should fail")
-	}
+	require.NoError(t, err, "got %+v", c)
+	assert.Equal(t, "p1", c.Priorities.Default, "got %+v %v", c, err)
+	err = c.CheckLabel("type", "bug")
+	assert.Error(t, err, "an undefined group should fail")
 }
 
 func TestLoad(t *testing.T) {
-	if c, err := Load(t.TempDir()); err != nil || c.Priorities.Default != "medium" {
-		t.Errorf("missing file: %v", err)
-	}
+	c, err := Load(t.TempDir())
+	require.NoError(t, err, "missing file")
+	assert.Equal(t, "medium", c.Priorities.Default, "missing file: %v", err)
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, FileName), []byte("template: x\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if c, err := Load(dir); err != nil || c.Template != "x" || !c.HasPriority("low") {
-		t.Errorf("fury.yaml: %+v %v", c, err)
-	}
+	require.NoError(t, os.WriteFile(filepath.Join(dir, FileName), []byte("template: x\n"), 0o644))
+	c, err = Load(dir)
+	require.NoError(t, err, "fury.yaml: %+v", c)
+	require.Equal(t, "x", c.Template, "fury.yaml: %+v %v", c, err)
+	assert.True(t, c.HasPriority("low"), "fury.yaml: %+v %v", c, err)
 	dir = t.TempDir()
-	if err := os.Mkdir(filepath.Join(dir, FileName), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := Load(dir); err == nil {
-		t.Error("an unreadable fury.yaml should fail")
-	}
+	require.NoError(t, os.Mkdir(filepath.Join(dir, FileName), 0o755))
+	_, err = Load(dir)
+	assert.Error(t, err, "an unreadable fury.yaml should fail")
 }

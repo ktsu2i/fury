@@ -10,6 +10,8 @@ import (
 	"testing/iotest"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTaskCreate(t *testing.T) {
@@ -17,34 +19,26 @@ func TestTaskCreate(t *testing.T) {
 	e.mustRun("init")
 
 	out := e.mustRun("task", "create", "Show RSS dates in JST", "-l", "type:bug", "-p", "high")
-	if !strings.HasPrefix(out, "TASK-1\t") {
-		t.Errorf("unexpected output %q", out)
-	}
+	assert.True(t, strings.HasPrefix(out, "TASK-1\t"), "unexpected output %q", out)
 
 	out, err := e.runIn(e.repo, `[{"title":"A","labels":["type:test"]},{"title":"B","status":"todo"}]`, "task", "create", "--stdin", "--json")
-	if err != nil {
-		t.Fatal(err, out)
-	}
+	require.NoError(t, err, out)
 	var list []service.Task
-	if err := json.Unmarshal([]byte(out), &list); err != nil {
-		t.Fatal(err, out)
-	}
-	if len(list) != 2 || list[0].ID != "TASK-2" || list[1].Status != "todo" || list[0].Labels[0] != "type:test" {
-		t.Errorf("unexpected %+v", list)
-	}
+	require.NoError(t, json.Unmarshal([]byte(out), &list), out)
+	require.Len(t, list, 2, "unexpected")
+	require.Equal(t, "TASK-2", list[0].ID, "unexpected %+v", list)
+	require.Equal(t, "todo", list[1].Status, "unexpected %+v", list)
+	assert.Equal(t, "type:test", list[0].Labels[0], "unexpected %+v", list)
 
 	md := filepath.Join(t.TempDir(), "task.md")
-	if err := os.WriteFile(md, []byte("---\nlabels: [type:docs]\npriority: low\n---\n# Write the README\n\nDescribe the steps\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, os.WriteFile(md, []byte("---\nlabels: [type:docs]\npriority: low\n---\n# Write the README\n\nDescribe the steps\n"), 0o644))
 	out = e.mustRun("task", "create", "--file", md, "--json")
 	var one service.Task
-	if err := json.Unmarshal([]byte(out), &one); err != nil {
-		t.Fatal(err, out)
-	}
-	if one.Title != "Write the README" || one.Body != "Describe the steps\n" || one.Priority != "low" || one.Labels[0] != "type:docs" {
-		t.Errorf("unexpected %+v", one)
-	}
+	require.NoError(t, json.Unmarshal([]byte(out), &one), out)
+	require.Equal(t, "Write the README", one.Title, "unexpected %+v", one)
+	require.Equal(t, "Describe the steps\n", one.Body, "unexpected %+v", one)
+	require.Equal(t, "low", one.Priority, "unexpected %+v", one)
+	assert.Equal(t, "type:docs", one.Labels[0], "unexpected %+v", one)
 
 	for name, args := range map[string][]string{
 		"unknown label":    {"task", "create", "x", "-l", "type:nope"},
@@ -53,9 +47,8 @@ func TestTaskCreate(t *testing.T) {
 		"bad status":       {"task", "create", "x", "-s", "done"},
 		"no title":         {"task", "create"},
 	} {
-		if _, err := e.run(args...); err == nil {
-			t.Errorf("%s: expected error", name)
-		}
+		_, err := e.run(args...)
+		assert.Error(t, err, "%s: expected error", name)
 	}
 }
 
@@ -70,9 +63,7 @@ func TestTaskCreateInputs(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, content string) string {
 		p := filepath.Join(dir, name)
-		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, os.WriteFile(p, []byte(content), 0o644))
 		return p
 	}
 	body := write("body.md", "the body\n")

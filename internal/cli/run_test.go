@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRunLifecycle(t *testing.T) {
@@ -20,42 +22,30 @@ func TestRunLifecycle(t *testing.T) {
 
 	out := e.mustRun("run", "update", "TASK-1", "--session-url", "https://example.com/s/1", "--extend", "2h", "--json")
 	var r service.Run
-	if err := json.Unmarshal([]byte(out), &r); err != nil {
-		t.Fatal(err, out)
-	}
-	if r.SessionURL != "https://example.com/s/1" || r.ID != 1 {
-		t.Errorf("update: %+v", r)
-	}
+	require.NoError(t, json.Unmarshal([]byte(out), &r), out)
+	require.Equal(t, "https://example.com/s/1", r.SessionURL, "update: %+v", r)
+	assert.Equal(t, int64(1), r.ID, "update: %+v", r)
 	out = e.mustRun("run", "list", "--active", "--compact")
-	if strings.Count(out, "\n") != 2 {
-		t.Errorf("active runs:\n%s", out)
-	}
+	assert.Equal(t, 2, strings.Count(out, "\n"), "active runs:\n%s", out)
 
 	// release: task back to todo with a note.
 	e.mustRun("run", "release", "2", "-m", "needs a dependency first")
 	out = e.mustRun("task", "view", "TASK-2")
-	if !strings.Contains(out, "· todo ·") || !strings.Contains(out, "needs a dependency first") {
-		t.Errorf("release:\n%s", out)
-	}
+	require.Contains(t, out, "· todo ·", "release")
+	assert.Contains(t, out, "needs a dependency first", "release")
 
 	// finish without a PR: still in progress, now stalled.
 	e.mustRun("run", "finish", "TASK-1")
 	out = e.mustRun("task", "list", "-q", "is:stalled", "--compact")
-	if !strings.Contains(out, "TASK-1") || !strings.Contains(out, "[stalled]") {
-		t.Errorf("stalled:\n%s", out)
-	}
-	if _, err := e.run("run", "finish", "TASK-1"); err == nil {
-		t.Error("finishing twice should fail")
-	}
+	require.Contains(t, out, "TASK-1", "stalled")
+	assert.Contains(t, out, "[stalled]", "stalled")
+	_, err := e.run("run", "finish", "TASK-1")
+	assert.Error(t, err, "finishing twice should fail")
 	out = e.mustRun("run", "list", "--active", "--compact")
-	if strings.TrimSpace(out) != "" {
-		t.Errorf("no active runs expected:\n%s", out)
-	}
+	assert.Equal(t, "", strings.TrimSpace(out), "no active runs expected:\n%s", out)
 	// Claimed again after release.
 	out = e.mustRun("task", "claim", "--next", "--compact")
-	if !strings.HasPrefix(out, "TASK-2 ") {
-		t.Errorf("reclaim: %s", out)
-	}
+	assert.True(t, strings.HasPrefix(out, "TASK-2 "), "reclaim: %s", out)
 }
 
 func TestRunDatabaseFailures(t *testing.T) {
@@ -73,30 +63,25 @@ func TestRunCommandCases(t *testing.T) {
 		{name: "run update nothing", args: []string{"run", "update", "TASK-3"}, err: "--session-url"},
 		{name: "run list json", args: []string{"run", "list", "--json"}, out: `"agent": "claude"`},
 		{name: "run list none", args: []string{"run", "list", "--active"}, out: "No Runs", before: func(t *testing.T, e *testEnv) {
-			if _, err := e.svc.FinishRun(context.Background(), 1, "", "claude"); err != nil {
-				t.Fatal(err)
-			}
+			_, err := e.svc.FinishRun(context.Background(), 1, "", "claude")
+			require.NoError(t, err)
 		}},
 		{name: "run list compact expired", args: []string{"run", "list", "--compact"}, out: "[expired]", before: func(t *testing.T, e *testEnv) {
-			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
-				t.Fatal(err)
-			}
+			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
 		}},
 		{name: "run list text expired", args: []string{"run", "list"}, out: "(expired)", before: func(t *testing.T, e *testEnv) {
-			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
-				t.Fatal(err)
-			}
+			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
 		}},
 		{name: "run list finished", args: []string{"run", "list"}, out: "finished", before: func(t *testing.T, e *testEnv) {
-			if _, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond}); err != nil {
-				t.Fatal(err)
-			}
+			_, err := e.svc.Claim(context.Background(), service.ClaimOptions{TaskID: 2, Agent: "claude", Lease: time.Nanosecond})
+			require.NoError(t, err)
 			time.Sleep(time.Millisecond)
-			if _, err := e.svc.FinishRun(context.Background(), 1, "", "claude"); err != nil {
-				t.Fatal(err)
-			}
+			_, err = e.svc.FinishRun(context.Background(), 1, "", "claude")
+			require.NoError(t, err)
 		}},
 	})
 }

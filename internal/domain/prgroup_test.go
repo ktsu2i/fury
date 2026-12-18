@@ -1,6 +1,10 @@
 package domain
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestGroupOf(t *testing.T) {
 	cases := []struct {
@@ -21,14 +25,12 @@ func TestGroupOf(t *testing.T) {
 		{"no ci no review", PRFacts{State: "open", CI: "none"}, GroupNeedsMyReview},
 	}
 	for _, c := range cases {
-		if got := GroupOf(c.in); got != c.want {
-			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
-		}
+		got := GroupOf(c.in)
+		assert.Equal(t, c.want, got, "%s: got %s", c.name, got)
 	}
 }
 
 func TestUnknownGroupLabel(t *testing.T) {
-	if got := PRGroup("custom").Label(); got != "custom" {
-		t.Errorf("got %q", got)
-	}
+	got := PRGroup("custom").Label()
+	assert.Equal(t, "custom", got)
 }

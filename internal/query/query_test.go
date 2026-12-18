@@ -2,45 +2,32 @@ package query_test
 
 import (
 	"database/sql"
-	"slices"
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/query"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParse(t *testing.T) {
 	q, err := query.Parse(`status:todo,in-progress -type:bug "refresh token" repo:ktsu2i/blog area:"auth flow" sort:priority`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(q.Terms) != 6 {
-		t.Fatalf("terms: %+v", q.Terms)
-	}
-	if q.Terms[0].Key != "status" || !slices.Equal(q.Terms[0].Values, []string{"todo", "in-progress"}) {
-		t.Errorf("status term: %+v", q.Terms[0])
-	}
-	if !q.Terms[1].Neg || q.Terms[1].Key != "type" {
-		t.Errorf("negated label: %+v", q.Terms[1])
-	}
-	if q.Terms[2].Text != "refresh token" {
-		t.Errorf("phrase: %+v", q.Terms[2])
-	}
-	if q.Terms[4].Values[0] != "auth flow" {
-		t.Errorf("quoted value: %+v", q.Terms[4])
-	}
-	if q.Sort() != "priority" || !q.FiltersStatus() {
-		t.Error("sort / status detection")
-	}
+	require.NoError(t, err)
+	require.Len(t, q.Terms, 6, "terms")
+	require.Equal(t, "status", q.Terms[0].Key, "status term: %+v", q.Terms[0])
+	assert.Equal(t, []string{"todo", "in-progress"}, q.Terms[0].Values, "status term: %+v", q.Terms[0])
+	require.True(t, q.Terms[1].Neg, "negated label: %+v", q.Terms[1])
+	assert.Equal(t, "type", q.Terms[1].Key, "negated label: %+v", q.Terms[1])
+	assert.Equal(t, "refresh token", q.Terms[2].Text, "phrase: %+v", q.Terms[2])
+	assert.Equal(t, "auth flow", q.Terms[4].Values[0], "quoted value: %+v", q.Terms[4])
+	require.Equal(t, "priority", q.Sort(), "sort / status detection")
+	assert.True(t, q.FiltersStatus(), "sort / status detection")
 	for _, bad := range []string{`"unclosed`, `is:nope`, `status:`, `sort:x`} {
-		if _, err := query.Parse(bad); err == nil {
-			t.Errorf("%q: expected error", bad)
-		}
+		_, err := query.Parse(bad)
+		assert.Error(t, err, "%q: expected error", bad)
 	}
 	// A URL-ish word with a colon but an odd key stays free text.
 	q, _ = query.Parse(`src/auth/refresh.ts`)
-	if q.Terms[0].Text != "src/auth/refresh.ts" {
-		t.Errorf("path as text: %+v", q.Terms[0])
-	}
+	assert.Equal(t, "src/auth/refresh.ts", q.Terms[0].Text, "path as text: %+v", q.Terms[0])
 }
 
 func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
@@ -50,16 +37,12 @@ func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
 		q += " WHERE " + c.Where
 	}
 	rows, err := db.Query(q+" ORDER BY t.id", c.Args...)
-	if err != nil {
-		t.Fatalf("%s: %v", q, err)
-	}
+	require.NoError(t, err, "%s", q)
 	defer rows.Close()
 	var out []int64
 	for rows.Next() {
 		var id int64
-		if err := rows.Scan(&id); err != nil {
-			t.Fatal(err)
-		}
+		require.NoError(t, rows.Scan(&id))
 		out = append(out, id)
 	}
 	return out
@@ -67,11 +50,11 @@ func run(t *testing.T, db *sql.DB, c query.SQL) []int64 {
 
 func TestQueryHelpers(t *testing.T) {
 	q, _ := query.Parse(`a+b:c is:closed`)
-	if q.Terms[0].Text != "a+b:c" || !q.FiltersStatus() {
-		t.Errorf("terms: %+v", q.Terms)
-	}
+	require.Equal(t, "a+b:c", q.Terms[0].Text, "terms: %+v", q.Terms)
+	assert.True(t, q.FiltersStatus(), "terms: %+v", q.Terms)
 	q, _ = query.Parse(`is:seen`)
-	if q.FiltersStatus() || q.Sort() != "" || !q.HasKey("is") || q.HasKey("repo") {
-		t.Error("is:seen: no status filter, no sort, only the is key")
-	}
+	require.False(t, q.FiltersStatus(), "is:seen: no status filter, no sort, only the is key")
+	require.Equal(t, "", q.Sort(), "is:seen: no status filter, no sort, only the is key")
+	require.True(t, q.HasKey("is"), "is:seen: no status filter, no sort, only the is key")
+	assert.False(t, q.HasKey("repo"), "is:seen: no status filter, no sort, only the is key")
 }

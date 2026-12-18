@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestTasksDatabaseFailures(t *testing.T) {
@@ -24,16 +26,15 @@ func TestTasksDatabaseFailures(t *testing.T) {
 func TestCreateTaskValidation(t *testing.T) {
 	f := newFx(t)
 	_, err := f.svc.CreateTask(f.ctx, f.repo, f.cfg, service.CreateTaskInput{Title: " "}, "me")
-	wantErr(t, "empty title", err, "title is required")
+	assert.ErrorContains(t, err, "title is required", "empty title")
 	_, err = f.svc.CreateTask(f.ctx, f.repo, f.cfg, service.CreateTaskInput{Title: "x", Status: "bogus"}, "me")
-	wantErr(t, "bad status", err, "unknown status")
+	assert.ErrorContains(t, err, "unknown status", "bad status")
 	_, err = f.svc.CreateTask(f.ctx, f.repo, f.cfg, service.CreateTaskInput{Title: "x", Labels: []string{"nocolon", "type:nope", "area:ui", "area:api"}}, "me")
-	wantErr(t, "bad labels", err, "invalid label")
-	wantErr(t, "single group", err, "allows only one value")
+	assert.ErrorContains(t, err, "invalid label", "bad labels")
+	assert.ErrorContains(t, err, "allows only one value", "single group")
 
 	f.cfg.Template = "## Template"
 	tk, err := f.svc.CreateTask(f.ctx, f.repo, f.cfg, service.CreateTaskInput{Title: "x"}, "me")
-	if err != nil || tk.Body != "## Template" {
-		t.Errorf("template body: %q %v", tk.Body, err)
-	}
+	require.NoError(t, err, "template body: %q", tk.Body)
+	assert.Equal(t, "## Template", tk.Body, "template body: %q %v", tk.Body, err)
 }

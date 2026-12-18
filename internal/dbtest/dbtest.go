@@ -16,6 +16,8 @@ import (
 	"modernc.org/sqlite"
 
 	"github.com/ktsu2i/fury/internal/store"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // ErrInjected is the error an armed Injector returns.
@@ -63,9 +65,7 @@ func open(t testing.TB, inj *Injector) (*sql.DB, *Injector) {
 	db := sql.OpenDB(&connector{dsn: store.DSN(":memory:"), inj: inj})
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
-	if err := store.Migrate(context.Background(), db); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
+	require.NoError(t, store.Migrate(context.Background(), db), "migrate")
 	return db, inj
 }
 
@@ -77,16 +77,12 @@ func Exhaust(t testing.TB, setup func(t testing.TB) (*Injector, func() error)) {
 	t.Helper()
 	inj, op := setup(t)
 	inj.Arm(0)
-	if err := op(); err != nil {
-		t.Fatalf("operation without failures: %v", err)
-	}
+	require.NoError(t, op(), "operation without failures")
 	n := inj.Count()
 	for k := 1; k <= n; k++ {
 		inj, op := setup(t)
 		inj.Arm(k)
-		if err := op(); err == nil {
-			t.Errorf("statement %d of %d failed but the operation succeeded", k, n)
-		}
+		assert.Error(t, op(), "statement %d of %d failed but the operation succeeded", k, n)
 	}
 }
 

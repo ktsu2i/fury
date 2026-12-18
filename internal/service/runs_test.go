@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestRunsDatabaseFailures(t *testing.T) {
@@ -63,28 +65,23 @@ func TestRunsDatabaseFailures(t *testing.T) {
 
 func TestRunEdges(t *testing.T) {
 	f := newFx(t)
-	if _, err := f.svc.Claim(f.ctx, service.ClaimOptions{}); err == nil {
-		t.Error("claim without agent should fail")
-	}
-	if got := service.BranchName(7, strings.Repeat("word ", 20)); len(got) > len("fury/TASK-7-")+40 || strings.HasSuffix(got, "-") {
-		t.Errorf("long branch name: %q", got)
-	}
-	if got := service.BranchName(7, "日本語"); got != "fury/TASK-7" {
-		t.Errorf("non-ASCII title: %q", got)
-	}
-	if _, err := f.svc.ResolveRun(f.ctx, "TASK-x"); err == nil {
-		t.Error("bad task ref should fail")
-	}
-	if _, err := f.svc.ResolveRun(f.ctx, "abc"); err == nil {
-		t.Error("bad run ref should fail")
-	}
+	_, err := f.svc.Claim(f.ctx, service.ClaimOptions{})
+	assert.Error(t, err, "claim without agent should fail")
+	got := service.BranchName(7, strings.Repeat("word ", 20))
+	require.LessOrEqual(t, len(got), len("fury/TASK-7-")+40, "long branch name: %q", got)
+	assert.False(t, strings.HasSuffix(got, "-"), "long branch name: %q", got)
+	got = service.BranchName(7, "日本語")
+	assert.Equal(t, "fury/TASK-7", got, "non-ASCII title")
+	_, err = f.svc.ResolveRun(f.ctx, "TASK-x")
+	assert.Error(t, err, "bad task ref should fail")
+	_, err = f.svc.ResolveRun(f.ctx, "abc")
+	assert.Error(t, err, "bad run ref should fail")
 	c := f.claimed("x")
-	if r, err := f.svc.ResolveRun(f.ctx, "#1"); err != nil || r.ID != c.Run.ID {
-		t.Errorf("#1: %v %v", r, err)
-	}
-	if _, err := f.svc.FinishRun(f.ctx, c.Run.ID, "", "claude"); err != nil {
-		t.Fatal(err)
-	}
-	_, err := f.svc.UpdateRun(f.ctx, c.Run.ID, service.UpdateRunInput{})
-	wantErr(t, "update finished run", err, "not running")
+	r, err := f.svc.ResolveRun(f.ctx, "#1")
+	require.NoError(t, err, "#1: %v", r)
+	assert.Equal(t, c.Run.ID, r.ID, "#1: %v %v", r, err)
+	_, err = f.svc.FinishRun(f.ctx, c.Run.ID, "", "claude")
+	require.NoError(t, err)
+	_, err = f.svc.UpdateRun(f.ctx, c.Run.ID, service.UpdateRunInput{})
+	assert.ErrorContains(t, err, "not running", "update finished run")
 }

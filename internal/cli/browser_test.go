@@ -14,6 +14,9 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // lockedBuffer is an output buffer the server goroutines may write to.
@@ -66,9 +69,7 @@ func runBrowser(e *testEnv, dir string, args ...string) (out *lockedBuffer, stop
 func freePort(t *testing.T) (net.Listener, int) {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
 	return ln, ln.Addr().(*net.TCPAddr).Port
 }
@@ -83,24 +84,14 @@ func TestBrowserServes(t *testing.T) {
 	_ = ln.Close() // free it for the command
 	out, stop := runBrowser(e, e.repo, "--port", fmt.Sprint(port))
 	u := <-opened
-	if !strings.Contains(u, "/?repo=ktsu2i%2Fblog") {
-		t.Errorf("opened %q", u)
-	}
+	assert.Contains(t, u, "/?repo=ktsu2i%2Fblog", "opened")
 	res, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/", port))
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 	b, _ := io.ReadAll(res.Body)
 	_ = res.Body.Close()
-	if string(b) != "app" {
-		t.Errorf("served %q", b)
-	}
-	if err := stop(); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), "Could not open the browser: no display") {
-		t.Errorf("output: %s", out.String())
-	}
+	assert.Equal(t, "app", string(b), "served %q", b)
+	require.NoError(t, stop())
+	assert.Contains(t, out.String(), "Could not open the browser: no display", "output")
 }
 
 func TestBrowserWithoutUI(t *testing.T) {
@@ -110,15 +101,10 @@ func TestBrowserWithoutUI(t *testing.T) {
 	ln, port := freePort(t)
 	_ = ln.Close()
 	out, stop := runBrowser(e, t.TempDir(), "--port", fmt.Sprint(port))
-	if u := <-opened; !strings.HasSuffix(u, "/") {
-		t.Errorf("opened %q", u)
-	}
-	if err := stop(); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), "serving the API only") {
-		t.Errorf("output: %s", out.String())
-	}
+	u := <-opened
+	assert.True(t, strings.HasSuffix(u, "/"), "opened %q", u)
+	require.NoError(t, stop())
+	assert.Contains(t, out.String(), "serving the API only", "output")
 }
 
 func TestBrowserPortTaken(t *testing.T) {
@@ -134,21 +120,16 @@ func TestBrowserPortTaken(t *testing.T) {
 
 	opened := stubBrowser(t, nil)
 	out, err := e.runIn(t.TempDir(), "", "browser", "--port", fmt.Sprint(furyPort))
-	if err != nil || !strings.Contains(out, "already running") {
-		t.Errorf("fury on the port: %v %s", err, out)
-	}
-	if u := <-opened; !strings.Contains(u, fmt.Sprint(furyPort)) {
-		t.Errorf("opened %q", u)
-	}
-	if _, err := e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", fmt.Sprint(furyPort)); err != nil {
-		t.Errorf("fury on the port, --no-open: %v", err)
-	}
-	if _, err := e.runIn(t.TempDir(), "", "browser", "--port", fmt.Sprint(otherPort)); err == nil || !strings.Contains(err.Error(), "another program") {
-		t.Errorf("another program on the port: %v", err)
-	}
-	if isFury("http://127.0.0.1:1") {
-		t.Error("nothing listens on port 1")
-	}
+	require.NoError(t, err, "fury on the port: %v %s", err, out)
+	assert.Contains(t, out, "already running", "fury on the port: %v", err)
+	u := <-opened
+	assert.Contains(t, u, fmt.Sprint(furyPort), "opened")
+	_, err = e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", fmt.Sprint(furyPort))
+	assert.NoError(t, err, "fury on the port, --no-open")
+	_, err = e.runIn(t.TempDir(), "", "browser", "--port", fmt.Sprint(otherPort))
+	require.Error(t, err, "another program on the port")
+	assert.Contains(t, err.Error(), "another program", "another program on the port: %v", err)
+	assert.False(t, isFury("http://127.0.0.1:1"), "nothing listens on port 1")
 }
 
 // failingListener fails Accept, so Serve returns at once.
@@ -164,9 +145,8 @@ func TestBrowserServeError(t *testing.T) {
 	}
 	t.Cleanup(func() { listen = net.Listen })
 	_, err := e.runIn(t.TempDir(), "", "browser", "--no-open")
-	if err == nil || !strings.Contains(err.Error(), "accept failed") {
-		t.Errorf("got %v", err)
-	}
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "accept failed", "got %v", err)
 }
 
 func TestBrowserDatabaseError(t *testing.T) {
@@ -174,24 +154,20 @@ func TestBrowserDatabaseError(t *testing.T) {
 	for k, v := range brokenDB(t) {
 		t.Setenv(k, v)
 	}
-	if _, err := e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", "0"); err == nil {
-		t.Error("a broken database should fail")
-	}
+	_, err := e.runIn(t.TempDir(), "", "browser", "--no-open", "--port", "0")
+	assert.Error(t, err, "a broken database should fail")
 }
 
 func TestBrowserLaunchers(t *testing.T) {
 	for goos, want := range map[string]string{"darwin": "open", "windows": "rundll32", "linux": "xdg-open"} {
-		if got := browserCmd(goos, "http://x").Args[0]; got != want {
-			t.Errorf("%s: %s", goos, got)
-		}
+		got := browserCmd(goos, "http://x").Args[0]
+		assert.Equal(t, want, got, "%s", goos)
 	}
 	// The real launcher, with no browser on PATH.
 	t.Setenv("PATH", t.TempDir())
 	launch := openBrowser
-	if err := launch("http://x"); err == nil {
-		t.Error("no launcher on PATH should fail")
-	}
-	if static, _ := webUI(); static == nil {
-		t.Error("webUI returned no file system")
-	}
+	err := launch("http://x")
+	assert.Error(t, err, "no launcher on PATH should fail")
+	static, _ := webUI()
+	assert.NotNil(t, static, "webUI returned no file system")
 }
