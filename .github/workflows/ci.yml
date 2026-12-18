@@ -98,5 +98,10 @@ jobs:
         working-directory: web
         run: pnpm install --frozen-lockfile && pnpm build
 
+      - name: Test frontend (100% coverage)
+        if: ${{ hashFiles('web/package.json') != '' }}
+        working-directory: web
+        run: pnpm coverage
+
       - name: Build
         run: go build ./...

@@ -20,8 +20,8 @@ export function Markdown({ text, onToggle }: { text: string; onToggle?: (index: 
     a: (p) => <a target="_blank" rel="noreferrer" className="text-accent underline" {...p} />,
     code: ({ className, ...p }) => <code className={"font-mono text-[12.5px] text-ink-soft " + (className ?? "")} {...p} />,
     pre: (p) => <pre className="m-0 overflow-x-auto rounded-md border border-line bg-panel p-3" {...p} />,
-    input: ({ checked, type }) => {
-      if (type !== "checkbox") return null;
+    // Raw HTML is not rendered, so the only inputs are GFM task list checkboxes.
+    input: ({ checked }) => {
       const i = box++;
       return (
         <input

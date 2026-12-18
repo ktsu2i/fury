@@ -60,7 +60,7 @@ export function labelColor(label: string): string {
 }
 
 /** The short repository name shown in rows (owner/name → name). */
-export const shortRepo = (full: string) => full.split("/").pop() ?? full;
+export const shortRepo = (full: string) => full.slice(full.lastIndexOf("/") + 1);
 
 /** Local date and time, "12/18 14:05". */
 export function clock(iso: string): string {

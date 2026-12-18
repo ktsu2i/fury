@@ -10,26 +10,22 @@ const nav = [
   { to: "/tasks", label: "Tasks", icon: icons.queue, count: "" },
 ] as const;
 
-function NavLink({
-  to,
-  search,
-  active,
-  children,
-}: {
-  to: string;
-  search: Record<string, string | undefined>;
-  active: boolean;
-  children: React.ReactNode;
-}) {
+/**
+ * Links are active when the path matches and every search key they set,
+ * undefined ones included, equals the current one. So Inbox (q unset) is not
+ * active while a view (q set) is, and "All" (repo unset) only without a repo.
+ */
+const activeOptions = { explicitUndefined: true };
+
+function NavLink({ to, search, children }: { to: string; search: Record<string, string | undefined>; children: React.ReactNode }) {
   return (
     <Link
       to={to}
       search={search}
-      aria-current={active ? "page" : undefined}
-      className={
-        "flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] no-underline hover:bg-raised " +
-        (active ? "bg-active text-ink-strong" : "text-ink-soft")
-      }
+      activeOptions={activeOptions}
+      activeProps={{ className: "bg-active text-ink-strong" }}
+      inactiveProps={{ className: "text-ink-soft" }}
+      className="flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] no-underline hover:bg-raised"
     >
       {children}
     </Link>
@@ -37,7 +33,7 @@ function NavLink({
 }
 
 export function Sidebar({ onSearch }: { onSearch: () => void }) {
-  const { repo, q } = useSearch({ strict: false }) as { repo?: string; q?: string };
+  const { repo } = useSearch({ strict: false }) as { repo?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { data } = useQuery({ queryKey: keys.sidebar(repo), queryFn: () => api.sidebar(repo), refetchInterval: 30_000 });
 
@@ -58,7 +54,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       </button>
 
       {nav.map((n) => (
-        <NavLink key={n.to} to={n.to} search={{ repo }} active={path.startsWith(n.to) && !(n.to === "/inbox" && q)}>
+        <NavLink key={n.to} to={n.to} search={n.to === "/inbox" ? { repo, q: undefined } : { repo }}>
           <Icon d={n.icon} />
           <span className="flex-1">{n.label}</span>
           <span className="text-xs text-mute">{n.count && data ? data[n.count] || "" : ""}</span>
@@ -69,7 +65,7 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
         <>
           <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">Views</div>
           {data.views.map((v) => (
-            <NavLink key={v.name + v.query} to="/inbox" search={{ repo, q: v.query }} active={path === "/inbox" && q === v.query}>
+            <NavLink key={v.name + v.query} to="/inbox" search={{ repo, q: v.query }}>
               <Icon d={icons.filter} />
               <span className="flex-1 truncate">{v.name}</span>
               <span className="text-xs text-mute">{v.count || ""}</span>
@@ -79,9 +75,9 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
       )}
 
       <div className="px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute">Repositories</div>
-      <RepoLink path={path} q={q} active={!repo} label="All" color="#8A8F98" count={data?.repositories.reduce((n, r) => n + r.open, 0)} />
+      <RepoLink path={path} label="All" color="#8A8F98" count={data?.repositories.reduce((n, r) => n + r.open, 0)} />
       {data?.repositories.map((r) => (
-        <RepoLink key={r.id} path={path} q={q} repo={r.full_name} active={repo === r.full_name} label={r.name} color={repoColor(r.name)} count={r.open} />
+        <RepoLink key={r.id} path={path} repo={r.full_name} label={r.name} color={repoColor(r.name)} count={r.open} />
       ))}
 
       <div className="mt-auto flex flex-col gap-1 border-t border-line px-2.5 pt-3 pb-0.5 text-xs text-mute">
@@ -92,15 +88,16 @@ export function Sidebar({ onSearch }: { onSearch: () => void }) {
   );
 }
 
-function RepoLink(p: { path: string; q?: string; repo?: string; active: boolean; label: string; color: string; count?: number }) {
+/** Keeps the screen and its query, switches the repository and drops the selection. */
+function RepoLink(p: { path: string; repo?: string; label: string; color: string; count?: number }) {
   return (
     <Link
-      to={p.path === "/" ? "/inbox" : p.path}
-      search={(s: Record<string, unknown>) => ({ ...s, repo: p.repo, sel: undefined })}
-      className={
-        "flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-ink-soft no-underline hover:bg-raised " +
-        (p.active ? "bg-active" : "")
-      }
+      to={p.path}
+      // sel is left out rather than set to undefined, so it plays no part in being active.
+      search={({ sel: _, ...s }: Record<string, unknown>) => ({ ...s, repo: p.repo })}
+      activeOptions={activeOptions}
+      activeProps={{ className: "bg-active" }}
+      className="flex h-[30px] items-center gap-2.5 rounded-md px-2.5 text-[13px] text-ink-soft no-underline hover:bg-raised"
     >
       <span aria-hidden className="mx-1 size-2 rounded-[2px]" style={{ background: p.color }} />
       <span className="flex-1 truncate">{p.label}</span>
