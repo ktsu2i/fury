@@ -4,14 +4,14 @@
 </h1>
 
 <p align="center">
-  <strong>Git と Markdown で管理するタスクと独立した PR 一覧</strong>
+  <strong>人と AI エージェントが、複数リポジトリのタスクと PR を管理するためのツール</strong>
   <br>
   <br>
-  <a href="#主な機能">主な機能</a>
-  ·
   <a href="#インストール">インストール</a>
   ·
   <a href="#使い方">使い方</a>
+  ·
+  <a href="#furyyaml">fury.yaml</a>
   ·
   <a href="https://github.com/ktsu2i/fury/releases/latest">ダウンロード</a>
 </p>
@@ -24,11 +24,9 @@
 
 <p align="center"><a href="README.md">English</a> | <strong>日本語</strong></p>
 
-## 主な機能
+<p align="center"><img src="assets/screenshot.png" alt="fury Web UI"></p>
 
-fury はローカルの Git リポジトリにタスクを 1 件ずつ Markdown で保存します。CLI、Web UI、普段のエディタで同じファイルを扱えます。作成、検索、状態変更にはネットワーク接続も GitHub アカウントも不要です。
-
-**v2 の変更点**　既存の `~/.fury/fury.db` は読み込みも変更もしません。自動移行はありません。タスクの状態は利用者が変更します。PR の作成やマージで状態が変わることはありません。
+タスクは Markdown ファイルとして 1 つの Git リポジトリに保存し、PR は GitHub から取得して Web UI に表示します。
 
 ## インストール
 
@@ -36,68 +34,50 @@ fury はローカルの Git リポジトリにタスクを 1 件ずつ Markdown 
 brew install ktsu2i/tap/fury
 ```
 
-各 OS 向けのバイナリは [Releases](https://github.com/ktsu2i/fury/releases) にもあります。
-
-`go install github.com/ktsu2i/fury/cmd/fury@latest` でも入りますが、このビルドには Web UI が含まれません（`fury browser` は API だけを提供し、その旨を表示します）。
-
-プルリクエストの表示には GitHub の認証が必要です。fury はトークンを `gh auth token` から取るので、先に `gh auth login` を実行してください。
+プルリクエストは `gh auth token` のトークンで取得します。先に `gh auth login` を実行してください。
 
 ## 使い方
 
 ```sh
-cd your-tasks-repo
-fury init
-fury task create "Refresh token validation" --repo owner/app --label type:bug
-fury task edit TASK-1 --status todo
-fury task list --all-repos -q 'status:todo "refresh token"' --json
-fury task edit TASK-1 --status in-progress
-fury task append TASK-1 "See src/auth.ts"
-fury task view TASK-1
-fury task edit TASK-1 --status done
-fury doctor
-fury browser --no-open
+fury init                                      # 今の Git リポジトリをタスクの保存先にする
+fury task create "Fix login" --label type:bug  # タスクを作成
+fury task list -q 'status:todo -type:docs'     # open なタスクを検索
+fury task list --repo owner/app                # 別のリポジトリのタスク
+fury task list --all-repos                     # 全リポジトリのタスク
+fury task view TASK-1                          # タスクとノートを表示
+fury task edit TASK-1 --status in-progress     # タスクの編集や状態の変更
+fury task append TASK-1 "See src/auth.ts"      # ノートを追記
+fury label list                                # fury.yaml のラベルを表示
+fury doctor                                    # ID、パス、front matter を検査
+fury browser                                   # Web UI を開く
+fury agent-guide                               # コーディングエージェント向けに CLI と設定を出力
 ```
 
-既存の Git リポジトリで `fury init` を実行します。共有設定の `fury.yaml` と保存先を用意し、リポジトリのパスを `~/.config/fury/config.yaml` の `dir` に記録します。`FURY_DIR` はこの設定より優先されます。コードのリポジトリに移動するとリモート URL から対象を判定します。`--repo owner/name` で明示でき、一覧には `--all-repos` も使えます。
+タスクのステータスは inbox、todo、in-progress、in-review、done、dismissed です。
 
-### タスクと検索
+## fury.yaml
 
-- 作成時は inbox または todo を選べます。`--file task.md` は YAML の title または冒頭の見出しを読みます。`--stdin` は Markdown や JSON、`--body-file -` は本文やノートの標準入力に対応します。
-- `task edit --status` で inbox、todo、in-progress、in-review、done、dismissed を指定します。レビューは任意です。`fury task edit TASK-1 TASK-2 --status todo` のような一括操作は状態変更だけに使えます。
-- CLI、Web、保存済みビューの検索構文は共通です。空白区切りは AND、引用符はフレーズ、先頭の `-` は除外です。例は `updated:<3d -type:bug`。既定の検索範囲に完了・却下を含めるには `is:open,closed` を加えます。`--any` は肯定の自由語だけを OR にします。`--file src/auth.ts` で本文とノートを絞れます。
-- Web は外部編集を自動反映します。J/K で移動、Space で Inbox の選択、1〜6 で状態変更、U で直前のトリアージを一括で戻せます。Undo は作業ツリーと操作者ごとに記録され、変更対象の状態・優先度・ラベルが一致する場合だけ実行できます。
+`fury init` がタスク用リポジトリの直下に `fury.yaml` を作ります。fury が管理するすべてのリポジトリの設定をここに書きます。
 
-### Git と共有設定
-
-`fury.yaml` の `repos`、`labels`、`priorities`、`views` を編集し、設定変更後はブラウザサーバーを再起動してください。`fury label list` と `fury agent-guide` で設定を確認できます。
-
-`git.auto_commit` の既定値は false です。true にすると操作ごとに対象ファイルだけをローカルコミットします。署名やコミットフックを使う場合は false にして Git でコミットしてください。リモートへの同期は手動です。
-
-進行中は `tasks/`、完了は `done/`、却下は `dismissed/` に保存します。3 ディレクトリ全体の最大番号に 1 を加えて採番します。別の clone や worktree で同じ番号が発行された場合は両方の内容を保持し、片方のファイル名と YAML の id を空き番号に変更し、`fury doctor` で確認してください。
-
-### プルリクエスト
-
-Web UI の Pull Requests ページに、`repos` に登録した GitHub リポジトリの open なプルリクエスト（draft とマージキュー中のものを含む）を、次に必要な対応ごとに分けて表示します。`fury browser` はページを開いたときと、開いている間は数分おきに GitHub から取得します。取得結果は 1 分間使い回し、**Refresh from GitHub** で取り直します。ディスクには保存しません。CLI にプルリクエストのコマンドはありません。`gh pr list` や `gh pr status` を使ってください。
-
-## 開発
-
-Go、Node.js、pnpm とリンターは [mise](https://mise.jdx.dev) で、git hooks は [hk](https://hk.jdx.dev) で管理しています。
-
-```sh
-mise install
-gh extension install github/gh-actions-lock
-hk install
-mise run build      # web/ と bin/fury をビルドする
-mise run test
-mise run coverage   # Go のテストと octocov のカバレッジレポート
-mise run lint
-(cd web && pnpm coverage)
-(cd web && pnpm lint && pnpm fmt:check && pnpm knip)   # oxlint、oxfmt と knip
+```yaml
+git:
+  auto_commit: false           # true にすると変更ごとに対象ファイルをコミット
+repos:                         # 管理するリポジトリ
+  - owner/app
+labels:                        # ラベルは group:value で書く（例: type:bug）
+  type:
+    single: true               # 1 タスクに 1 つまで
+    values:
+      - name: bug
+      - name: feature
+priorities:
+  values: [high, medium, low]  # 高い順
+  default: medium
+views:                         # Web UI のサイドバーに出す保存済みクエリ
+  - name: High priority
+    query: priority:high
+template: |                    # 本文なしで作ったタスクの本文
+  ## Acceptance criteria
 ```
 
-GitHub Actions はコミット SHA で固定し（`uses: actions/checkout@<sha> # v7.0.1`）、`.github/workflows/actions.lock` でロックしています。`uses:` の行を変えたら `gh actions-lock --no-narrow` を実行し、ロックファイルをコミットしてください。CI は arbitre、ghalint、zizmor でワークフローを検査し、ロックファイルを検証します。`mise.toml` のツールのバージョンを変えたら `mise lock` を実行してください。
-
-
-Web UI を開発するときは、`fury browser --no-open` を起動したまま `cd web && pnpm dev` を実行します。Vite の開発サーバーが API へのリクエストをポート 4747 に転送します。fury を起動せずに作業する場合は、代わりに `pnpm dev:mock` を実行します。開発サーバーがメモリ上のサンプルのタスクと PR で API に応答します。編集した内容は、開発サーバーを再起動すると元に戻ります。
-
-リリースには [tagpr](https://github.com/Songmu/tagpr) を使います。main に push するたびにリリース用のプルリクエストが更新されます。それをマージするとバージョンのタグが付き、GoReleaser が tagpr の作ったドラフトの GitHub Release にバイナリを上げて公開します。パッチより大きく上げるときは、プルリクエストに `tagpr:minor` か `tagpr:major` のラベルを付けてください。Homebrew の formula は [`ktsu2i/homebrew-tap`](https://github.com/ktsu2i/homebrew-tap) にあり、新しい GitHub Release を自動で取り込むので、fury 側にトークンは要りません。
+編集したら `fury browser` を再起動してください。
