@@ -90,7 +90,8 @@ func TestManualChanges(t *testing.T) {
 	path := filepath.Join(s.Dir, a.Path())
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
-	manual := strings.Replace(string(data), "title: One", "title: External\ncustom: {nested: [1, 2]}", 1)
+	manual := strings.Replace(string(data), "id: ", "# kept\nid: ", 1)
+	manual = strings.Replace(manual, "title: One", "title: External # renamed\ncustom: {nested: [1, 2]} # extra", 1)
 	require.NoError(t, os.WriteFile(path, []byte(manual), 0600))
 	edit := service.Edit{IDs: []string{a.ID}, Status: "dismissed"}
 	_, err = s.Edit(edit)
@@ -103,6 +104,12 @@ func TestManualChanges(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, a.Body, updated[0].Body)
 	assert.Contains(t, updated[0].Extra, "custom")
+	assert.NotContains(t, updated[0].Extra, "title")
+	saved, err := os.ReadFile(filepath.Join(s.Dir, updated[0].Path()))
+	require.NoError(t, err)
+	for _, line := range []string{"# kept\nid: TASK-1\n", "title: External # renamed\n", "custom: {nested: [1, 2]} # extra\n", "status: dismissed\n"} {
+		assert.Contains(t, string(saved), line)
+	}
 	assert.Equal(t, "TASK-2", create(t, s, "next").ID)
 	require.NoError(t, os.WriteFile(path, data, 0600))
 	_, err = s.Create(service.CreateTaskInput{Title: "no"})
