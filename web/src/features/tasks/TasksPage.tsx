@@ -4,6 +4,7 @@ import { day, title } from "../../lib/format";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
+import { Icon, icons } from "../../ui/Icon";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
 import { fromView, taskQuery } from "./query";
@@ -155,11 +156,16 @@ export function TasksPage({
           </button>
           <button
             type="button"
-            className={css.btn + " " + css.quiet}
+            aria-label={details ? "Hide details" : "Show details"}
+            title={(details ? "Hide details" : "Show details") + " (D)"}
             aria-pressed={details}
             onClick={onDetails}
+            className={
+              css.btn + " " + css.quiet + " gap-1.5 px-2" + (details ? " bg-raised text-ink" : "")
+            }
           >
-            {details ? "Hide details" : "Show details"} <Kbd>D</Kbd>
+            <Icon d={icons.panel} />
+            <Kbd>D</Kbd>
           </button>
         </header>
         <TaskFilters
