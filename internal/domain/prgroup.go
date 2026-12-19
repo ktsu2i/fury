@@ -15,24 +15,6 @@ const (
 
 var Groups = []PRGroup{GroupDraft, GroupWaitingForCI, GroupAwaitingReview, GroupChangesNeeded, GroupReadyToMerge, GroupInMergeQueue}
 
-func (g PRGroup) Label() string {
-	switch g {
-	case GroupDraft:
-		return "Draft"
-	case GroupWaitingForCI:
-		return "Waiting for CI"
-	case GroupAwaitingReview:
-		return "Awaiting Review"
-	case GroupChangesNeeded:
-		return "Changes Needed"
-	case GroupReadyToMerge:
-		return "Ready to Merge"
-	case GroupInMergeQueue:
-		return "In Merge Queue"
-	}
-	return string(g)
-}
-
 type PRFacts struct {
 	Queued    bool // in the merge queue
 	Draft     bool

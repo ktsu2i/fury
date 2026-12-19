@@ -128,7 +128,7 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 			return Task{}, errors.New("task numbers exhausted")
 		}
 		d.ID = domain.FormatTaskID(last + 1)
-		d.CreatedAt = time.Now().Format(time.RFC3339Nano)
+		d.CreatedAt = domain.FormatTime(time.Now())
 		d.UpdatedAt = d.CreatedAt
 		d.raw, err = d.render()
 		if err != nil {
@@ -309,7 +309,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 			result = append(result, original.Task)
 			continue
 		}
-		d.UpdatedAt = time.Now().Format(time.RFC3339Nano)
+		d.UpdatedAt = domain.FormatTime(time.Now())
 		data, err := d.render()
 		if err != nil {
 			return nil, err

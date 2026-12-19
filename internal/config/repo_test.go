@@ -59,5 +59,5 @@ func TestDetectRepo(t *testing.T) {
 	_, err = config.DetectRepo(t.Context(), dir)
 	assert.Error(t, err, "a remote without a URL should fail")
 	_, err = config.DetectRepo(t.Context(), t.TempDir())
-	assert.ErrorIs(t, err, config.ErrNotRepository, "expected ErrNotRepository")
+	assert.EqualError(t, err, "not inside a git repository")
 }

@@ -48,18 +48,9 @@ func ParseTaskID(s string) (int64, error) {
 	return id, nil
 }
 
-// TimeLayout is how times are stored: fixed width, UTC, so text order is time order.
-const TimeLayout = "2006-01-02T15:04:05.000Z"
-
-func FormatTime(t time.Time) string { return t.UTC().Format(TimeLayout) }
+func FormatTime(t time.Time) string { return t.Format(time.RFC3339Nano) }
 
 func ParseTime(s string) time.Time {
-	if s == "" {
-		return time.Time{}
-	}
-	t, err := time.Parse(TimeLayout, s)
-	if err != nil {
-		t, _ = time.Parse(time.RFC3339Nano, s)
-	}
+	t, _ := time.Parse(time.RFC3339Nano, s)
 	return t
 }

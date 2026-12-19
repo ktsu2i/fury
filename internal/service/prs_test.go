@@ -23,7 +23,7 @@ type stubGitHub struct {
 	none  bool
 }
 
-func (g *stubGitHub) FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error) {
+func (g *stubGitHub) FetchPRs(context.Context) ([]github.PR, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.calls++

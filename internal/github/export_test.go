@@ -1,5 +1,7 @@
 package github
 
+const MaxPRs = maxPRs
+
 var GHTokenCmd = &ghTokenCmd
 
 var LookupToken = lookupToken

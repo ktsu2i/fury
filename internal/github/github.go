@@ -132,16 +132,11 @@ type gqlPR struct {
 	}
 }
 
-type FetchOptions struct {
-	Max int
-}
+const maxPRs = 200
 
 // FetchPRs runs one search across every repository, however many the caller
 // shows, so callers pick their repositories from the result.
-func (c *Client) FetchPRs(ctx context.Context, opts FetchOptions) ([]PR, error) {
-	if opts.Max <= 0 {
-		opts.Max = 200
-	}
+func (c *Client) FetchPRs(ctx context.Context) ([]PR, error) {
 	var out []PR
 	cursor := ""
 	for {
@@ -156,7 +151,7 @@ func (c *Client) FetchPRs(ctx context.Context, opts FetchOptions) ([]PR, error) 
 		page := resp.Data.Search
 		for _, n := range page.Nodes {
 			out = append(out, convert(n))
-			if len(out) >= opts.Max {
+			if len(out) >= maxPRs {
 				return out, nil
 			}
 		}
