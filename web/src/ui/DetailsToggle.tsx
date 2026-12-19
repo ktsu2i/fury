@@ -1,6 +1,6 @@
-import { css } from "../../ui/css";
-import { Icon, icons } from "../../ui/Icon";
-import { Kbd } from "../../ui/Kbd";
+import { css } from "./css";
+import { Icon, icons } from "./Icon";
+import { Kbd } from "./Kbd";
 
 export function DetailsToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const label = open ? "Hide details" : "Show details";

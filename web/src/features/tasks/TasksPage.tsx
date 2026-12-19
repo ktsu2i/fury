@@ -7,7 +7,7 @@ import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
 import { fromView, taskQuery } from "./query";
-import { DetailsToggle } from "./DetailsToggle";
+import { DetailsToggle } from "../../ui/DetailsToggle";
 import { SelectionBar } from "./SelectionBar";
 import { StatusMark, statusColor } from "./status";
 import { TaskDetail } from "./TaskDetail";

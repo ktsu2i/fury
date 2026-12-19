@@ -1,10 +1,12 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { hue } from "../../lib/color";
 import { readable, short, title } from "../../lib/format";
+import { isShortcut } from "../../lib/keys";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { Chip, Dot } from "../../ui/Chip";
 import { css } from "../../ui/css";
+import { DetailsToggle } from "../../ui/DetailsToggle";
 import { Icon, icons } from "../../ui/Icon";
 import { usePulls } from "./pulls";
 
@@ -68,6 +70,19 @@ export function PullRequestsPage({
 }) {
   const pulls = usePulls(opened);
   const [url, setUrl] = useState("");
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (editing) return;
+    function key(e: KeyboardEvent) {
+      if (!isShortcut(e)) return;
+      if (e.key === "d") setOpen((o) => !o);
+      else if (e.key === "Escape") setOpen(false);
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [editing]);
   const words = search.toLowerCase().split(/\s+/);
   const items = (pulls.data ?? []).filter(
     (p) => (!repo || p.repo === repo) && words.every((w) => p.title.toLowerCase().includes(w)),
@@ -77,6 +92,7 @@ export function PullRequestsPage({
   );
   const shown = buckets.flatMap(([, rows]) => rows!);
   const pr = items.find((p) => p.url === url) ?? shown[0];
+  const pane = open && pr;
   return (
     <>
       <Alert error={error ?? pulls.error} hidden={editing} />
@@ -93,6 +109,7 @@ export function PullRequestsPage({
           >
             Refresh from GitHub
           </button>
+          {!pane && <DetailsToggle open={false} onToggle={() => setOpen(true)} />}
         </header>
         <div className={css.filters}>{repoFilter}</div>
         <div className="flex-1 overflow-auto">
@@ -117,7 +134,10 @@ export function PullRequestsPage({
                   type="button"
                   className={css.row}
                   aria-current={p === pr}
-                  onClick={() => setUrl(p.url)}
+                  onClick={() => {
+                    setUrl(p.url);
+                    setOpen(true);
+                  }}
                 >
                   <span className="w-12 flex-none font-mono text-[13px] text-mute">
                     #{p.number}
@@ -139,12 +159,14 @@ export function PullRequestsPage({
           ))}
         </div>
       </main>
-      {pr && (
+      {pane && (
         <article className={css.detail}>
           <div className={css.bar + " px-6 text-[13.5px] text-mute"}>
             <span className="font-mono">#{pr.number}</span>
             <span>·</span>
             <span className="truncate">{pr.repo}</span>
+            <span className="flex-1" />
+            <DetailsToggle open onToggle={() => setOpen(false)} />
           </div>
           <div className={css.body}>
             <div className="flex flex-col items-start gap-2.5">

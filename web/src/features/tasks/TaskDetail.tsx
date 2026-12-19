@@ -5,7 +5,7 @@ import { submitOnModEnter } from "../../lib/keys";
 import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
-import { DetailsToggle } from "./DetailsToggle";
+import { DetailsToggle } from "../../ui/DetailsToggle";
 import { LabelPicker } from "./labels";
 import { Markdown } from "./Markdown";
 import { Priority } from "./Priority";

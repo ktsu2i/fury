@@ -242,7 +242,7 @@ it("shows PRs with an empty task tree and refreshes on request", async () => {
   const { state, user, post, fetch } = mount();
   state.tasks = [];
   await user.click(button(/Pull Requests/));
-  await screen.findByRole("heading", { name: "Release" });
+  await user.click(await screen.findByRole("button", { name: /Release/ }));
   expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
   expect(post).not.toHaveBeenCalled();
   expect(fetch).toHaveBeenCalledWith("/api/prs", undefined);
@@ -259,7 +259,7 @@ it("asks for the PRs of the repository the page was opened on", async () => {
     const { user, fetch, state } = mount();
     state.prs = [{ ...pr, repo: "org/elsewhere", title: "Elsewhere" }];
     await user.click(button(/Pull Requests/));
-    await screen.findByRole("heading", { name: "Elsewhere" });
+    await screen.findByRole("button", { name: /Elsewhere/ });
     expect(fetch).toHaveBeenCalledWith("/api/prs?repo=org%2Felsewhere", undefined);
   } finally {
     history.replaceState(null, "", "/");
@@ -418,7 +418,7 @@ it("filters each list by repository from above it, not the sidebar", async () =>
   expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("2");
   await user.selectOptions(filter(), "");
   await user.click(button(/Pull Requests/));
-  await screen.findByRole("heading", { level: 2, name: "Release" });
+  await screen.findByRole("button", { name: /Release/ });
   expect(choices()).toEqual(["All repositories", "org/app", "org/cli"]);
 });
 it("orders PR groups and counts every open PR", async () => {
@@ -443,6 +443,7 @@ it("orders PR groups and counts every open PR", async () => {
   );
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
+  key("d");
   expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
   expect(button(/PR 8/)).toHaveTextContent("conflicting");
   expect(button(/PR 9/)).not.toHaveTextContent("conflicting");
@@ -480,9 +481,9 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   const search = screen.getByRole("searchbox");
   await screen.findByText("No pull requests match the search");
   await user.clear(search);
-  await screen.findByRole("heading", { level: 2, name: "Release" });
+  await screen.findByRole("button", { name: /Release/ });
   await user.type(search, "TOKENS");
-  await screen.findByRole("heading", { level: 2, name: "Refresh tokens" });
+  await screen.findByRole("button", { name: /Refresh tokens/ });
   expect(screen.queryByText("Release")).toBeNull();
   await user.keyboard("{Escape}");
   expect(search).not.toHaveFocus();
@@ -507,6 +508,34 @@ it("opens the detail pane from a row and closes it", async () => {
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Next/));
   await user.type(screen.getByRole("searchbox"), "x");
+  expect(screen.queryByRole("article")).toBeNull();
+});
+it("hides the PR detail pane until asked for it", async () => {
+  const { user } = mount();
+  await user.click(button(/Pull Requests/));
+  await screen.findByRole("button", { name: /Release/ });
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/Show details/));
+  expect(screen.getByRole("heading", { level: 2, name: "Release" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
+  await user.click(
+    within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
+  );
+  expect(screen.queryByRole("article")).toBeNull();
+  key("d");
+  expect(screen.getByRole("article")).toBeVisible();
+  key("d");
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/Hotfix/));
+  expect(screen.getByRole("heading", { level: 2, name: "Hotfix" })).toBeVisible();
+  key("Escape");
+  expect(screen.queryByRole("article")).toBeNull();
+  key("j");
+  expect(screen.queryByRole("article")).toBeNull();
+  fireEvent.keyDown(window, { key: "d", metaKey: true });
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/New task/));
+  key("d");
   expect(screen.queryByRole("article")).toBeNull();
 });
 it("sorts the rows of each group and remembers the order", async () => {
