@@ -37,8 +37,14 @@ export function TaskDetail({
         <span className="truncate">{short(t.repo)}</span>
         <span className="flex-1" />
         {updated && <span>Updated {updated}</span>}
-        <button type="button" onClick={edit} className={css.btn + " " + css.quiet + " h-7"}>
-          Edit
+        <button
+          type="button"
+          aria-label="Edit"
+          title="Edit (E)"
+          onClick={edit}
+          className={css.btn + " " + css.quiet + " h-7 gap-1.5"}
+        >
+          Edit <Kbd>E</Kbd>
         </button>
         <DetailsToggle open onToggle={onHide} />
       </div>

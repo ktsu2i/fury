@@ -11,6 +11,7 @@ export function useTaskKeys(
     undo: () => void;
     status: (status: string) => void;
     details: () => void;
+    edit: () => void;
   },
 ) {
   useEffect(() => {
@@ -43,6 +44,9 @@ export function useTaskKeys(
           break;
         case "d":
           on.details();
+          break;
+        case "e":
+          on.edit();
           break;
         default: {
           const status = statuses[Number(e.key) - 1];

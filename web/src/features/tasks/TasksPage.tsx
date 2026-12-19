@@ -119,6 +119,9 @@ export function TasksPage({
     undo: () => run("undo", {}),
     status: changeStatus,
     details: () => setOpen(!open),
+    edit() {
+      if (pane) onEdit(current);
+    },
   });
 
   return (

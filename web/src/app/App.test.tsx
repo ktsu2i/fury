@@ -93,6 +93,8 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await screen.findByText("Next");
   key("j");
   expect(screen.queryByRole("article")).toBeNull();
+  key("e");
+  expect(screen.queryByRole("dialog")).toBeNull();
   key("d");
   expect(screen.getByRole("heading", { name: "Next" })).toBeVisible();
   key("k");
@@ -185,7 +187,7 @@ it("creates, edits and annotates tasks", async () => {
   state.fail = false;
   await user.click(button("Save changes"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await user.click(button("Edit"));
+  key("e");
   await user.click(button("Cancel"));
   const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
   await user.click(within(screen.getByRole("article")).getByRole("checkbox"));
