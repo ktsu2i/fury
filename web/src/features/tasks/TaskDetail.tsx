@@ -4,6 +4,7 @@ import { ago, short } from "../../lib/format";
 import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
+import { DetailsToggle } from "./DetailsToggle";
 import { LabelPicker } from "./labels";
 import { Markdown } from "./Markdown";
 import { Priority } from "./Priority";
@@ -16,12 +17,14 @@ export function TaskDetail({
   cfg,
   write,
   edit,
+  onHide,
   busy,
 }: {
   task: Task;
   cfg: Config;
   write: Write;
   edit: () => void;
+  onHide: () => void;
   busy: boolean;
 }) {
   const change = (fields: object) => write("edit", patch([t], fields));
@@ -38,6 +41,7 @@ export function TaskDetail({
         <button type="button" onClick={edit} className={css.btn + " " + css.quiet + " h-7"}>
           Edit
         </button>
+        <DetailsToggle open onToggle={onHide} />
       </div>
       <div className={css.body}>
         <h2 className={css.h2}>{t.title}</h2>

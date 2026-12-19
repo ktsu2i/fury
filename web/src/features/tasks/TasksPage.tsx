@@ -7,6 +7,7 @@ import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
 import { fromView, taskQuery } from "./query";
+import { DetailsToggle } from "./DetailsToggle";
 import { SelectionBar } from "./SelectionBar";
 import { StatusMark, statusColor } from "./status";
 import { TaskDetail } from "./TaskDetail";
@@ -34,6 +35,8 @@ export function TasksPage({
   busy,
   editing,
   error,
+  details,
+  onDetails,
   onEdit,
 }: {
   inbox: boolean;
@@ -51,6 +54,9 @@ export function TasksPage({
   editing: boolean;
   /** An error of the page around this one, shown before the list's own. */
   error?: Error | null;
+  /** The current task is shown beside the list. */
+  details: boolean;
+  onDetails: () => void;
   onEdit: (task: Task) => void;
 }) {
   // The dropdowns above the list, by query key, starting with the terms of
@@ -91,6 +97,8 @@ export function TasksPage({
   const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
+  // The detail pane shows when it is wanted and has a task to show.
+  const pane = details && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
 
   // A write made here clears the selection once it has succeeded.
@@ -120,6 +128,7 @@ export function TasksPage({
     clear: () => setSelected([]),
     undo: () => run("undo", {}),
     status: changeStatus,
+    details: onDetails,
   });
 
   return (
@@ -147,6 +156,7 @@ export function TasksPage({
           >
             Undo <Kbd>U</Kbd>
           </button>
+          {!pane && <DetailsToggle open={details} onToggle={onDetails} />}
         </header>
         <TaskFilters
           inbox={inbox}
@@ -214,7 +224,7 @@ export function TasksPage({
           />
         )}
       </main>
-      {current && cfg && (
+      {pane && (
         <TaskDetail
           key={current.id}
           task={current}
@@ -222,6 +232,7 @@ export function TasksPage({
           busy={busy}
           write={run}
           edit={() => onEdit(current)}
+          onHide={onDetails}
         />
       )}
     </>
