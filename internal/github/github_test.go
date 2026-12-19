@@ -85,6 +85,8 @@ func TestNew(t *testing.T) {
 
 func TestToken(t *testing.T) {
 	ctx := t.Context()
+	github.ResetToken()
+	t.Cleanup(github.ResetToken)
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv("GITHUB_TOKEN", "env")
 	tok, err := github.GHToken(ctx)
@@ -107,6 +109,31 @@ func TestToken(t *testing.T) {
 		require.Equal(t, c.want, tok, "%v: %q %v", c.cmd, tok, err)
 		assert.Equal(t, c.ok, (err == nil), "%v: %q %v", c.cmd, tok, err)
 	}
+}
+
+func TestGHTokenCachesOnlySuccess(t *testing.T) {
+	github.ResetToken()
+	t.Cleanup(github.ResetToken)
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "")
+	cmd := *github.GHTokenCmd
+	t.Cleanup(func() { *github.GHTokenCmd = cmd })
+
+	*github.GHTokenCmd = []string{"false"}
+	_, err := github.GHToken(t.Context())
+	require.Error(t, err, "not logged in yet")
+
+	*github.GHTokenCmd = []string{"echo", "tok"}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	tok, err := github.GHToken(ctx)
+	require.NoError(t, err, "a failure is retried, even with a canceled request")
+	require.Equal(t, "tok", tok)
+
+	*github.GHTokenCmd = []string{"false"}
+	tok, err = github.GHToken(t.Context())
+	require.NoError(t, err, "a token is cached")
+	assert.Equal(t, "tok", tok)
 }
 
 func TestFetchFailures(t *testing.T) {

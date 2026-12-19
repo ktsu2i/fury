@@ -44,14 +44,25 @@ func New(userAgent string) *Client {
 }
 
 var (
-	tokenOnce sync.Once
-	token     string
-	errToken  error
+	tokenMu sync.Mutex
+	token   string
 )
 
+// Only a token is cached: a failure such as running before `gh auth login`
+// must not stick until the server restarts. The lookup is detached from the
+// request so that a closed tab does not fail it for the requests waiting on it.
 func GHToken(ctx context.Context) (string, error) {
-	tokenOnce.Do(func() { token, errToken = lookupToken(ctx) })
-	return token, errToken
+	tokenMu.Lock()
+	defer tokenMu.Unlock()
+	if token != "" {
+		return token, nil
+	}
+	tok, err := lookupToken(context.WithoutCancel(ctx))
+	if err != nil {
+		return "", err
+	}
+	token = tok
+	return token, nil
 }
 
 var ghTokenCmd = []string{"gh", "auth", "token"}
