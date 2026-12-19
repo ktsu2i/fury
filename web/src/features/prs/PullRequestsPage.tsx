@@ -147,7 +147,7 @@ export function PullRequestsPage({
                     <Chip tone="var(--color-gh-danger)">conflicting</Chip>
                   )}
                   <span
-                    className="w-20 flex-none truncate text-right text-[13px] text-mute"
+                    className="max-w-40 flex-none text-right text-[13px] leading-5 wrap-break-word text-mute"
                     title={p.repo}
                   >
                     {short(p.repo)}
