@@ -48,7 +48,7 @@ func TestFetchPRs(t *testing.T) {
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }, UserAgent: "fury/test"}
 
-	prs, err := c.FetchPRs(t.Context(), github.FetchOptions{})
+	prs, err := c.FetchPRs(t.Context())
 	require.NoError(t, err)
 	require.Len(t, prs, 2, "got %d PRs, calls %d", len(prs), calls)
 	require.Equal(t, 2, calls, "got %d PRs", len(prs))
@@ -72,7 +72,7 @@ func TestFetchErrors(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	_, err := c.FetchPRs(t.Context(), github.FetchOptions{})
+	_, err := c.FetchPRs(t.Context())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Could not resolve", "got %v", err)
 }
@@ -157,7 +157,7 @@ func TestFetchFailures(t *testing.T) {
 	down.Close()
 	cases["network"] = &github.Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
 	for name, c := range cases {
-		_, err := c.FetchPRs(ctx, github.FetchOptions{})
+		_, err := c.FetchPRs(ctx)
 		assert.Error(t, err, "%s: expected an error", name)
 	}
 }
@@ -172,9 +172,10 @@ func TestFetchMaxAndCIStates(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	prs, err := c.FetchPRs(t.Context(), github.FetchOptions{Max: 2})
+	prs, err := c.FetchPRs(t.Context())
 	require.NoError(t, err, "got %+v", prs)
-	require.Len(t, prs, 2, "got %+v %v", prs, err)
+	require.Len(t, prs, github.MaxPRs, "got %d %v", len(prs), err)
 	require.Equal(t, "success", prs[0].CIState, "got %+v %v", prs, err)
-	assert.Equal(t, "pending", prs[1].CIState, "got %+v %v", prs, err)
+	require.Equal(t, "pending", prs[1].CIState, "got %+v %v", prs, err)
+	assert.Equal(t, "failure", prs[2].CIState, "got %+v %v", prs, err)
 }

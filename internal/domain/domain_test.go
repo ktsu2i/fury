@@ -37,9 +37,14 @@ func TestTimeRoundTrip(t *testing.T) {
 	assert.True(t, got.Equal(now), "got %v want %v", got, now)
 }
 
-func TestParseTimeRFC3339(t *testing.T) {
-	got := domain.ParseTime("2026-12-18T09:00:00+09:00")
-	assert.Equal(t, "2026-12-18T00:00:00.000Z", domain.FormatTime(got), "got %v", got)
+func TestFormatTimeKeepsZone(t *testing.T) {
+	now := time.Date(2026, 12, 20, 4, 58, 7, 71291000, time.FixedZone("JST", 9*3600))
+	assert.Equal(t, "2026-12-20T04:58:07.071291+09:00", domain.FormatTime(now))
+}
+
+func TestParseTimeUTC(t *testing.T) {
+	got := domain.ParseTime("2026-12-18T00:00:00.000Z")
+	assert.True(t, got.Equal(time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)), "got %v", got)
 }
 
 func TestEmptyTime(t *testing.T) { assert.True(t, domain.ParseTime("").IsZero()) }

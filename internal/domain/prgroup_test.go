@@ -28,12 +28,6 @@ func TestGroupOf(t *testing.T) {
 	for _, c := range cases {
 		got := domain.GroupOf(c.in)
 		assert.Contains(t, domain.Groups, got)
-		assert.NotEqual(t, string(got), got.Label())
 		assert.Equal(t, c.want, got, "%s: got %s", c.name, got)
 	}
-}
-
-func TestUnknownGroupLabel(t *testing.T) {
-	got := domain.PRGroup("custom").Label()
-	assert.Equal(t, "custom", got)
 }

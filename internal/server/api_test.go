@@ -23,7 +23,7 @@ import (
 
 type fetcher struct{ down *bool }
 
-func (f fetcher) FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error) {
+func (f fetcher) FetchPRs(context.Context) ([]github.PR, error) {
 	if *f.down {
 		return nil, errors.New("GitHub is down")
 	}

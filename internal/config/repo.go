@@ -19,12 +19,10 @@ type Repo struct {
 
 func (r Repo) FullName() string { return r.Owner + "/" + r.Name }
 
-var ErrNotRepository = errors.New("not inside a git repository")
-
 func RepoRoot(ctx context.Context, dir string) (string, error) {
 	root, err := git(ctx, dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return "", ErrNotRepository
+		return "", errors.New("not inside a git repository")
 	}
 	return root, nil
 }

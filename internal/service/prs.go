@@ -14,7 +14,7 @@ import (
 )
 
 type PRFetcher interface {
-	FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error)
+	FetchPRs(context.Context) ([]github.PR, error)
 }
 
 type PR struct {
@@ -87,7 +87,7 @@ func (p *PRSource) assigned(ctx context.Context) ([]github.PR, error) {
 		return p.kept, nil
 	}
 	at := time.Now()
-	prs, err := p.client.FetchPRs(ctx, github.FetchOptions{})
+	prs, err := p.client.FetchPRs(ctx)
 	if err != nil {
 		return nil, err
 	}
