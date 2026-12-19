@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { Write } from "../../lib/api";
-import { day, title } from "../../lib/format";
+import { day, repoWidth, title } from "../../lib/format";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
@@ -83,6 +83,7 @@ export function TasksPage({
   const folding = !inbox && groups.length > 1;
   const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
+  const width = repoWidth(groups.flatMap(([, g]) => g!.map((t) => t.repo)));
   const current = rows.find((t) => t.id === active) ?? rows[0];
   const pane = open && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
@@ -199,6 +200,7 @@ export function TasksPage({
                     key={t.id}
                     task={t}
                     current={current === t}
+                    repoWidth={width}
                     onOpen={() => {
                       setActive(t.id);
                       setOpen(true);

@@ -1,6 +1,6 @@
 import { it, expect } from "vite-plus/test";
 import { hue } from "./color";
-import { ago, day, short, title } from "./format";
+import { ago, day, repoWidth, short, title } from "./format";
 
 it("formats relative times and date groups", () => {
   const now = new Date("2026-12-18T12:00:00Z");
@@ -22,5 +22,8 @@ it("formats relative times and date groups", () => {
 it("gives names stable colors and readable forms", () => {
   expect(hue("org/app")).toBe(hue("org/app"));
   expect(short("org/app")).toBe("app");
+  expect(repoWidth([])).toBe("0ch");
+  expect(repoWidth(["org/app", "org/infra"])).toBe("5ch");
+  expect(repoWidth(["org/observability-pipeline"])).toBe("16ch");
   expect(title("in_progress")).toBe("In Progress");
 });

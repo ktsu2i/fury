@@ -1,6 +1,10 @@
 export const readable = (s: string) => s.replaceAll("_", " ");
 export const title = (s: string) => readable(s).replace(/\b\w/g, (c) => c.toUpperCase());
 export const short = (repo: string) => repo.split("/").at(-1)!;
+// Sized to the longest name shown, so short names leave no gap before the
+// title; past the cap a name wraps rather than push every title right.
+export const repoWidth = (repos: string[]) =>
+  Math.min(Math.max(0, ...repos.map((r) => short(r).length)), 16) + "ch";
 
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["day", 86400],

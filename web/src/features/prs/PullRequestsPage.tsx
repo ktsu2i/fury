@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { hue } from "../../lib/color";
-import { readable, short, title } from "../../lib/format";
+import { readable, repoWidth, short, title } from "../../lib/format";
 import { isShortcut } from "../../lib/keys";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
@@ -90,6 +90,7 @@ export function PullRequestsPage({
   const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).toSorted(
     ([a], [b]) => rank(a) - rank(b),
   );
+  const width = repoWidth(items.map((p) => p.repo));
   const shown = buckets.flatMap(([, rows]) => rows!);
   const pr = items.find((p) => p.url === url) ?? shown[0];
   const pane = open && pr;
@@ -140,7 +141,8 @@ export function PullRequestsPage({
                   }}
                 >
                   <span
-                    className="w-28 flex-none text-[13px] leading-5 wrap-break-word text-mute"
+                    className="flex-none text-[13px] leading-5 wrap-break-word text-mute"
+                    style={{ width }}
                     title={p.repo}
                   >
                     {short(p.repo)}

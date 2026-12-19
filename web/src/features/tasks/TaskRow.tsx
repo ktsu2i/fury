@@ -8,11 +8,13 @@ import type { Task } from "./tasks";
 export function TaskRow({
   task: t,
   current,
+  repoWidth,
   checkbox,
   onOpen,
 }: {
   task: Task;
   current: boolean;
+  repoWidth: string;
   checkbox?: ReactNode;
   onOpen: () => void;
 }) {
@@ -37,9 +39,9 @@ export function TaskRow({
           </span>
         )}
         <Priority value={t.priority} />
-        {/* A fixed width keeps the titles aligned; long names wrap inside it. */}
         <span
-          className="w-28 flex-none text-[13px] leading-5 wrap-break-word text-mute"
+          className="flex-none text-[13px] leading-5 wrap-break-word text-mute"
+          style={{ width: repoWidth }}
           title={t.repo}
         >
           {short(t.repo)}
