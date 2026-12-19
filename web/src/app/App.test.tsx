@@ -394,6 +394,19 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
     ).toHaveLength(0),
   );
 });
+it("stacks a row's labels once there are three of them", async () => {
+  const { state, events } = mount();
+  await screen.findByText("Next");
+  state.tasks = [
+    task,
+    { ...task, id: "TASK-2", title: "Next", labels: ["type:bug", "type:test", "area:web"] },
+  ];
+  events.dispatchEvent(new Event("change"));
+  const stack = (await screen.findByText("area:web")).parentElement!;
+  expect(stack).toHaveClass("flex-col");
+  const row = screen.getByText("Example").closest("button")!;
+  expect(within(row).getByText("type:bug").parentElement).not.toHaveClass("flex-col");
+});
 it("filters each list by repository from above it, not the sidebar", async () => {
   const { user, state, events, fetch } = mount();
   await screen.findByText("Next");
