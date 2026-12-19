@@ -486,8 +486,10 @@ it("hides and shows the detail pane, and remembers the choice", async () => {
   const { user } = mount();
   try {
     await screen.findByText("Next");
-    expect(screen.getByRole("article")).toBeVisible();
-    await user.click(button(/Hide details/));
+    // The toggle sits in the pane's own bar while the pane shows.
+    await user.click(
+      within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
+    );
     expect(screen.queryByRole("article")).toBeNull();
     expect(button(/Show details/)).toHaveAttribute("aria-pressed", "false");
     // The choice outlasts a visit to another page.
