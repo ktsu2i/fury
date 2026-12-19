@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ktsu2i/fury/compare/v0.2.2...v0.3.0) - 2026-12-19
+
+- docs: add MIT license, contributing guide and security policy by @ktsu2i in https://github.com/ktsu2i/fury/pull/37
+- refactor(service): read task front matter with goccy/go-yaml by @ktsu2i in https://github.com/ktsu2i/fury/pull/39
+- fix(service): sign auto-commits and record reflog entries by @ktsu2i in https://github.com/ktsu2i/fury/pull/41
+- feat(service): show only open pull requests assigned to the user by @ktsu2i in https://github.com/ktsu2i/fury/pull/42
+- fix(service): run the post-commit hook after auto-commits by @ktsu2i in https://github.com/ktsu2i/fury/pull/40
+
 ## [v0.2.2](https://github.com/ktsu2i/fury/compare/v0.2.1...v0.2.2) - 2026-12-18
 
 - docs: add AGENTS.md for coding agents by @ktsu2i in https://github.com/ktsu2i/fury/pull/28
