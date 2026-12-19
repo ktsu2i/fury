@@ -64,7 +64,6 @@ export function Sidebar({
       className="flex min-h-0 flex-col gap-0.5 overflow-auto border-line bg-side px-2.5 py-3.5 max-lg:flex-row max-lg:flex-wrap max-lg:items-center max-lg:border-b lg:border-r"
     >
       <div className="flex items-center gap-2.5 px-2.5 pt-0.5 pb-3.5 text-[15px] font-semibold text-ink-strong max-lg:pb-0.5">
-        <img width="24" height="24" src="/favicon.svg" alt="" />
         <span className="flex-1">fury</span>
         <button
           type="button"
