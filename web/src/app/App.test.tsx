@@ -433,7 +433,7 @@ it("orders PR groups and counts every open PR", async () => {
   state.prs = [
     at(5, "in_merge_queue"),
     { ...at(6, "unknown"), ci: "none" },
-    at(8, "draft"),
+    { ...at(8, "draft"), mergeable: "conflicting" },
     at(9, "ready_to_merge"),
   ];
   await user.click(button(/Pull Requests/));
@@ -444,6 +444,8 @@ it("orders PR groups and counts every open PR", async () => {
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
   expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
+  expect(button(/PR 8/)).toHaveTextContent("conflicting");
+  expect(button(/PR 9/)).not.toHaveTextContent("conflicting");
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
   expect(screen.getByText("In Merge Queue", { selector: "span" })).toBeVisible();

@@ -123,6 +123,9 @@ export function PullRequestsPage({
                     #{p.number}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                  {p.mergeable === "conflicting" && (
+                    <Chip tone="var(--color-gh-danger)">conflicting</Chip>
+                  )}
                   <span
                     className="w-20 flex-none truncate text-right text-[13px] text-mute"
                     title={p.repo}
