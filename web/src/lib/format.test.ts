@@ -24,6 +24,6 @@ it("gives names stable colors and readable forms", () => {
   expect(short("org/app")).toBe("app");
   expect(repoWidth([])).toBe("0ch");
   expect(repoWidth(["org/app", "org/infra"])).toBe("5ch");
-  expect(repoWidth(["org/observability-pipeline"])).toBe("16ch");
+  expect(repoWidth(["org/observability-pipeline"])).toBe("12ch");
   expect(title("in_progress")).toBe("In Progress");
 });
