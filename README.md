@@ -80,8 +80,6 @@ template: |                    # body for a new task created without one
   ## Acceptance criteria
 ```
 
-A running `fury browser` picks up edits, including ones from `git pull`, without a restart.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
