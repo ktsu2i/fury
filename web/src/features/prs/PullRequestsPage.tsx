@@ -9,25 +9,25 @@ import { Icon, icons } from "../../ui/Icon";
 import { usePulls } from "./pulls";
 
 const groups: Record<string, [string, string]> = {
-  ready_to_merge: ["Ready to merge", "#3fb950"],
-  needs_my_review: ["Needs my review", "#3e9bf2"],
-  needs_fixes: ["Needs fixes", "#f5a524"],
-  waiting_for_ci: ["Waiting for CI", "#8a8f98"],
+  ready_to_merge: ["Ready to merge", "var(--color-ok)"],
+  needs_my_review: ["Needs my review", "var(--color-info)"],
+  needs_fixes: ["Needs fixes", "var(--color-warn)"],
+  waiting_for_ci: ["Waiting for CI", "var(--color-mute)"],
   // GitHub's purple for merged PRs: these are on their way.
-  queued_to_merge: ["Queued to merge", "#a371f7"],
-  draft: ["Draft", "#5b5f66"],
+  queued_to_merge: ["Queued to merge", "var(--color-purple)"],
+  draft: ["Draft", "var(--color-faint)"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 const order = Object.keys(groups);
 const rank = (g: string) => (order.includes(g) ? order.indexOf(g) : order.length);
 
 const checks: Record<string, [string, string, string]> = {
-  success: ["#3fb950", icons.ok, "CI passed"],
-  failure: ["#e5484d", icons.fail, "CI failed"],
-  pending: ["#f5a524", icons.running, "CI running"],
+  success: ["var(--color-ok)", icons.ok, "CI passed"],
+  failure: ["var(--color-bad)", icons.fail, "CI failed"],
+  pending: ["var(--color-warn)", icons.running, "CI running"],
 };
 function CI({ state }: { state: string }) {
-  const [color, d, label] = checks[state] ?? ["#8a8f98", icons.none, "No CI"];
+  const [color, d, label] = checks[state] ?? ["var(--color-mute)", icons.none, "No CI"];
   return (
     <svg
       width="14"

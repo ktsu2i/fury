@@ -1,4 +1,6 @@
-const palette = ["#3e9bf2", "#a78bfa", "#2dd4bf", "#f5a524", "#ec4899", "#e4e4e7"];
+const palette = ["info", "violet", "teal", "warn", "pink", "accent"].map(
+  (c) => `var(--color-${c})`,
+);
 
 /** A stable color for any name, so repos and labels keep theirs. */
 export function hue(name: string) {

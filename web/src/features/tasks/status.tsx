@@ -5,22 +5,22 @@ import { statuses } from "./tasks";
 
 // Each status has a shape as well as a color, so it reads without color too.
 export const statusColor: Record<string, string> = {
-  inbox: "#a78bfa",
-  todo: "#d4d6da",
-  in_progress: "#f5a524",
-  in_review: "#3e9bf2",
-  done: "#3fb950",
+  inbox: "var(--color-violet)",
+  todo: "var(--color-ink-body)",
+  in_progress: "var(--color-warn)",
+  in_review: "var(--color-info)",
+  done: "var(--color-ok)",
   // GitHub's red for closed issues and PRs.
-  dismissed: "#f85149",
+  dismissed: "var(--color-closed)",
 };
 
 export function statusTone(status: string) {
-  const color = statusColor[status] ?? "#8a8f98";
+  const color = statusColor[status] ?? "var(--color-mute)";
   return { color, borderColor: tint(color, 45), backgroundColor: tint(color, 12) };
 }
 
 export function StatusMark({ status, size = 12 }: { status: string; size?: number }) {
-  const color = statusColor[status] ?? "#8a8f98";
+  const color = statusColor[status] ?? "var(--color-mute)";
   const filled = status === "done" || status === "dismissed";
   return (
     <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" className="flex-none">

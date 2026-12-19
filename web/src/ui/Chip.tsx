@@ -22,7 +22,11 @@ export function Chip({
   return (
     <span
       className="inline-flex h-5 items-center gap-[5px] whitespace-nowrap rounded-full border border-edge-soft px-2 text-[11.5px] text-ink-soft"
-      style={tone ? { color: tone, borderColor: tone + "66" } : undefined}
+      style={
+        tone
+          ? { color: tone, borderColor: `color-mix(in srgb, ${tone} 40%, transparent)` }
+          : undefined
+      }
     >
       {color && <Dot color={color} />}
       {children}

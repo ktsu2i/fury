@@ -1,8 +1,8 @@
 export const css = {
   btn: "inline-flex h-8 cursor-pointer items-center gap-2 rounded-[7px] px-3 text-[13px] font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50",
-  primary: "border-0 bg-accent text-bg hover:bg-white",
+  primary: "border-0 bg-accent text-bg hover:bg-accent-hover",
   ghost: "border border-edge bg-transparent text-ink hover:bg-raised",
-  quiet: "border border-[#232427] bg-transparent text-ink-soft hover:bg-raised",
+  quiet: "border border-edge-quiet bg-transparent text-ink-soft hover:bg-raised",
   field:
     "h-7 min-w-0 rounded-md border border-edge-soft bg-panel px-2.5 text-[12.5px] text-ink focus-visible:bg-raised",
   select:

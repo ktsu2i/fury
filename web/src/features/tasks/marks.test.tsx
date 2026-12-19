@@ -6,10 +6,10 @@ import { Priority } from "./Priority";
 import { StatusMark, statusTone } from "./status";
 
 it("colors labels and statuses", () => {
-  expect(labelColor("type:bug")).toBe("#e5484d");
+  expect(labelColor("type:bug")).toBe("var(--color-bad)");
   expect(labelColor("area:auth")).toBe(hue("area:auth"));
-  expect(statusTone("inbox").color).toBe("#a78bfa");
-  expect(statusTone("unknown").color).toBe("#8a8f98");
+  expect(statusTone("inbox").color).toBe("var(--color-violet)");
+  expect(statusTone("unknown").color).toBe("var(--color-mute)");
 });
 
 it("draws priority and status marks", () => {

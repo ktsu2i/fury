@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
+import { title } from "../lib/format";
 import { isShortcut } from "../lib/keys";
+import { useTheme } from "../lib/theme";
 import { css } from "../ui/css";
 import { Icon, icons } from "../ui/Icon";
 import { Kbd } from "../ui/Kbd";
@@ -54,6 +56,7 @@ export function Sidebar({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [editing]);
+  const [theme, cycleTheme] = useTheme();
   const prs = page === "Pull Requests";
   return (
     <nav
@@ -62,10 +65,19 @@ export function Sidebar({
     >
       <div className="flex items-center gap-2.5 px-2.5 pt-0.5 pb-3.5 text-sm font-semibold text-ink-strong max-lg:pb-0.5">
         <img width="24" height="24" src="/favicon.svg" alt="" />
-        fury
+        <span className="flex-1">fury</span>
+        <button
+          type="button"
+          aria-label={"Theme: " + title(theme)}
+          title={"Theme: " + title(theme)}
+          className="flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-raised hover:text-ink-soft"
+          onClick={cycleTheme}
+        >
+          <Icon d={icons[theme]} />
+        </button>
       </div>
       <div className="mb-3.5 flex gap-1.5 max-lg:mb-0">
-        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute transition-colors focus-within:border-ring focus-within:bg-raised focus-within:ring-2 focus-within:ring-white/5">
+        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute transition-colors focus-within:border-ring focus-within:bg-raised focus-within:ring-2 focus-within:ring-halo">
           <Icon d={icons.search} />
           <input
             ref={box}
