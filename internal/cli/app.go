@@ -213,7 +213,7 @@ fury label list
 fury doctor
 ~~~
 
-Open pull requests are on the Web UI's Pull Requests page (fury browser).
+Open pull requests assigned to you are on the Web UI's Pull Requests page (fury browser).
 `, s.Dir, data)
 		return nil
 	}}

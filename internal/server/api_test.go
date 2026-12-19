@@ -20,14 +20,18 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// fetcher fails for the repository "example/down".
-type fetcher struct{}
+// fetcher reports one PR in each of example/code and example/other, and
+// fails while down is set.
+type fetcher struct{ down *bool }
 
-func (fetcher) FetchPRs(_ context.Context, owner, name string, _ github.FetchOptions) ([]github.PR, string, error) {
-	if name == "down" {
-		return nil, "", errors.New("GitHub is down")
+func (f fetcher) FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error) {
+	if *f.down {
+		return nil, errors.New("GitHub is down")
 	}
-	return []github.PR{{Title: owner + "/" + name + " queued", Number: 42, State: "open", InMergeQueue: true, CIState: "success", ReviewDecision: "approved", Mergeable: "mergeable"}}, "", nil
+	pr := func(repo string) github.PR {
+		return github.PR{Repo: repo, Title: repo + " queued", Number: 42, InMergeQueue: true, CIState: "success", ReviewDecision: "approved", Mergeable: "mergeable"}
+	}
+	return []github.PR{pr("example/code"), pr("example/other")}, nil
 }
 
 func TestAPI(t *testing.T) {
@@ -37,7 +41,8 @@ func TestAPI(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), []byte("repos: [example/code]\n"), 0600))
 	s, err := service.Open(dir)
 	require.NoError(t, err)
-	srv := server.New(s, server.Options{GitHub: fetcher{}, Port: 4747})
+	down := false
+	srv := server.New(s, server.Options{GitHub: fetcher{&down}, Port: 4747})
 	request := func(path, body string, code int) string {
 		t.Helper()
 		method := http.MethodGet
@@ -57,10 +62,13 @@ func TestAPI(t *testing.T) {
 	prs := request("prs", "", 200)
 	assert.Contains(t, prs, "example/code queued")
 	assert.Contains(t, prs, `"group":"queued_to_merge"`)
+	assert.NotContains(t, prs, "example/other", "only fury.yaml's repositories")
 	assert.Contains(t, request("prs?repo=example/other", "", 200), "example/other queued")
 	request("prs?repo=bad", "", 400)
-	request("prs?repo=example/down", "", 502)
 	request("refresh", "{}", 200)
+	down = true
+	request("prs", "", 502)
+	down = false
 	request("sync", "{}", 404)
 	assert.NoDirExists(t, filepath.Join(dir, "tasks"))
 	var task service.Task

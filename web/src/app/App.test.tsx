@@ -230,7 +230,7 @@ it("shows PRs with an empty task tree and refreshes on request", async () => {
   await user.selectOptions(screen.getByLabelText("Repository"), "org/app");
   state.prs = [];
   await user.click(button(/Refresh from GitHub/));
-  await screen.findByText("No open pull requests");
+  await screen.findByText("No open pull requests assigned to you");
   expect(post).toHaveBeenCalledWith("/api/refresh", {});
 });
 it("asks for the PRs of the repository the page was opened on", async () => {

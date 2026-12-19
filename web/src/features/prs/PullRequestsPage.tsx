@@ -110,7 +110,7 @@ export function PullRequestsPage({
                 ? "Loading…"
                 : search.trim()
                   ? "No pull requests match the search"
-                  : "No open pull requests"}
+                  : "No open pull requests assigned to you"}
             </p>
           )}
           {buckets.map(([g, rows]) => (

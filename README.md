@@ -27,7 +27,7 @@
 
 <p align="center"><img src="assets/screenshot.png" alt="fury Web UI"></p>
 
-Tasks are Markdown files in one Git repository. Pull requests are fetched from GitHub and shown in the Web UI.
+Tasks are Markdown files in one Git repository. The open pull requests assigned to you in those repositories are fetched from GitHub and shown in the Web UI.
 
 ## Install
 
