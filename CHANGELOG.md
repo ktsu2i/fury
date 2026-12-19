@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.2.2](https://github.com/ktsu2i/fury/compare/v0.2.1...v0.2.2) - 2026-12-18
+
+- docs: add AGENTS.md for coding agents by @ktsu2i in https://github.com/ktsu2i/fury/pull/28
+- chore(web): add oxlint and oxfmt by @ktsu2i in https://github.com/ktsu2i/fury/pull/30
+- chore(web): add type-aware oxlint and knip by @ktsu2i in https://github.com/ktsu2i/fury/pull/31
+- chore(web): pin frontend dependencies to exact versions by @ktsu2i in https://github.com/ktsu2i/fury/pull/32
+- fix(server): end event streams when fury browser shuts down by @ktsu2i in https://github.com/ktsu2i/fury/pull/33
+- docs: trim the README to the CLI and fury.yaml by @ktsu2i in https://github.com/ktsu2i/fury/pull/34
+- chore(deps): bump Go to 1.27.5 by @ktsu2i in https://github.com/ktsu2i/fury/pull/36
+
 ## [v0.2.1](https://github.com/ktsu2i/fury/compare/v0.2.0...v0.2.1) - 2026-12-18
 
 - feat(web): restyle the Web UI after the design mock by @ktsu2i in https://github.com/ktsu2i/fury/pull/16
