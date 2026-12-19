@@ -13,7 +13,7 @@ export type Sort = { field: SortField; desc: boolean };
 
 export const defaultSort: Sort = { field: "updated", desc: true };
 
-const toField = (name: string) => sortFields.find(([f]) => f === name)?.[0];
+const toField = (name?: string) => sortFields.find(([f]) => f === name)?.[0];
 
 export function pick(name: string): Sort {
   const field = toField(name) ?? "updated";
@@ -23,7 +23,7 @@ export function pick(name: string): Sort {
 const sortKey = "fury.sort";
 
 export function savedSort(): Sort {
-  const [name = "", dir] = (localStorage.getItem(sortKey) ?? "").split(":");
+  const [name, dir] = (localStorage.getItem(sortKey) ?? "").split(":");
   const field = toField(name);
   return field ? { field, desc: dir === "desc" } : defaultSort;
 }
