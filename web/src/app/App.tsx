@@ -10,8 +10,6 @@ import { type Page, Sidebar } from "./Sidebar";
 import { useLiveRefresh } from "./useLiveRefresh";
 import { useWrite } from "./useWrite";
 
-const detailsKey = "fury.details";
-
 export function App() {
   const [page, setPage] = useState<Page>("Inbox");
   const [view, setView] = useState("");
@@ -21,8 +19,6 @@ export function App() {
   const [opened] = useState(repo);
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
-  // Hiding the detail pane gives long titles the room.
-  const [details, setDetails] = useState(() => localStorage.getItem(detailsKey) !== "hidden");
   const prs = page === "Pull Requests";
   const config = useConfig();
   const cfg = config.data;
@@ -37,10 +33,6 @@ export function App() {
     setView(saved);
     setVisit((v) => v + 1);
     reset();
-  }
-  function toggleDetails() {
-    localStorage.setItem(detailsKey, details ? "hidden" : "shown");
-    setDetails(!details);
   }
   function edit(task: Task | "new") {
     reset();
@@ -87,8 +79,6 @@ export function App() {
           view={views.find((v) => v.name === view)?.query ?? ""}
           cfg={cfg}
           write={write}
-          details={details}
-          onDetails={toggleDetails}
           onEdit={edit}
         />
       )}

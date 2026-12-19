@@ -10,7 +10,7 @@ export const css = {
   list: "relative flex min-h-0 min-w-0 flex-col border-line max-lg:h-[60vh] max-lg:flex-none lg:border-r lg:last:col-span-2",
   detail: "flex min-h-0 min-w-0 flex-col max-lg:flex-none max-lg:border-t max-lg:border-line",
   body: "flex flex-1 flex-col gap-5 overflow-auto px-6 pt-[22px] pb-6",
-  row: "flex h-10 w-full min-w-0 cursor-pointer items-center gap-3 border-0 border-b border-line-soft bg-transparent pr-5 pl-4 text-left text-[13.5px] text-ink hover:bg-focus aria-[current=true]:bg-focus aria-[current=true]:shadow-[inset_2px_0_0_var(--color-accent)]",
+  row: "flex h-10 w-full min-w-0 cursor-pointer items-center gap-3 border-0 border-b border-line-soft bg-transparent pr-5 pl-4 text-left text-[13.5px] text-ink shadow-none outline-none hover:bg-focus focus-visible:bg-active aria-[current=true]:bg-focus aria-[current=true]:shadow-[inset_2px_0_0_var(--color-accent)]",
   h1: "m-0 text-sm font-semibold text-ink-strong",
   h2: "m-0 text-xl leading-[1.35] font-semibold text-ink-strong",
   empty: "m-0 px-3 py-12 text-center text-[13px] text-mute",
