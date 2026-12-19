@@ -92,12 +92,20 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   const { user, post, state, events, fetch } = mount();
   await screen.findByText("Next");
   key("j");
+  expect(screen.queryByRole("article")).toBeNull();
+  key("d");
   expect(screen.getByRole("heading", { name: "Next" })).toBeVisible();
   key("k");
   key(" ");
   expect(screen.getByLabelText("Select TASK-1")).toBeChecked();
   key(" ");
+  expect(screen.getByLabelText("Select TASK-1")).not.toBeChecked();
+  key(" ");
   key("Escape");
+  expect(screen.getByLabelText("Select TASK-1")).not.toBeChecked();
+  expect(screen.getByRole("article")).toBeVisible();
+  key("Escape");
+  expect(screen.queryByRole("article")).toBeNull();
   await user.click(screen.getByLabelText("Select TASK-2"));
   await user.click(button("Clear selection"));
   await user.click(button("Select all"));
@@ -169,6 +177,7 @@ it("creates, edits and annotates tasks", async () => {
     ),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await user.click(button(/Example/));
   await user.click(button("Edit"));
   state.fail = true;
   await user.click(button("Save changes"));
@@ -262,6 +271,7 @@ it("accepts and dismisses from the selection bar, the detail pane and keys", asy
   await user.click(screen.getByLabelText("Select TASK-1"));
   await user.click(bar().getByRole("button", { name: /Clear/ }));
   expect(screen.queryByRole("toolbar")).toBeNull();
+  await user.click(button(/Example/));
   const detail = within(screen.getByRole("article"));
   expect(detail.getByText(/Updated/)).toBeVisible();
   await user.click(detail.getByRole("button", { name: /Accept/ }));
@@ -294,7 +304,7 @@ it("folds done and dismissed tasks and restores them", async () => {
     { ...another, status: "dismissed" },
     { ...task, id: "TASK-3", title: "Shipped", status: "done" },
   ];
-  await screen.findByRole("heading", { name: "Example" });
+  await screen.findByText("Example");
   await user.click(button(/^Tasks/));
   const band = (name: RegExp) =>
     screen.getAllByRole("button", { name }).find((b) => b.hasAttribute("aria-expanded"))!;
@@ -355,19 +365,20 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
   await user.click(band(/Todo/));
   expect(band(/Todo/)).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("button", { name: /Planned/ })).toBeNull();
-  expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
+  expect(button(/Next/)).toBeVisible();
   await user.click(band(/Todo/));
   await screen.findByRole("button", { name: /Planned/ });
   // A group left alone is open, with nothing to fold it under.
   await user.click(band(/Todo/));
   state.tasks = [{ ...task, id: "TASK-3", title: "Planned", status: "todo" }];
   await user.selectOptions(screen.getByLabelText("Filter by status"), "todo");
-  await screen.findByRole("heading", { level: 2, name: "Planned" });
-  expect(
-    screen
-      .queryAllByRole("button", { name: /Todo/ })
-      .filter((b) => b.hasAttribute("aria-expanded")),
-  ).toHaveLength(0);
+  await waitFor(() =>
+    expect(
+      screen
+        .queryAllByRole("button", { name: /Todo/ })
+        .filter((b) => b.hasAttribute("aria-expanded")),
+    ).toHaveLength(0),
+  );
 });
 it("filters each list by repository from above it, not the sidebar", async () => {
   const { user, state, events, fetch } = mount();
@@ -464,24 +475,23 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   key("/");
   expect(search).toHaveFocus();
 });
-it("hides and shows the detail pane, and remembers the choice", async () => {
+it("opens the detail pane from a row and closes it", async () => {
   const { user } = mount();
-  try {
-    await screen.findByText("Next");
-    await user.click(
-      within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
-    );
-    expect(screen.queryByRole("article")).toBeNull();
-    expect(button(/Show details/)).toHaveAttribute("aria-pressed", "false");
-    await user.click(button(/Tasks/));
-    expect(screen.queryByRole("article")).toBeNull();
-    key("d");
-    expect(screen.getByRole("article")).toBeVisible();
-    key("d");
-    expect(localStorage.getItem("fury.details")).toBe("hidden");
-  } finally {
-    localStorage.clear();
-  }
+  await screen.findByText("Next");
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/Next/));
+  expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
+  await user.click(
+    within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
+  );
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/Show details/));
+  expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
+  await user.selectOptions(screen.getByLabelText("Filter by type"), "bug");
+  expect(screen.queryByRole("article")).toBeNull();
+  await user.click(button(/Next/));
+  await user.type(screen.getByRole("searchbox"), "x");
+  expect(screen.queryByRole("article")).toBeNull();
 });
 it("sorts the rows of each group and remembers the order", async () => {
   const { user, state } = mount();

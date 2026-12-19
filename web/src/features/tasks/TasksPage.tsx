@@ -36,8 +36,6 @@ export function TasksPage({
   busy,
   editing,
   error,
-  details,
-  onDetails,
   onEdit,
 }: {
   inbox: boolean;
@@ -51,8 +49,6 @@ export function TasksPage({
   busy: boolean;
   editing: boolean;
   error?: Error | null;
-  details: boolean;
-  onDetails: () => void;
   onEdit: (task: Task) => void;
 }) {
   const [filters, setFilters] = useState<Record<string, string>>(() =>
@@ -62,12 +58,14 @@ export function TasksPage({
   const [sort, setSort] = useState(savedSort);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
+  const [open, setOpen] = useState(false);
   const scope = repo + "\n" + search;
   const [seen, setSeen] = useState(scope);
   if (seen !== scope) {
     setSeen(scope);
     setSelected([]);
     setActive("");
+    setOpen(false);
   }
 
   const filtered = Object.values(filters).some(Boolean);
@@ -88,7 +86,7 @@ export function TasksPage({
   const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
-  const pane = details && current && cfg;
+  const pane = open && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
 
   const run: Write = (path, data, done) =>
@@ -114,10 +112,13 @@ export function TasksPage({
     select() {
       if (current && inbox) toggle(current.id);
     },
-    clear: () => setSelected([]),
+    clear() {
+      if (selected.length) setSelected([]);
+      else setOpen(false);
+    },
     undo: () => run("undo", {}),
     status: changeStatus,
-    details: onDetails,
+    details: () => setOpen(!open),
   });
 
   return (
@@ -145,7 +146,7 @@ export function TasksPage({
           >
             Undo <Kbd>U</Kbd>
           </button>
-          {!pane && <DetailsToggle open={details} onToggle={onDetails} />}
+          {!pane && <DetailsToggle open={false} onToggle={() => setOpen(true)} />}
         </header>
         <TaskFilters
           inbox={inbox}
@@ -156,6 +157,7 @@ export function TasksPage({
             setFilters(f);
             setSelected([]);
             setActive("");
+            setOpen(false);
           }}
           sort={
             <TaskSort
@@ -196,7 +198,10 @@ export function TasksPage({
                     key={t.id}
                     task={t}
                     current={current === t}
-                    onOpen={() => setActive(t.id)}
+                    onOpen={() => {
+                      setActive(t.id);
+                      setOpen(true);
+                    }}
                     checkbox={
                       inbox && (
                         <input
@@ -230,7 +235,7 @@ export function TasksPage({
           busy={busy}
           write={run}
           edit={() => onEdit(current)}
-          onHide={onDetails}
+          onHide={() => setOpen(false)}
         />
       )}
     </>

@@ -29,7 +29,7 @@ export function TaskRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[13.5px] text-ink"
+        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[13.5px] text-ink shadow-none outline-none focus-visible:bg-active"
       >
         {!checkbox && (
           <span role="img" aria-label={title(t.status)} className="flex">
