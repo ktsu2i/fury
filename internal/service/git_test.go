@@ -200,3 +200,38 @@ func TestGitIO(t *testing.T) {
 		})
 	}
 }
+
+func TestPostCommitHook(t *testing.T) {
+	hook := func(t *testing.T, dir, script string) {
+		t.Helper()
+		require.NoError(t, os.MkdirAll(dir, 0755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "post-commit"), []byte("#!/bin/sh\n"+script), 0755)) //nolint:gosec // G306: hooks must be executable
+	}
+	t.Run("hooks dir", func(t *testing.T) {
+		s := repo(t, true)
+		hook(t, filepath.Join(s.Dir, ".git", "hooks"), "git rev-parse HEAD >> .git/ran\n")
+		create(t, s, "One")
+		ran, err := os.ReadFile(filepath.Join(s.Dir, ".git", "ran"))
+		require.NoError(t, err)
+		assert.Equal(t, git(t, s.Dir, "rev-parse", "HEAD"), strings.TrimSpace(string(ran)))
+	})
+	t.Run("core.hooksPath", func(t *testing.T) {
+		s := repo(t, true)
+		git(t, s.Dir, "config", "core.hooksPath", ".hooks")
+		hook(t, filepath.Join(s.Dir, ".hooks"), "touch .git/ran\n")
+		create(t, s, "One")
+		assert.FileExists(t, filepath.Join(s.Dir, ".git", "ran"))
+	})
+	t.Run("failure keeps commit", func(t *testing.T) {
+		s := repo(t, true)
+		hook(t, filepath.Join(s.Dir, ".git", "hooks"), "exit 1\n")
+		create(t, s, "One")
+		assert.Contains(t, git(t, s.Dir, "show", "HEAD:tasks/TASK-1.md"), "One")
+	})
+	t.Run("not without auto_commit", func(t *testing.T) {
+		s := repo(t, false)
+		hook(t, filepath.Join(s.Dir, ".git", "hooks"), "touch .git/ran\n")
+		create(t, s, "One")
+		assert.NoFileExists(t, filepath.Join(s.Dir, ".git", "ran"))
+	})
+}

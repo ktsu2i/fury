@@ -19,7 +19,7 @@ var (
 )
 
 func (s *Service) git(args ...string) (string, error) { return s.runGit("", nil, args...) }
-func (s *Service) runGit(index string, input []byte, args ...string) (string, error) {
+func (s *Service) command(args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(context.Background(), "git", args...)
 	cmd.Dir = s.Dir
 	for _, v := range os.Environ() {
@@ -30,6 +30,11 @@ func (s *Service) runGit(index string, input []byte, args ...string) (string, er
 		}
 		cmd.Env = append(cmd.Env, v)
 	}
+	return cmd
+}
+
+func (s *Service) runGit(index string, input []byte, args ...string) (string, error) {
+	cmd := s.command(args...)
 	cmd.Env = append(cmd.Env, "GIT_OPTIONAL_LOCKS=0")
 	if index != "" {
 		cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+index)
@@ -225,7 +230,17 @@ func (s *Service) commit(base snapshot, changes []change, message string) error 
 		return fmt.Errorf("HEAD committed %s, do not repeat, repair index for %v: %w", oid, base.paths, err)
 	}
 	lock = ""
+	s.postCommit()
 	return nil
+}
+
+// postCommit runs the post-commit hook, which update-ref alone never triggers.
+// As with git commit, its exit status does not undo the commit. Its output goes
+// to stderr so that machine-readable stdout stays intact.
+func (s *Service) postCommit() {
+	cmd := s.command("hook", "run", "--ignore-missing", "post-commit")
+	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
+	_ = cmd.Run()
 }
 
 var errCollision = errors.New("task created concurrently")
