@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.4.1](https://github.com/ktsu2i/fury/compare/v0.4.0...v0.4.1) - 2026-12-19
+
+- feat(web): show a task's whole repository name, wrapping when long by @ktsu2i in https://github.com/ktsu2i/fury/pull/75
+- docs: replace the README screenshot with realistic sample data by @ktsu2i in https://github.com/ktsu2i/fury/pull/77
+- feat(web): show the repository on the left of task and PR rows by @ktsu2i in https://github.com/ktsu2i/fury/pull/78
+- docs: update the README screenshot to the new repository column by @ktsu2i in https://github.com/ktsu2i/fury/pull/79
+- chore: remove the logo and the sidebar name by @ktsu2i in https://github.com/ktsu2i/fury/pull/80
+- docs: update the README screenshot to the new sidebar by @ktsu2i in https://github.com/ktsu2i/fury/pull/81
+- feat(web): show the PR description in the detail pane by @ktsu2i in https://github.com/ktsu2i/fury/pull/82
+
 ## [v0.4.0](https://github.com/ktsu2i/fury/compare/v0.3.0...v0.4.0) - 2026-12-19
 
 - feat(web): toggle the task detail pane and wrap long titles by @ktsu2i in https://github.com/ktsu2i/fury/pull/43
