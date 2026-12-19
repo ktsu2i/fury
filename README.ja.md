@@ -27,7 +27,7 @@
 
 <p align="center"><img src="assets/screenshot.png" alt="fury Web UI"></p>
 
-タスクは Markdown ファイルとして 1 つの Git リポジトリに保存し、それらのリポジトリで自分が assignee になっている open な PR を GitHub から取得して Web UI に表示します。
+タスクは Markdown ファイルとして 1 つの Git リポジトリに保存し、自分の PR は GitHub から取得して Web UI に表示します。
 
 ## インストール
 
