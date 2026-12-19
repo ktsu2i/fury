@@ -30,4 +30,7 @@ export const icons = {
   none: "M4 8h8",
   /** A window with a pane on its right: the detail pane beside the list. */
   panel: "M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM10 2.5v11",
+  /** Arrows for a list in ascending and descending order. */
+  asc: "M8 13V3M4.5 6.5L8 3l3.5 3.5",
+  desc: "M8 3v10M4.5 9.5L8 13l3.5-3.5",
 };

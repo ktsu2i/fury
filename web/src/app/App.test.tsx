@@ -503,3 +503,38 @@ it("hides and shows the detail pane, and remembers the choice", async () => {
     localStorage.clear();
   }
 });
+it("sorts the rows of each group and remembers the order", async () => {
+  const { user, state } = mount();
+  state.tasks = [
+    { ...task, id: "TASK-10", title: "beta", priority: "low" },
+    { ...task, id: "TASK-2", title: "Alpha", priority: "other" },
+    { ...another, id: "TASK-9", title: "gamma" },
+  ];
+  const order = () =>
+    within(screen.getByRole("main"))
+      .getAllByText(/^TASK-\d+$/)
+      .map((e) => e.textContent);
+  try {
+    await screen.findByText("Next");
+    await user.click(button(/^Tasks/));
+    await screen.findByText("gamma");
+    // Unsorted, the server's order (the newest first) stands.
+    expect(screen.getByLabelText("Sort by")).toHaveValue("updated");
+    expect(button("Descending")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Sort by"), "id");
+    expect(order()).toEqual(["TASK-2", "TASK-9", "TASK-10"]);
+    await user.click(button("Ascending"));
+    expect(order()).toEqual(["TASK-10", "TASK-9", "TASK-2"]);
+    expect(localStorage.getItem("fury.sort")).toBe("id:desc");
+    // The order outlasts a visit to another page.
+    await user.click(
+      within(screen.getByRole("navigation")).getByRole("button", { name: /^Inbox/ }),
+    );
+    await screen.findByText("gamma");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("id");
+    // Rows are ordered within their group: TASK-9, undated, is Earlier.
+    expect(order()).toEqual(["TASK-10", "TASK-2", "TASK-9"]);
+  } finally {
+    localStorage.clear();
+  }
+});
