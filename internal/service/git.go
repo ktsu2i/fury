@@ -153,8 +153,18 @@ func (s *Service) commit(base snapshot, changes []change, message string) error 
 	if err != nil {
 		return err
 	}
+	// Sign as git commit would, following commit.gpgSign.
+	sign, err := s.git("config", "--type=bool", "--default=false", "--get", "commit.gpgSign")
+	if err != nil {
+		return err
+	}
 	args := []string{"commit-tree", tree}
+	if sign == "true" {
+		args = append(args, "-S")
+	}
+	reflog := "commit (initial): "
 	if base.head != "" {
+		reflog = "commit: "
 		previous, e := s.git("rev-parse", base.head+"^{tree}")
 		if e != nil || previous == tree {
 			return e
@@ -207,7 +217,8 @@ func (s *Service) commit(base snapshot, changes []change, message string) error 
 			return err
 		}
 	}
-	if _, err = s.git("update-ref", "HEAD", oid, base.head); err != nil {
+	subject, _, _ := strings.Cut(message, "\n")
+	if _, err = s.git("update-ref", "-m", reflog+subject, "HEAD", oid, base.head); err != nil {
 		return err
 	}
 	if err = installIndex(lock, real); err != nil {
