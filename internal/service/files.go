@@ -268,7 +268,7 @@ func unchanged(path string, old []byte) error {
 		return err
 	}
 	if !bytes.Equal(old, b) {
-		return fmt.Errorf("%s changed externally, reload first", path)
+		return conflict(fmt.Errorf("%s changed externally, reload first", path))
 	}
 	return nil
 }

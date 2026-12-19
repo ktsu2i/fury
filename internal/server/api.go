@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/ktsu2i/fury/internal/service"
@@ -36,11 +35,23 @@ func post[T any](s *Server, route string, action func(*http.Request, T) (any, er
 		v, err := action(r, input)
 		s.changed()
 		if err != nil {
-			writeError(w, http.StatusConflict, err)
+			writeError(w, status(err), err)
 			return
 		}
 		writeJSON(w, http.StatusOK, v)
 	})
+}
+
+func status(err error) int {
+	switch {
+	case errors.Is(err, service.ErrInvalid):
+		return http.StatusUnprocessableEntity
+	case errors.Is(err, service.ErrNotFound):
+		return http.StatusNotFound
+	case errors.Is(err, service.ErrConflict):
+		return http.StatusConflict
+	}
+	return http.StatusInternalServerError
 }
 
 func (s *Server) apiRoutes() {
@@ -76,12 +87,7 @@ func (s *Server) apiRoutes() {
 		writeJSON(w, http.StatusOK, rows)
 	})
 	post(s, "create", func(_ *http.Request, in service.CreateTaskInput) (any, error) { return s.svc.Create(in) })
-	post(s, "edit", func(_ *http.Request, in service.Edit) (any, error) {
-		if slices.Contains(in.IDs, "") {
-			return nil, errors.New("missing task ID")
-		}
-		return s.svc.Edit(in)
-	})
+	post(s, "edit", func(_ *http.Request, in service.Edit) (any, error) { return s.svc.Edit(in) })
 	post(s, "undo", func(_ *http.Request, _ struct{}) (any, error) { return s.svc.Undo() })
 	// Clients refetch PRs on the change event that every post sends.
 	post(s, "refresh", func(_ *http.Request, _ struct{}) (any, error) {

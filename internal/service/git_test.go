@@ -80,6 +80,7 @@ func TestIndexConflicts(t *testing.T) {
 		require.NoError(t, os.Remove(name))
 		_, err := s.Create(input)
 		require.ErrorContains(t, err, "staged")
+		assert.ErrorIs(t, err, service.ErrConflict)
 	})
 	t.Run("external staging", func(t *testing.T) {
 		s := repo(t, true)
@@ -89,6 +90,7 @@ func TestIndexConflicts(t *testing.T) {
 		})
 		_, err := s.Create(input)
 		require.ErrorContains(t, err, "staging changed")
+		assert.ErrorIs(t, err, service.ErrConflict)
 		assert.Equal(t, "tasks/TASK-1.md", git(t, s.Dir, "diff", "--cached", "--name-only"))
 	})
 	t.Run("after save", func(t *testing.T) {
@@ -99,6 +101,7 @@ func TestIndexConflicts(t *testing.T) {
 		})
 		_, err := s.Create(input)
 		require.ErrorContains(t, err, "changed externally")
+		assert.ErrorIs(t, err, service.ErrConflict)
 	})
 	t.Run("locked", func(t *testing.T) {
 		s := repo(t, true)
@@ -106,6 +109,7 @@ func TestIndexConflicts(t *testing.T) {
 		require.NoError(t, os.WriteFile(lock, nil, 0600))
 		_, err := s.Create(input)
 		require.ErrorContains(t, err, "files saved")
+		assert.NotErrorIs(t, err, service.ErrConflict)
 		assert.FileExists(t, lock)
 	})
 	t.Run("close lock", func(t *testing.T) {
