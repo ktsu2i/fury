@@ -7,29 +7,29 @@
   --font-sans: Inter, "Noto Sans JP", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  --color-bg: light-dark(#ffffff, #0f1011);
-  --color-side: light-dark(#f4f4f5, #0b0c0d);
-  --color-panel: light-dark(#ffffff, #121315);
-  --color-raised: light-dark(#ededf0, #1a1b1e);
-  --color-line: light-dark(#e0e0e6, #1e1f22);
-  --color-line-soft: light-dark(#eaeaee, #18191c);
-  --color-edge: light-dark(#c8c8d0, #2e3035);
-  --color-edge-soft: light-dark(#d3d3da, #2a2c30);
-  --color-edge-quiet: light-dark(#dcdce2, #232427);
-  --color-focus: light-dark(#f4f4f6, #17181c);
-  --color-active: light-dark(#e7e7eb, #1e1f23);
-  --color-ring: light-dark(#8b8b96, #4a4d55);
+  --color-bg: light-dark(#ffffff, #141517);
+  --color-side: light-dark(#f4f4f5, #0e0f10);
+  --color-panel: light-dark(#ffffff, #17181a);
+  --color-raised: light-dark(#ededf0, #222326);
+  --color-line: light-dark(#e0e0e6, #26272b);
+  --color-line-soft: light-dark(#eaeaee, #1f2023);
+  --color-edge: light-dark(#c8c8d0, #393b41);
+  --color-edge-soft: light-dark(#d3d3da, #33353a);
+  --color-edge-quiet: light-dark(#dcdce2, #2c2d31);
+  --color-focus: light-dark(#f4f4f6, #1c1d20);
+  --color-active: light-dark(#e7e7eb, #26272b);
+  --color-ring: light-dark(#8b8b96, #5c606a);
   --color-halo: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 5%));
   --color-shadow: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 45%));
   --color-overlay: light-dark(rgb(0 0 0 / 30%), rgb(0 0 0 / 60%));
 
-  --color-ink: light-dark(#18181b, #e6e6e8);
-  --color-ink-strong: light-dark(#09090b, #f2f2f3);
-  --color-ink-body: light-dark(#27272a, #d4d6da);
-  --color-ink-soft: light-dark(#3f3f46, #b4b8bf);
-  --color-mute: light-dark(#62626c, #8a8f98);
-  --color-faint: light-dark(#8f8f99, #5b5f66);
-  --color-off: light-dark(#c4c4cc, #3a3c42);
+  --color-ink: light-dark(#18181b, #ececee);
+  --color-ink-strong: light-dark(#09090b, #f7f7f8);
+  --color-ink-body: light-dark(#27272a, #dcdee2);
+  --color-ink-soft: light-dark(#3f3f46, #c2c5cc);
+  --color-mute: light-dark(#62626c, #9a9fa8);
+  --color-faint: light-dark(#8f8f99, #6b7078);
+  --color-off: light-dark(#c4c4cc, #45474e);
   --color-accent: light-dark(#18181b, #e4e4e7);
   --color-accent-hover: light-dark(#3f3f46, #ffffff);
 
