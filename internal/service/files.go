@@ -217,7 +217,7 @@ func (s *Service) List(f Filter) ([]Task, []string, error) {
 	}
 	result := []Task{}
 	for _, d := range docs {
-		if (f.Repo == "" || f.Repo == d.Repository) && match(d.Task) && (f.File == "" || strings.Contains(d.Body+d.Notes, f.File)) {
+		if (f.Repo == "" || strings.EqualFold(f.Repo, d.Repository)) && match(d.Task) && (f.File == "" || strings.Contains(d.Body+d.Notes, f.File)) {
 			result = append(result, d.Task)
 		}
 	}

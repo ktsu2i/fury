@@ -283,7 +283,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 		}
 		id := domain.FormatTaskID(n)
 		original, ok := docs[id]
-		if !ok || e.Repo != "" && original.Repository != e.Repo {
+		if !ok || e.Repo != "" && !strings.EqualFold(original.Repository, e.Repo) {
 			return nil, notFound(fmt.Errorf("%s not found", id))
 		}
 		delete(docs, id)

@@ -39,6 +39,11 @@ func TestCLI(t *testing.T) {
 		run(0, "label", "list", flag)
 	}
 	assert.Contains(t, run(0, "task", "create", "Title", "--label", "type:bug", "--repo", "acme/app", "--json"), "TASK-1")
+	assert.Contains(t, run(0, "task", "view", "1", "--repo", "https://github.com/Acme/App.git"), "Title")
+	run(0, "task", "edit", "1", "--priority", "low", "--repo", "github.com/acme/app")
+	assert.Contains(t, run(1, "task", "view", "1", "--repo", "acme/other"), "task not found")
+	run(1, "task", "view", "1", "--repo", "bad")
+	run(1, "task", "edit", "1", "--priority", "low", "--repo", "bad")
 	require.NoError(t, os.WriteFile("new.md", []byte("---\npriority: high\n---\n# Heading\n- [ ] done"), 0600))
 	run(0, "task", "create", "-f", "new.md")
 	run(0, "task", "edit", "1", "2", "--status", "todo")

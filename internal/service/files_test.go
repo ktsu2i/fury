@@ -240,3 +240,17 @@ func TestSaveFailures(t *testing.T) {
 	_, err = s.Undo()
 	require.Error(t, err)
 }
+
+func TestRepoIgnoresCase(t *testing.T) {
+	s := repo(t, false)
+	a, err := s.Create(service.CreateTaskInput{Title: "Scoped", Repo: "acme/app"})
+	require.NoError(t, err)
+	items, _, err := s.List(service.Filter{Repo: "Acme/App"})
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, a.ID, items[0].ID)
+	_, err = s.Edit(service.Edit{IDs: []string{a.ID}, Repo: "ACME/APP", Priority: "low"})
+	require.NoError(t, err)
+	_, err = s.Edit(service.Edit{IDs: []string{a.ID}, Repo: "acme/other", Priority: "low"})
+	require.ErrorIs(t, err, service.ErrNotFound)
+}

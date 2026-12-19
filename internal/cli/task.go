@@ -73,7 +73,11 @@ func newView(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		items, warnings, err := svc.List(service.Filter{Query: "id:" + domain.FormatTaskID(id), Repo: a.repoFlag})
+		repo, err := a.flagRepo()
+		if err != nil {
+			return err
+		}
+		items, warnings, err := svc.List(service.Filter{Query: "id:" + domain.FormatTaskID(id), Repo: repo})
 		if err != nil {
 			return err
 		}
@@ -204,7 +208,9 @@ func newEdit(a *app, note bool) *cobra.Command {
 			return err
 		}
 		e.IDs = args
-		e.Repo = a.repoFlag
+		if e.Repo, err = a.flagRepo(); err != nil {
+			return err
+		}
 		if path != "" {
 			body, err = readFileOrStdin(a, path)
 			if err != nil {

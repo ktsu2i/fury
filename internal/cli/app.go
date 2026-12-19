@@ -105,14 +105,22 @@ func (a *app) optionalRepo(ctx context.Context) (selection, bool, error) {
 		return selection{}, false, err
 	}
 	if a.repoFlag != "" {
-		r, err := config.ParseRepoRef(a.repoFlag)
-		return selection{r.FullName()}, true, err
+		name, err := a.flagRepo()
+		return selection{name}, true, err
 	}
 	r, err := config.DetectRepo(ctx, ".")
 	if err != nil || r.Root == a.svc.Dir {
 		return selection{}, false, nil
 	}
 	return selection{r.FullName()}, true, nil
+}
+
+func (a *app) flagRepo() (string, error) {
+	if a.repoFlag == "" {
+		return "", nil
+	}
+	r, err := config.ParseRepoRef(a.repoFlag)
+	return r.FullName(), err
 }
 
 func (a *app) scope(cmd *cobra.Command, all bool) (string, error) {
