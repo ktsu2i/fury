@@ -20,6 +20,7 @@
   <a href="https://github.com/ktsu2i/fury/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/fury?style=for-the-badge&label=Release" alt="Latest release"></a>
   <a href="https://github.com/ktsu2i/fury/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/fury/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/ktsu2i/fury?style=for-the-badge&logo=go&label=Go" alt="Go version">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/fury?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> | <strong>日本語</strong></p>
@@ -81,3 +82,11 @@ template: |                    # 本文なしで作ったタスクの本文
 ```
 
 編集したら `fury browser` を再起動してください。
+
+## コントリビュート
+
+[CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。脆弱性の報告は [SECURITY.md](SECURITY.md) を参照してください。
+
+## ライセンス
+
+fury は [MIT License](LICENSE) で公開しています。

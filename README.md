@@ -20,6 +20,7 @@
   <a href="https://github.com/ktsu2i/fury/releases/latest"><img src="https://img.shields.io/github/v/release/ktsu2i/fury?style=for-the-badge&label=Release" alt="Latest release"></a>
   <a href="https://github.com/ktsu2i/fury/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ktsu2i/fury/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/ktsu2i/fury?style=for-the-badge&logo=go&label=Go" alt="Go version">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ktsu2i/fury?style=for-the-badge&label=License" alt="MIT License"></a>
 </p>
 
 <p align="center"><strong>English</strong> | <a href="README.ja.md">日本語</a></p>
@@ -81,3 +82,11 @@ template: |                    # body for a new task created without one
 ```
 
 Restart `fury browser` after editing it.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+fury is licensed under the [MIT License](LICENSE).
