@@ -109,6 +109,9 @@ func TestBrowserServes(t *testing.T) {
 	require.NoError(t, stop())
 	assert.Less(t, time.Since(start), time.Second, "shutdown time")
 	assert.Contains(t, out.String(), "Could not open the browser: no display", "output")
+	for _, want := range []string{"fury " + cli.Version, "scope  ktsu2i/blog", "tasks  0 open", "Open the URL above", "Stopped after"} {
+		assert.Contains(t, out.String(), want, "output")
+	}
 }
 
 func TestBrowserWithoutUI(t *testing.T) {
@@ -122,6 +125,8 @@ func TestBrowserWithoutUI(t *testing.T) {
 	assert.True(t, strings.HasSuffix(u, "/"), "opened %q", u)
 	require.NoError(t, stop())
 	assert.Contains(t, out.String(), "serving the API only", "output")
+	assert.Contains(t, out.String(), "scope  all repositories (0)", "output")
+	assert.Contains(t, out.String(), "Opened in your browser", "output")
 }
 
 func TestBrowserPortTaken(t *testing.T) {

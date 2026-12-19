@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -14,12 +15,14 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/ktsu2i/fury/internal/server"
+	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/web"
 )
 
@@ -48,18 +51,21 @@ Pull requests refresh on demand.`,
 			defer stop()
 
 			page := "/"
-			if r, ok, err := a.optionalRepo(ctx); err != nil {
+			r, ok, err := a.optionalRepo(ctx)
+			if err != nil {
 				return err
-			} else if ok {
+			}
+			if ok {
 				page = "/?repo=" + url.QueryEscape(r.FullName)
 			}
+			p := newPalette(a.stdout)
 			addr := fmt.Sprintf("127.0.0.1:%d", port)
 			base := "http://" + addr
 
 			ln, err := listen("tcp", addr)
 			if err != nil {
 				if isFury(ctx, base) {
-					fmt.Fprintf(a.stdout, "fury browser is already running at %s\n", base)
+					fmt.Fprintf(a.stdout, "⚡ fury is already running at %s\n", p.cyan(base+page))
 					if !noOpen {
 						return openBrowser(ctx, base+page)
 					}
@@ -69,11 +75,11 @@ Pull requests refresh on demand.`,
 			}
 
 			svc, _ := a.service(ctx) // optionalRepo opened it
-			opts := server.Options{Port: port, GitHub: a.github(), Logger: slog.New(slog.NewTextHandler(a.stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))}
+			opts := server.Options{Port: port, GitHub: a.github(), Logger: slog.New(newLogHandler(a.stderr, slog.LevelWarn))}
 			if static, ok := webUI(); ok {
 				opts.Static = static
 			} else {
-				fmt.Fprintln(a.stderr, "This build has no Web UI (installed with go install); serving the API only")
+				fmt.Fprintf(a.stderr, "  %s This build has no Web UI (installed with go install); serving the API only\n", newPalette(a.stderr).yellow("!"))
 			}
 			server.Version = Version
 			srv := server.New(svc, opts)
@@ -86,11 +92,15 @@ Pull requests refresh on demand.`,
 			errc := make(chan error, 1)
 			go func() { errc <- hs.Serve(ln) }()
 
-			fmt.Fprintf(a.stdout, "fury browser: %s (Ctrl+C to stop)\n", base)
-			if !noOpen {
-				if err := openBrowser(ctx, base+page); err != nil {
-					fmt.Fprintf(a.stderr, "Could not open the browser: %v\n", err)
-				}
+			started := time.Now()
+			writeBanner(a.stdout, p, svc, r.FullName, base+page)
+			if noOpen {
+				fmt.Fprintf(a.stdout, "  👉 %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
+			} else if err := openBrowser(ctx, base+page); err != nil {
+				fmt.Fprintf(a.stderr, "  %s Could not open the browser: %v\n", newPalette(a.stderr).yellow("!"), err)
+				fmt.Fprintf(a.stdout, "  👉 %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
+			} else {
+				fmt.Fprintf(a.stdout, "  ✨ %s\n", p.dim("Opened in your browser · Ctrl+C to stop"))
 			}
 			select {
 			case <-ctx.Done():
@@ -101,12 +111,41 @@ Pull requests refresh on demand.`,
 			}
 			shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			return hs.Shutdown(shutdown)
+			err = hs.Shutdown(shutdown)
+			fmt.Fprintf(a.stdout, "\n  %s\n", "👋 "+p.dim("Stopped after "+time.Since(started).Round(time.Second).String()))
+			return err
 		},
 	}
 	cmd.Flags().IntVar(&port, "port", DefaultPort, "port to listen on")
 	cmd.Flags().BoolVar(&noOpen, "no-open", false, "do not open the browser")
 	return cmd
+}
+
+// writeBanner prints what fury browser serves: its URL, the repositories in
+// scope and the open tasks there.
+func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
+	scope := fmt.Sprintf("all repositories (%d)", len(svc.Config.Repos))
+	if repo != "" {
+		scope = repo
+	}
+	tasks := tildify(svc.Dir)
+	if ts, err := svc.List(service.Filter{Repo: repo}); err == nil {
+		tasks = fmt.Sprintf("%d open · %s", len(ts), tasks)
+	}
+	fmt.Fprintf(w, "\n  ⚡ %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
+	for _, row := range [][3]string{{"🔗", "url", p.cyan(u)}, {"📦", "scope", scope}, {"📝", "tasks", tasks}} {
+		fmt.Fprintf(w, "  %s %s %s\n", row[0], p.dim(fmt.Sprintf("%-6s", row[1])), row[2])
+	}
+	fmt.Fprintln(w)
+}
+
+// tildify writes a path under the home directory as ~/...
+func tildify(path string) string {
+	home, err := os.UserHomeDir()
+	if err == nil && strings.HasPrefix(path, home+string(os.PathSeparator)) {
+		return "~" + path[len(home):]
+	}
+	return path
 }
 
 // Seams for tests: the listener, the built Web UI and the browser launcher.
