@@ -5,11 +5,6 @@ import { Filter } from "../../ui/Filter";
 import type { Config } from "../config/config";
 import { statuses } from "./tasks";
 
-/**
- * The dropdowns above a task list: repository, then status (not in the
- * Inbox, which is all one status), priority and each label group, with the
- * list's order at the end.
- */
 export function TaskFilters({
   inbox,
   cfg,
@@ -21,7 +16,6 @@ export function TaskFilters({
   inbox: boolean;
   cfg?: Config;
   repoFilter: ReactNode;
-  /** The dropdowns' values by query key; empty or missing is unset. */
   filters: Record<string, string>;
   onChange: (filters: Record<string, string>) => void;
   /** The sort control, which "Clear filters" leaves alone. */

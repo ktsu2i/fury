@@ -11,7 +11,6 @@ import { Priority } from "./Priority";
 import { StatusMark, StatusSelect } from "./status";
 import { patch, type Task } from "./tasks";
 
-/** The task beside the list: its fields, body and notes, all editable. */
 export function TaskDetail({
   task: t,
   cfg,

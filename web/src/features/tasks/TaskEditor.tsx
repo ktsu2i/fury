@@ -8,7 +8,6 @@ import { patch, type Task } from "./tasks";
 
 const label = "grid flex-auto gap-1.5 text-[13px] text-ink-soft";
 
-/** The dialog that creates a task, or edits the title and body of one. */
 export function TaskEditor({
   task,
   cfg,

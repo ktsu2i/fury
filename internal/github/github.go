@@ -18,7 +18,6 @@ import (
 	"time"
 )
 
-// PR is a pull request as GitHub reports it.
 type PR struct {
 	Repo           string // owner/name
 	Number         int64
@@ -31,14 +30,12 @@ type PR struct {
 	Mergeable      string // mergeable / conflicting / unknown
 }
 
-// Client talks to the GraphQL endpoint.
 type Client struct {
 	Endpoint string
 	HTTP     *http.Client
 	Token    func(ctx context.Context) (string, error)
 }
 
-// New returns a client for github.com using gh's token.
 func New() *Client {
 	return &Client{
 		Endpoint: "https://api.github.com/graphql",
@@ -53,13 +50,11 @@ var (
 	errToken  error
 )
 
-// GHToken returns GH_TOKEN, GITHUB_TOKEN, or the output of `gh auth token`.
 func GHToken(ctx context.Context) (string, error) {
 	tokenOnce.Do(func() { token, errToken = lookupToken(ctx) })
 	return token, errToken
 }
 
-// ghTokenCmd prints the gh CLI's token (tests replace it).
 var ghTokenCmd = []string{"gh", "auth", "token"}
 
 func lookupToken(ctx context.Context) (string, error) {
@@ -79,8 +74,6 @@ func lookupToken(ctx context.Context) (string, error) {
 	return tok, nil
 }
 
-// assignedQuery is the search that FetchPRs runs: the open pull requests
-// assigned to the authenticated user, in repositories that are not archived.
 const assignedQuery = "is:pr is:open archived:false assignee:@me sort:updated-desc"
 
 const prQuery = `query($q: String!, $cursor: String) {
@@ -128,7 +121,6 @@ type gqlPR struct {
 	}
 }
 
-// FetchOptions bounds a fetch.
 type FetchOptions struct {
 	// Max caps the number of PRs (default 200).
 	Max int

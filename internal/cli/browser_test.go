@@ -24,7 +24,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// lockedBuffer is an output buffer the server goroutines may write to.
 type lockedBuffer struct {
 	mu sync.Mutex
 	b  bytes.Buffer
@@ -42,7 +41,6 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-// stubBrowser records opened URLs and answers with err.
 func stubBrowser(t *testing.T, err error) chan string {
 	t.Helper()
 	opened := make(chan string, 4)
@@ -58,7 +56,6 @@ func stubUI(t *testing.T, static fs.FS, ok bool) {
 	t.Cleanup(func() { *cli.WebUI = orig })
 }
 
-// runBrowser runs fury browser with args in dir until stop is called.
 func runBrowser(e *testEnv, dir string, args ...string) (out *lockedBuffer, stop func() error) {
 	out = &lockedBuffer{}
 	cmd := cli.NewRootCmd(out, out)
@@ -155,7 +152,6 @@ func TestBrowserPortTaken(t *testing.T) {
 	assert.False(t, cli.IsFury(t.Context(), "http://bad\x7f"), "a malformed URL is not fury")
 }
 
-// failingListener fails Accept, so Serve returns at once.
 type failingListener struct{ net.Listener }
 
 func (failingListener) Accept() (net.Conn, error) { return nil, errors.New("accept failed") }

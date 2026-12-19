@@ -1,6 +1,5 @@
 import type { Task } from "./tasks";
 
-/** The fields a task list can be ordered by, with the text shown for each. */
 export const sortFields = [
   ["updated", "Updated"],
   ["id", "ID"],
@@ -15,7 +14,6 @@ export type Sort = { field: SortField; desc: boolean };
 /** The server's own order: the most recently updated first. */
 export const defaultSort: Sort = { field: "updated", desc: true };
 
-/** The field named `name`, if it is one. */
 const toField = (name: string) => sortFields.find(([f]) => f === name)?.[0];
 
 /**
@@ -30,7 +28,6 @@ export function pick(name: string): Sort {
 
 const sortKey = "fury.sort";
 
-/** The order kept from the last visit, or the default. */
 export function savedSort(): Sort {
   const [name = "", dir] = (localStorage.getItem(sortKey) ?? "").split(":");
   const field = toField(name);

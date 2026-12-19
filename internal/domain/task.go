@@ -2,7 +2,6 @@ package domain
 
 import "github.com/goccy/go-yaml/ast"
 
-// Task stores the Markdown body separately from the YAML header.
 type Task struct {
 	ID         string              `yaml:"id" json:"id"`
 	Title      string              `yaml:"title" json:"title"`

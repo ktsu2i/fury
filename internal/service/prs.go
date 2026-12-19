@@ -60,7 +60,6 @@ type PRSource struct {
 	kept   []github.PR // nil until a fetch succeeds
 }
 
-// NewPRSource returns a source that keeps fetched PRs for keep.
 func NewPRSource(client PRFetcher, keep time.Duration) *PRSource {
 	return &PRSource{client: client, keep: keep}
 }
@@ -105,7 +104,6 @@ func (p *PRSource) assigned(ctx context.Context) ([]github.PR, error) {
 	return prs, nil
 }
 
-// Forget drops the kept result, so that the next List fetches anew.
 func (p *PRSource) Forget() {
 	p.mu.Lock()
 	defer p.mu.Unlock()

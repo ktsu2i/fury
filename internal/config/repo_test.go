@@ -48,8 +48,6 @@ func TestDetectRepo(t *testing.T) {
 	assert.Equal(t, "ktsu2i/blog", r.FullName(), "got %+v", r)
 	real, _ := filepath.EvalSymlinks(dir)
 	assert.True(t, r.Root == real || strings.HasSuffix(r.Root, filepath.Base(dir)), "root = %s, want %s", r.Root, real)
-	// Without origin the first remote is used; a remote without a URL, or
-	// none at all, fails.
 	run("remote", "rename", "origin", "upstream")
 	r, err = config.DetectRepo(t.Context(), dir)
 	require.NoError(t, err, "upstream only: %+v", r)

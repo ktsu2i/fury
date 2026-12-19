@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Colors and type from the fury design canvas. */
 @theme {
   --font-sans: Inter, "Noto Sans JP", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;

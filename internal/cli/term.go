@@ -11,11 +11,8 @@ import (
 	"sync"
 )
 
-// palette colors text with ANSI escapes when on is set.
 type palette struct{ on bool }
 
-// newPalette colors output to w only when w is a terminal, NO_COLOR is unset
-// and TERM is not dumb.
 func newPalette(w io.Writer) palette {
 	f, ok := w.(*os.File)
 	if !ok || os.Getenv("NO_COLOR") != "" || os.Getenv("TERM") == "dumb" {
@@ -38,8 +35,6 @@ func (p palette) cyan(s string) string   { return p.wrap("36", s) }
 func (p palette) yellow(s string) string { return p.wrap("33", s) }
 func (p palette) red(s string) string    { return p.wrap("31", s) }
 
-// logHandler writes slog records as short lines: time, level, message and
-// key=value attributes.
 type logHandler struct {
 	w      io.Writer
 	p      palette

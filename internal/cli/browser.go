@@ -26,7 +26,6 @@ import (
 	"github.com/ktsu2i/fury/web"
 )
 
-// DefaultPort is where fury browser listens unless --port says otherwise.
 const DefaultPort = 4747
 
 func newBrowserCmd(a *app) *cobra.Command {
@@ -121,8 +120,6 @@ Pull requests refresh on demand.`,
 	return cmd
 }
 
-// writeBanner prints what fury browser serves: its URL, the repositories in
-// scope and the open tasks there.
 func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 	scope := fmt.Sprintf("all repositories (%d)", len(svc.Config.Repos))
 	if repo != "" {
@@ -139,7 +136,6 @@ func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 	fmt.Fprintln(w)
 }
 
-// tildify writes a path under the home directory as ~/...
 func tildify(path string) string {
 	home, err := os.UserHomeDir()
 	if err == nil && strings.HasPrefix(path, home+string(os.PathSeparator)) {
@@ -158,7 +154,6 @@ var (
 	}
 )
 
-// isFury reports whether a fury browser answers at base.
 func isFury(ctx context.Context, base string) bool {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/health", http.NoBody)
 	if err != nil {
@@ -174,7 +169,6 @@ func isFury(ctx context.Context, base string) bool {
 	return json.NewDecoder(res.Body).Decode(&h) == nil && h.App == "fury"
 }
 
-// browserCmd is the command that opens u in the default browser on goos.
 func browserCmd(ctx context.Context, goos, u string) *exec.Cmd {
 	switch goos {
 	case "darwin":

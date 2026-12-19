@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { tint } from "../lib/color";
 
-/** Section heading inside a list: a sticky band with a count. */
 export function Band({
   children,
   count,
@@ -13,7 +12,6 @@ export function Band({
   count: number;
   open?: boolean;
   onToggle?: () => void;
-  /** A status color: the band's text, and a faint tint behind it. */
   tone?: string;
 }) {
   const inner = (

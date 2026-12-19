@@ -20,12 +20,10 @@ import (
 // to every repository.
 const FileName = "fury.yaml"
 
-// Git controls local commits.
 type Git struct {
 	AutoCommit bool `yaml:"auto_commit"`
 }
 
-// Config is the content of fury.yaml.
 type Config struct {
 	Git        Git          `yaml:"git"`
 	Repos      []Repo       `yaml:"-"`
@@ -35,7 +33,6 @@ type Config struct {
 	Template   string       `yaml:"template"`
 }
 
-// LabelGroup is one group of labels, written in tasks as group:value.
 type LabelGroup struct {
 	Name        string       `json:"name"`
 	Description string       `json:"description,omitempty"`
@@ -43,7 +40,6 @@ type LabelGroup struct {
 	Values      []LabelValue `json:"values"`
 }
 
-// LabelValue is one allowed value of a label group.
 type LabelValue struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
@@ -55,13 +51,11 @@ type Priorities struct {
 	Default string   `yaml:"default" json:"default"`
 }
 
-// View is a saved query shown in the Web UI sidebar.
 type View struct {
 	Name  string `yaml:"name" json:"name"`
 	Query string `yaml:"query" json:"query"`
 }
 
-// Default returns the config used when fury.yaml has no value for a key.
 func Default() *Config {
 	return &Config{
 		Priorities: Priorities{Values: []string{"high", "medium", "low"}, Default: "medium"},
@@ -85,7 +79,6 @@ type rawGroup struct {
 	Values      []any  `yaml:"values"`
 }
 
-// Parse parses and validates fury.yaml content.
 func Parse(data []byte) (*Config, error) {
 	var r raw
 	if err := yaml.UnmarshalWithOptions(data, &r, yaml.Strict()); err != nil {
@@ -162,7 +155,6 @@ func Parse(data []byte) (*Config, error) {
 
 var namePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*$`)
 
-// Validate checks the whole config and reports every problem at once.
 func (c *Config) Validate() error {
 	var errs []error
 	add := func(format string, a ...any) { errs = append(errs, fmt.Errorf(FileName+": "+format, a...)) }
@@ -222,7 +214,7 @@ func (c *Config) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Load reads fury.yaml from dir. A missing file yields the defaults.
+// Load yields the defaults when dir has no fury.yaml.
 func Load(dir string) (*Config, error) {
 	data, err := os.ReadFile(filepath.Join(dir, FileName))
 	if errors.Is(err, os.ErrNotExist) {
@@ -234,7 +226,6 @@ func Load(dir string) (*Config, error) {
 	return Parse(data)
 }
 
-// LabelGroup returns the group with the given name.
 func (c *Config) LabelGroup(name string) (LabelGroup, bool) {
 	for _, g := range c.Labels {
 		if g.Name == name {
@@ -244,7 +235,6 @@ func (c *Config) LabelGroup(name string) (LabelGroup, bool) {
 	return LabelGroup{}, false
 }
 
-// CheckLabel reports whether group:value is defined in the config.
 func (c *Config) CheckLabel(group, value string) error {
 	g, ok := c.LabelGroup(group)
 	if !ok {
@@ -258,7 +248,6 @@ func (c *Config) CheckLabel(group, value string) error {
 	return fmt.Errorf("label %s:%s is not defined in %s", group, value, FileName)
 }
 
-// HasPriority reports whether p is a configured priority.
 func (c *Config) HasPriority(p string) bool {
 	return slices.Contains(c.Priorities.Values, p)
 }

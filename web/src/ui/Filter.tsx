@@ -1,10 +1,5 @@
 import { css } from "./css";
 
-/**
- * One of the dropdowns above a list that narrows it: by repository, status,
- * priority or a label group. Empty means no narrowing, and a set filter is
- * outlined so it stands out from the rest.
- */
 export function Filter({
   label,
   all,
@@ -13,9 +8,7 @@ export function Filter({
   onChange,
 }: {
   label: string;
-  /** The choice that narrows nothing, e.g. "All repositories". */
   all: string;
-  /** Values, or [value, text] pairs where the text differs. */
   options: (string | [string, string])[];
   value: string;
   onChange: (value: string) => void;
@@ -44,7 +37,6 @@ export function Filter({
   );
 }
 
-/** Narrows a list to one repository; empty means all of them. */
 export function RepoFilter({
   repos,
   value,

@@ -18,7 +18,6 @@ export const statusColor: Record<string, string> = {
   dismissed: "#f85149",
 };
 
-/** Inline colors for something that shows a status: text, border, fill. */
 export function statusTone(status: string) {
   const color = statusColor[status] ?? "#8a8f98";
   return { color, borderColor: tint(color, 45), backgroundColor: tint(color, 12) };

@@ -16,7 +16,6 @@ const (
 // Groups are the groups in display order.
 var Groups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupQueued, GroupDraft}
 
-// Label is the heading shown for the group.
 func (g PRGroup) Label() string {
 	switch g {
 	case GroupReadyToMerge:

@@ -44,7 +44,6 @@ func TestPalette(t *testing.T) {
 	}, cli.Paint(true, "x"))
 }
 
-// failingWriter rejects every write.
 type failingWriter struct{}
 
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("closed") }

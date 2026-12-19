@@ -20,7 +20,6 @@ export const LabelChip = ({ label }: { label: string }) => (
   <Chip color={labelColor(label)}>{label}</Chip>
 );
 
-/** Every label fury.yaml offers, each pressed when the task has it. */
 export function LabelToggles({
   cfg,
   labels,
@@ -59,10 +58,6 @@ export function LabelToggles({
   );
 }
 
-/**
- * The detail pane's labels: only the task's own, each removable, with the
- * full list a click away for adding or switching.
- */
 export function LabelPicker({
   cfg,
   labels,
