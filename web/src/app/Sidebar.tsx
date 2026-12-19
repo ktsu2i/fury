@@ -63,18 +63,6 @@ export function Sidebar({
       aria-label="fury"
       className="flex min-h-0 flex-col gap-0.5 overflow-auto border-line bg-side px-2.5 py-3.5 max-lg:flex-row max-lg:flex-wrap max-lg:items-center max-lg:border-b lg:border-r"
     >
-      <div className="flex items-center gap-2.5 px-2.5 pt-0.5 pb-3.5 text-[15px] font-semibold text-ink-strong max-lg:pb-0.5">
-        <span className="flex-1">fury</span>
-        <button
-          type="button"
-          aria-label={"Theme: " + title(theme)}
-          title={"Theme: " + title(theme)}
-          className="flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-raised hover:text-ink-soft"
-          onClick={toggleTheme}
-        >
-          <Icon d={icons[theme]} />
-        </button>
-      </div>
       <div className="mb-3.5 flex gap-1.5 max-lg:mb-0">
         <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[14px] text-mute transition-colors focus-within:border-ring focus-within:bg-raised focus-within:ring-2 focus-within:ring-halo">
           <Icon d={icons.search} />
@@ -100,6 +88,15 @@ export function Sidebar({
           onClick={onNew}
         >
           <Icon d={icons.plus} />
+        </button>
+        <button
+          type="button"
+          aria-label={"Theme: " + title(theme)}
+          title={"Theme: " + title(theme)}
+          className={css.btn + " border border-line bg-panel px-2 text-ink-soft hover:bg-raised"}
+          onClick={toggleTheme}
+        >
+          <Icon d={icons[theme]} />
         </button>
       </div>
       {pages.map(([name, d]) => (
