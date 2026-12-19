@@ -8,13 +8,14 @@ import { css } from "../../ui/css";
 import { Icon, icons } from "../../ui/Icon";
 import { usePulls } from "./pulls";
 
+// Ordered by a PR's lifecycle, as task statuses are.
 const groups: Record<string, [string, string]> = {
-  ready_to_merge: ["Ready to merge", "var(--color-gh-success)"],
-  needs_my_review: ["Needs my review", "var(--color-gh-accent)"],
-  needs_fixes: ["Needs fixes", "var(--color-gh-danger)"],
-  waiting_for_ci: ["Waiting for CI", "var(--color-gh-attention)"],
-  queued_to_merge: ["Queued to merge", "var(--color-gh-attention)"],
   draft: ["Draft", "var(--color-gh-neutral)"],
+  waiting_for_ci: ["Waiting for CI", "var(--color-gh-attention)"],
+  awaiting_review: ["Awaiting review", "var(--color-gh-accent)"],
+  changes_needed: ["Changes needed", "var(--color-gh-danger)"],
+  ready_to_merge: ["Ready to merge", "var(--color-gh-success)"],
+  in_merge_queue: ["In merge queue", "var(--color-gh-attention)"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 const order = Object.keys(groups);

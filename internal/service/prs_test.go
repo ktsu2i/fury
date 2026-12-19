@@ -82,7 +82,7 @@ func TestPRSource(t *testing.T) {
 	require.Len(t, rows, 3, "x/y is left out")
 	assert.Equal(t, []string{"a/b queued", "a/b draft", "c/d queued"}, []string{rows[0].Title, rows[1].Title, rows[2].Title}, "repositories in order")
 	assert.Equal(t, "c/d", rows[2].Repo, "named as in fury.yaml")
-	assert.Equal(t, domain.GroupQueued, rows[0].Group)
+	assert.Equal(t, domain.GroupInMergeQueue, rows[0].Group)
 	assert.Equal(t, domain.GroupDraft, rows[1].Group)
 
 	list("c/d")
