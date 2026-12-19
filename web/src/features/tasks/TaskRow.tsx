@@ -51,7 +51,10 @@ export function TaskRow({
             <LabelChip key={l} label={l} />
           ))}
         </span>
-        <span className="w-20 flex-none truncate text-right text-[13px] text-mute" title={t.repo}>
+        <span
+          className="max-w-40 flex-none text-right text-[13px] leading-5 wrap-break-word text-mute"
+          title={t.repo}
+        >
           {short(t.repo)}
         </span>
         <span className="w-24 flex-none text-right text-[13px] whitespace-nowrap text-mute max-sm:hidden">

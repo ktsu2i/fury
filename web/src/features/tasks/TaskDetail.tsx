@@ -35,7 +35,7 @@ export function TaskDetail({
       <div className={css.bar + " px-6 text-[13.5px] text-mute"}>
         <span className="font-mono">{t.id}</span>
         <span>·</span>
-        <span className="truncate">{short(t.repo)}</span>
+        <span className="min-w-0 leading-5 wrap-break-word">{short(t.repo)}</span>
         <span className="flex-1" />
         {updated && <span>Updated {updated}</span>}
         <button
@@ -78,7 +78,7 @@ export function TaskDetail({
             onToggle={(name, active) => change({ [active ? "remove" : "add"]: [name] })}
           />
           <span className={css.key}>Repository</span>
-          <span className="truncate">{t.repo}</span>
+          <span className="min-w-0 wrap-break-word">{t.repo}</span>
         </div>
         <hr className="m-0 h-px border-0 bg-line" />
         <Markdown
