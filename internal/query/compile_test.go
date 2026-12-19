@@ -34,6 +34,11 @@ func TestPredicates(t *testing.T) {
 		{"missing 認証 -refresh", true, false},
 		{"missing 認証 status:todo", true, false},
 		{"is:closed", false, false},
+		{"TASK-3", false, true},
+		{"task-3 3", false, true},
+		{"TASK-33", false, false},
+		{"missing 3", true, true},
+		{"-3", false, false},
 	} {
 		q, err := query.Parse(tc.q)
 		require.NoError(t, err)

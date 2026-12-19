@@ -25,8 +25,14 @@ func (q *Query) Compile(now time.Time, anyWord bool) (Predicate, error) {
 		var alternatives []Predicate
 		if term.Key == "" {
 			word := strings.ToLower(term.Text)
+			// A word that is a task number (TASK-142, task-142, 142) also
+			// finds that task by its ID.
+			id := ""
+			if n, err := domain.ParseTaskID(term.Text); err == nil {
+				id = domain.FormatTaskID(n)
+			}
 			match := func(t domain.Task) bool {
-				return strings.Contains(strings.ToLower(t.Title+"\n"+t.Body+"\n"+t.Notes), word)
+				return t.ID == id || strings.Contains(strings.ToLower(t.Title+"\n"+t.Body+"\n"+t.Notes), word)
 			}
 			if anyWord && !term.Neg {
 				words = append(words, match)

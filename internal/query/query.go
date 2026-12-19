@@ -12,6 +12,7 @@
 //	is:open is:closed
 //	id:TASK-142
 //	refresh "refresh token"        free text: full-text search
+//	TASK-142 142                    free text also matches a task by its number
 package query
 
 import (

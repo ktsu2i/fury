@@ -3,7 +3,7 @@ import { statuses } from "./tasks";
 
 /**
  * The sidebar's search as query terms: every word must appear in a task's
- * title, body or notes. Each is quoted, so "status:todo" or "-x" is looked
+ * title, body or notes, or be its number (TASK-142 or 142). Each is quoted, so "status:todo" or "-x" is looked
  * for as written rather than read as a filter.
  */
 export function words(search: string) {
