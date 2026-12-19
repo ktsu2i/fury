@@ -18,6 +18,7 @@ import (
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/server"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/version"
 )
 
 type fetcher struct{ down *bool }
@@ -54,7 +55,7 @@ func TestAPI(t *testing.T) {
 		require.Equal(t, code, w.Code, w.Body.String())
 		return w.Body.String()
 	}
-	request("health", "", 200)
+	assert.JSONEq(t, `{"app":"fury","version":"`+version.Version+`","revision":"`+version.Revision+`"}`, request("health", "", 200))
 	request("config", "", 200)
 	request("tasks", "", 200)
 	prs := request("prs", "", 200)

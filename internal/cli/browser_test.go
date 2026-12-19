@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/cli"
+	"github.com/ktsu2i/fury/internal/version"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -106,7 +107,7 @@ func TestBrowserServes(t *testing.T) {
 	require.NoError(t, stop())
 	assert.Less(t, time.Since(start), time.Second, "shutdown time")
 	assert.Contains(t, out.String(), "Could not open the browser: no display", "output")
-	for _, want := range []string{"fury " + cli.Version, "scope  ktsu2i/blog", "tasks  0 open", "Open the URL above", "Stopped after"} {
+	for _, want := range []string{"fury " + version.Version, "scope  ktsu2i/blog", "tasks  0 open", "Open the URL above", "Stopped after"} {
 		assert.Contains(t, out.String(), want, "output")
 	}
 }

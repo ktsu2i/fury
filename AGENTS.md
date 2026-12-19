@@ -22,6 +22,7 @@ internal/config     fury.yaml, ~/.config/fury/config.yaml, repo detection
 internal/query      the filter syntax shared by -q, the Web UI and views
 internal/domain     core types and rules; no I/O, imports no internal package
 internal/github     GitHub GraphQL client; a leaf, imports no internal package
+internal/version    name, version (bumped by tagpr) and revision; a leaf
 web/                React + Vite+ + Tailwind SPA, embedded by web/embed.go
 web/src/{app,features,ui,lib}   app shell, feature folders, shared UI, helpers
 web/mock            in-memory API for `pnpm dev:mock`

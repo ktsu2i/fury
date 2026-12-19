@@ -35,6 +35,7 @@ func TestFetchPRs(t *testing.T) {
 			Variables map[string]any
 		}
 		_ = json.Unmarshal(b, &req)
+		assert.Equal(t, "fury/test", r.Header.Get("User-Agent"))
 		assert.Contains(t, req.Variables["q"], "is:pr is:open", "only open PRs are asked for")
 		assert.Contains(t, req.Variables["q"], "assignee:@me", "only PRs assigned to the user are asked for")
 		calls++
@@ -45,7 +46,7 @@ func TestFetchPRs(t *testing.T) {
 		_, _ = io.WriteString(w, page1)
 	}))
 	defer srv.Close()
-	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
+	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }, UserAgent: "fury/test"}
 
 	prs, err := c.FetchPRs(t.Context(), github.FetchOptions{})
 	require.NoError(t, err)
@@ -77,7 +78,7 @@ func TestFetchErrors(t *testing.T) {
 }
 
 func TestNew(t *testing.T) {
-	c := github.New()
+	c := github.New("fury/test")
 	require.Equal(t, "https://api.github.com/graphql", c.Endpoint, "got %+v", c)
 	assert.NotNil(t, c.Token, "got %+v", c)
 }
