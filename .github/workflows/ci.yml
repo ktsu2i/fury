@@ -93,20 +93,6 @@ jobs:
           version: 2026.12.3
           install_args: node pnpm
 
-      - name: Locate the pnpm store
-        id: pnpm-store
-        if: ${{ hashFiles('web/package.json') != '' }}
-        working-directory: web
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache the pnpm store
-        if: ${{ hashFiles('web/package.json') != '' }}
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
-          restore-keys: pnpm-store-${{ runner.os }}-
-
       - name: Build frontend
         if: ${{ hashFiles('web/package.json') != '' }}
         working-directory: web
