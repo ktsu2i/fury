@@ -1,5 +1,39 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ktsu2i/fury/compare/v0.3.0...v0.4.0) - 2026-12-19
+
+- feat(web): toggle the task detail pane and wrap long titles by @ktsu2i in https://github.com/ktsu2i/fury/pull/43
+- feat(query): match free-text words against task numbers by @ktsu2i in https://github.com/ktsu2i/fury/pull/45
+- feat(web): sort task lists by a chosen field by @ktsu2i in https://github.com/ktsu2i/fury/pull/46
+- fix(web): add file extensions to config imports for Vite's native loader by @ktsu2i in https://github.com/ktsu2i/fury/pull/47
+- feat(cli): show a richer startup and shutdown log in fury browser by @ktsu2i in https://github.com/ktsu2i/fury/pull/48
+- refactor: remove comments that restate the code by @ktsu2i in https://github.com/ktsu2i/fury/pull/49
+- docs: limit code comments to explaining why by @ktsu2i in https://github.com/ktsu2i/fury/pull/50
+- refactor: keep only comments that explain why by @ktsu2i in https://github.com/ktsu2i/fury/pull/51
+- refactor: drop package doc comments by @ktsu2i in https://github.com/ktsu2i/fury/pull/52
+- docs(cli): print the query syntax in fury agent-guide by @ktsu2i in https://github.com/ktsu2i/fury/pull/53
+- feat(web): open the task detail pane from a row and soften the focus ring by @ktsu2i in https://github.com/ktsu2i/fury/pull/54
+- feat(web): open the task editor with E and show the key on the Edit button by @ktsu2i in https://github.com/ktsu2i/fury/pull/55
+- style(web): match every focus ring to the search box by @ktsu2i in https://github.com/ktsu2i/fury/pull/56
+- feat(web): submit the task editor and note form with Cmd/Ctrl+Enter by @ktsu2i in https://github.com/ktsu2i/fury/pull/57
+- feat(web): add light and dark themes by @ktsu2i in https://github.com/ktsu2i/fury/pull/58
+- style(web): enlarge text and labels by about 1px by @ktsu2i in https://github.com/ktsu2i/fury/pull/59
+- style(web): use GitHub's colors for pull request groups by @ktsu2i in https://github.com/ktsu2i/fury/pull/60
+- refactor(web): order pull request groups by lifecycle and rename them by @ktsu2i in https://github.com/ktsu2i/fury/pull/61
+- test(web): add mock data for more edge cases by @ktsu2i in https://github.com/ktsu2i/fury/pull/62
+- style: match pull request group headings to task status headings by @ktsu2i in https://github.com/ktsu2i/fury/pull/63
+- feat(web): label conflicting pull requests in the list by @ktsu2i in https://github.com/ktsu2i/fury/pull/64
+- feat(web): let the pull request detail pane be shown and hidden by @ktsu2i in https://github.com/ktsu2i/fury/pull/65
+- feat(web): stack a task row's labels once there are three or more by @ktsu2i in https://github.com/ktsu2i/fury/pull/66
+- fix(web): keep a task row's relative time on one line by @ktsu2i in https://github.com/ktsu2i/fury/pull/68
+- feat(web): show a pull request's whole repository name, wrapping when long by @ktsu2i in https://github.com/ktsu2i/fury/pull/67
+- feat(web): keep the page, filters and search in the URL by @ktsu2i in https://github.com/ktsu2i/fury/pull/69
+- build(web): run the frontend tooling on Bun instead of Node.js and pnpm by @ktsu2i in https://github.com/ktsu2i/fury/pull/70
+- revert(web): go back to Node.js and pnpm for the frontend tooling by @ktsu2i in https://github.com/ktsu2i/fury/pull/71
+- build(web): update Node.js to 26.15.1 by @ktsu2i in https://github.com/ktsu2i/fury/pull/72
+- build(web): move the frontend tooling to Vite+ by @ktsu2i in https://github.com/ktsu2i/fury/pull/73
+- ci: install Node.js and pnpm from mise.toml by @ktsu2i in https://github.com/ktsu2i/fury/pull/74
+
 ## [v0.3.0](https://github.com/ktsu2i/fury/compare/v0.2.2...v0.3.0) - 2026-12-19
 
 - docs: add MIT license, contributing guide and security policy by @ktsu2i in https://github.com/ktsu2i/fury/pull/37
