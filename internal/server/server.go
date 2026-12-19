@@ -79,7 +79,7 @@ func (s *Server) allowedHost(host string) bool {
 	if s.port != 0 && p != strconv.Itoa(s.port) {
 		return false
 	}
-	return h == "127.0.0.1" || h == "localhost" || h == "[::1]" || h == "::1"
+	return h == "127.0.0.1" || h == "localhost" || h == "::1"
 }
 
 func (s *Server) allowedOrigin(origin string) bool {

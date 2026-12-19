@@ -31,6 +31,7 @@ func TestHostCheck(t *testing.T) {
 	for host, want := range map[string]int{
 		"127.0.0.1:4747":    200,
 		"localhost:4747":    200,
+		"[::1]:4747":        200,
 		"evil.example:4747": 403,
 		"127.0.0.1:9999":    403,
 		"127.0.0.1":         403,
