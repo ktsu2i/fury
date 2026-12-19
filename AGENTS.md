@@ -39,7 +39,13 @@ Tools come from `mise.toml` (`mise install` once per clone).
 mise run build              # web build + bin/fury
 mise run test               # go test ./...
 mise run coverage           # Go coverage report (CI requires 100%)
-mise run lint               # golangci-lint, arbitre, ghalint, zizmor
+mise run lint               # lint:go, lint:actions and lint:web, in parallel
+mise run lint:go            # golangci-lint
+mise run lint:actions       # arbitre, ghalint, zizmor
+mise run lint:web           # pnpm lint, typecheck, fmt:check and knip
+mise run test:web           # pnpm test
+mise run coverage:web       # pnpm coverage
+mise run check              # lint, coverage and coverage:web: run before pushing
 cd web && pnpm test         # vp test (Vitest)
 cd web && pnpm coverage     # vp test with coverage (CI requires 100%)
 cd web && pnpm typecheck    # src (tsconfig.app.json), mock and vite.config.ts (tsconfig.node.json)
@@ -82,5 +88,5 @@ the API only.
 - Commit messages follow Conventional Commits with a scope, in English,
   e.g. `feat(web): ...`, `fix(cli): ...`, `refactor(service): ...`.
 - Pull request titles and descriptions are written in English.
-- Run `mise run lint` and the tests before pushing; `hk install` sets up
+- Run `mise run check` before pushing; `hk install` sets up
   the pre-commit hooks.

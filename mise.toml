@@ -34,5 +34,29 @@ run = "go test ./..."
 description = "Run the Go tests and print the coverage report (CI enforces 100% with octocov)"
 run = ["go test -coverpkg=./... -coverprofile=coverage.out ./...", "octocov"]
 
+[tasks."test:web"]
+dir = "web"
+run = "pnpm test"
+
+[tasks."coverage:web"]
+description = "Run the Web UI tests with coverage (CI requires 100%)"
+dir = "web"
+run = "pnpm coverage"
+
+[tasks."lint:go"]
+run = "golangci-lint run ./..."
+
+[tasks."lint:actions"]
+run = ["arbitre", "ghalint run", "zizmor ."]
+
+[tasks."lint:web"]
+dir = "web"
+run = ["pnpm lint", "pnpm typecheck", "pnpm fmt:check", "pnpm knip"]
+
 [tasks.lint]
-run = ["golangci-lint run ./...", "arbitre", "ghalint run", "zizmor ."]
+description = "Lint Go, GitHub Actions and the Web UI"
+depends = ["lint:go", "lint:actions", "lint:web"]
+
+[tasks.check]
+description = "Run the lint and coverage checks CI runs, before pushing"
+depends = ["lint", "coverage", "coverage:web"]
