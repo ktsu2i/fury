@@ -6,14 +6,14 @@ import { TaskEditor } from "../features/tasks/TaskEditor";
 import { TasksPage } from "../features/tasks/TasksPage";
 import { type Task, useAllTasks } from "../features/tasks/tasks";
 import { RepoFilter } from "../ui/Filter";
-import { parseRoute, routePath } from "./route";
+import { parseRoute, routeURL } from "./route";
 import { type Page, Sidebar } from "./Sidebar";
 import { useLiveRefresh } from "./useLiveRefresh";
 import { useWrite } from "./useWrite";
 
 export function App() {
-  const [page, setPage] = useState(() => parseRoute(location.pathname).page);
-  const [view, setView] = useState(() => parseRoute(location.pathname).view);
+  const [page, setPage] = useState(() => parseRoute(location.pathname, location.search).page);
+  const [q, setQ] = useState(() => parseRoute(location.pathname, location.search).q);
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
   const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
@@ -24,25 +24,26 @@ export function App() {
   const config = useConfig();
   const cfg = config.data;
   const views = cfg?.views ?? [];
+  const view = q ? (views.find((v) => v.query === q)?.name ?? "") : "";
   const all = useAllTasks(!prs);
   const pulls = usePulls(opened, prs);
   const { write, busy, error: writeError, reset } = useWrite();
   useLiveRefresh();
 
-  function show(name: Page, saved: string) {
+  function show(name: Page, query: string) {
     setPage(name);
-    setView(saved);
+    setQ(query);
     setVisit((v) => v + 1);
     reset();
   }
-  function navigate(name: Page, saved = "") {
-    history.pushState(null, "", routePath(name, saved) + location.search);
-    show(name, saved);
+  function navigate(name: Page, query = "") {
+    history.pushState(null, "", routeURL(name, query, location.search));
+    show(name, query);
   }
   useEffect(() => {
     function back() {
-      const route = parseRoute(location.pathname);
-      show(route.page, route.view);
+      const route = parseRoute(location.pathname, location.search);
+      show(route.page, route.q);
     }
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -86,10 +87,11 @@ export function App() {
       ) : (
         <TasksPage
           {...shared}
-          key={visit}
+          // A query from the URL needs the config to split into filters.
+          key={visit + (cfg ? "" : "-")}
           inbox={page === "Inbox"}
           heading={view || page}
-          view={views.find((v) => v.name === view)?.query ?? ""}
+          view={q}
           cfg={cfg}
           write={write}
           onEdit={edit}

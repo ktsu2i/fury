@@ -265,18 +265,28 @@ it("asks for the PRs of the repository the page was opened on", async () => {
     history.replaceState(null, "", "/");
   }
 });
-it("keeps the page in the URL path and follows the browser history", async () => {
-  history.replaceState(null, "", "/views/Bugs?repo=org/app");
+it("keeps the page in the URL and follows the browser history", async () => {
+  history.replaceState(null, "", "/tasks?repo=org/app&q=type:bug");
   const { user } = mount();
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs"));
+  expect(screen.getByLabelText("Filter by type")).toHaveValue("bug");
   await user.click(button(/Pull Requests/));
-  expect(location.pathname + location.search).toBe("/pulls?repo=org/app");
+  expect(location.pathname + location.search).toBe("/pulls?repo=org%2Fapp");
+  await user.click(button("Bugs"));
+  expect(location.pathname + location.search).toBe("/tasks?repo=org%2Fapp&q=type%3Abug");
   await user.click(button(/Tasks/));
-  expect(location.pathname).toBe("/tasks");
+  expect(location.pathname + location.search).toBe("/tasks?repo=org%2Fapp");
+  act(() => history.back());
+  await waitFor(() => expect(button("Bugs")).toHaveAttribute("aria-current", "true"));
   act(() => history.back());
   await waitFor(() => expect(button(/Pull Requests/)).toHaveAttribute("aria-current", "true"));
-  act(() => history.back());
-  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs"));
+});
+it("opens a query that is no saved view under Tasks", async () => {
+  history.replaceState(null, "", "/tasks?q=priority:high");
+  mount();
+  await screen.findByText("Next");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tasks");
+  expect(button(/^Tasks/)).toHaveAttribute("aria-current", "true");
 });
 it("accepts and dismisses from the selection bar, the detail pane and keys", async () => {
   const { user, post } = mount();
