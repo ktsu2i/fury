@@ -2,7 +2,7 @@ export function Alert({ error, hidden }: { error?: Error | null; hidden?: boolea
   if (!error || hidden) return null;
   return (
     <div
-      className="fixed top-4 left-1/2 z-20 -translate-x-1/2 rounded-lg border border-[#4d1f21] bg-[#1a0f10] px-4 py-2.5 text-[13px] text-[#f0c4c6]"
+      className="fixed top-4 left-1/2 z-20 -translate-x-1/2 rounded-lg border border-alert-line bg-alert-bg px-4 py-2.5 text-[13px] text-alert-ink"
       role="alert"
     >
       {error.message}

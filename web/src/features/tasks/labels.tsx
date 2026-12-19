@@ -4,14 +4,14 @@ import { Chip } from "../../ui/Chip";
 import type { Config } from "../config/config";
 
 const named: Record<string, string> = {
-  bug: "#e5484d",
-  test: "#3e9bf2",
-  refactor: "#a78bfa",
-  perf: "#f5a524",
-  feature: "#3fb950",
-  docs: "#2dd4bf",
-  deps: "#8a8f98",
-  security: "#ec4899",
+  bug: "var(--color-bad)",
+  test: "var(--color-info)",
+  refactor: "var(--color-violet)",
+  perf: "var(--color-warn)",
+  feature: "var(--color-ok)",
+  docs: "var(--color-teal)",
+  deps: "var(--color-mute)",
+  security: "var(--color-pink)",
 };
 
 export const labelColor = (label: string) => named[label.split(":").at(-1)!] ?? hue(label);
@@ -47,7 +47,7 @@ export function LabelToggles({
               <span
                 aria-hidden="true"
                 className="size-1.5 rounded-full"
-                style={{ background: active ? labelColor(name) : "#3a3c42" }}
+                style={{ background: active ? labelColor(name) : "var(--color-off)" }}
               />
               {name}
             </button>

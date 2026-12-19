@@ -1,32 +1,51 @@
 @import "tailwindcss";
 
-@theme {
+/* Static, since the status and label colors are only named in style
+   attributes, where Tailwind does not look for them. light-dark() follows
+   color-scheme, which the theme setting sets on html. */
+@theme static {
   --font-sans: Inter, "Noto Sans JP", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  --color-bg: #0f1011;
-  --color-side: #0b0c0d;
-  --color-panel: #121315;
-  --color-raised: #1a1b1e;
-  --color-line: #1e1f22;
-  --color-line-soft: #18191c;
-  --color-edge: #2e3035;
-  --color-edge-soft: #2a2c30;
-  --color-focus: #17181c;
-  --color-active: #1e1f23;
-  --color-ring: #4a4d55;
+  --color-bg: light-dark(#ffffff, #141517);
+  --color-side: light-dark(#f4f4f5, #0e0f10);
+  --color-panel: light-dark(#ffffff, #17181a);
+  --color-raised: light-dark(#ededf0, #222326);
+  --color-line: light-dark(#e0e0e6, #26272b);
+  --color-line-soft: light-dark(#eaeaee, #1f2023);
+  --color-edge: light-dark(#c8c8d0, #393b41);
+  --color-edge-soft: light-dark(#d3d3da, #33353a);
+  --color-edge-quiet: light-dark(#dcdce2, #2c2d31);
+  --color-focus: light-dark(#f4f4f6, #1c1d20);
+  --color-active: light-dark(#e7e7eb, #26272b);
+  --color-ring: light-dark(#8b8b96, #5c606a);
+  --color-halo: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 5%));
+  --color-shadow: light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 45%));
+  --color-overlay: light-dark(rgb(0 0 0 / 30%), rgb(0 0 0 / 60%));
 
-  --color-ink: #e6e6e8;
-  --color-ink-strong: #f2f2f3;
-  --color-ink-body: #d4d6da;
-  --color-ink-soft: #b4b8bf;
-  --color-mute: #8a8f98;
-  --color-accent: #e4e4e7;
+  --color-ink: light-dark(#18181b, #ececee);
+  --color-ink-strong: light-dark(#09090b, #f7f7f8);
+  --color-ink-body: light-dark(#27272a, #dcdee2);
+  --color-ink-soft: light-dark(#3f3f46, #c2c5cc);
+  --color-mute: light-dark(#62626c, #9a9fa8);
+  --color-faint: light-dark(#8f8f99, #6b7078);
+  --color-off: light-dark(#c4c4cc, #45474e);
+  --color-accent: light-dark(#18181b, #e4e4e7);
+  --color-accent-hover: light-dark(#3f3f46, #ffffff);
 
-  --color-ok: #3fb950;
-  --color-bad: #e5484d;
-  --color-warn: #f5a524;
-  --color-info: #3e9bf2;
+  --color-ok: light-dark(#1a7f37, #3fb950);
+  --color-bad: light-dark(#cf222e, #e5484d);
+  --color-closed: light-dark(#cf222e, #f85149);
+  --color-warn: light-dark(#b45309, #f5a524);
+  --color-info: light-dark(#0969da, #3e9bf2);
+  --color-violet: light-dark(#7c3aed, #a78bfa);
+  --color-purple: light-dark(#8250df, #a371f7);
+  --color-teal: light-dark(#0f766e, #2dd4bf);
+  --color-pink: light-dark(#bf3989, #ec4899);
+
+  --color-alert-bg: light-dark(#fdf0f0, #1a0f10);
+  --color-alert-line: light-dark(#f2c5c7, #4d1f21);
+  --color-alert-ink: light-dark(#8e1d22, #f0c4c6);
 }
 
 html,
@@ -49,7 +68,7 @@ body {
   :focus-visible {
     outline: 1px solid var(--color-ring);
     outline-offset: -1px;
-    box-shadow: 0 0 0 2px rgb(255 255 255 / 5%);
+    box-shadow: 0 0 0 2px var(--color-halo);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -63,6 +82,12 @@ body {
 
 @layer base {
   html {
+    color-scheme: light dark;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
     color-scheme: dark;
   }
   button,

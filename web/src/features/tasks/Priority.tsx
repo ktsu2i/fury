@@ -19,7 +19,7 @@ export function Priority({ value }: { value: string }) {
           width="3"
           height={4 + i * 3}
           rx="1"
-          fill={i < on ? "#e4e4e7" : "#2e3035"}
+          fill={i < on ? "var(--color-accent)" : "var(--color-edge)"}
         />
       ))}
     </svg>

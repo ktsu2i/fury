@@ -540,3 +540,15 @@ it("sorts the rows of each group and remembers the order", async () => {
     localStorage.clear();
   }
 });
+
+it("switches the theme from the sidebar", async () => {
+  const { user } = mount();
+  try {
+    await user.click(screen.getByRole("button", { name: "Theme: Light" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
+  } finally {
+    localStorage.clear();
+    delete document.documentElement.dataset.theme;
+  }
+});

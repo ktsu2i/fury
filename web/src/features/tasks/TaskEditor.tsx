@@ -31,9 +31,9 @@ export function TaskEditor({
   return (
     <Dialog.Root open onOpenChange={close}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-10 bg-black/60" />
+        <Dialog.Overlay className="fixed inset-0 z-10 bg-overlay" />
         <Dialog.Content
-          className="fixed top-1/2 left-1/2 z-10 max-h-[95vh] w-[min(94vw,620px)] -translate-1/2 overflow-auto rounded-xl border border-edge bg-panel p-6 text-ink shadow-[0_8px_24px_rgba(0,0,0,.45)]"
+          className="fixed top-1/2 left-1/2 z-10 max-h-[95vh] w-[min(94vw,620px)] -translate-1/2 overflow-auto rounded-xl border border-edge bg-panel p-6 text-ink shadow-[0_8px_24px_var(--color-shadow)]"
           aria-describedby={undefined}
         >
           <Dialog.Title className="m-0 mb-4 text-base font-semibold text-ink-strong">
