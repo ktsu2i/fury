@@ -236,10 +236,10 @@ export function mockApi(): Plugin {
           const repo = url.searchParams.get("repo");
           try {
             const match = matcher(url.searchParams.get("q") ?? "");
-            return send(
-              200,
-              data.filter((t) => (!repo || t.repo === repo) && match(t)),
-            );
+            return send(200, {
+              tasks: data.filter((t) => (!repo || t.repo === repo) && match(t)),
+              warnings: [],
+            });
           } catch (err) {
             return send(400, { error: message(err) });
           }

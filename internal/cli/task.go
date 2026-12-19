@@ -51,10 +51,11 @@ func newList(a *app) *cobra.Command {
 				return err
 			}
 		}
-		items, err := svc.List(f)
+		items, warnings, err := svc.List(f)
 		if err != nil {
 			return err
 		}
+		a.warn(warnings)
 		return output.Tasks(a.stdout, format(), items, f.Repo == "")
 	}
 	return c
@@ -72,10 +73,11 @@ func newView(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		items, err := svc.List(service.Filter{Query: "id:" + domain.FormatTaskID(id), Repo: a.repoFlag})
+		items, warnings, err := svc.List(service.Filter{Query: "id:" + domain.FormatTaskID(id), Repo: a.repoFlag})
 		if err != nil {
 			return err
 		}
+		a.warn(warnings)
 		if len(items) == 0 {
 			return errors.New("task not found")
 		}

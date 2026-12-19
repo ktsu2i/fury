@@ -132,7 +132,7 @@ func (d document) render() ([]byte, error) {
 	return []byte("---\n" + string(front) + "---\n" + d.Body + d.marker + d.Notes), nil
 }
 
-func (s *Service) scan() (map[string]document, error) {
+func (s *Service) scan() (map[string]document, []error, error) {
 	docs := map[string]document{}
 	var problems []error
 	for _, dir := range Folders {
@@ -142,14 +142,14 @@ func (s *Service) scan() (map[string]document, error) {
 			continue
 		}
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !info.IsDir() {
-			return nil, fmt.Errorf("expected directory %s", path)
+			return nil, nil, fmt.Errorf("expected directory %s", path)
 		}
 		entries, err := os.ReadDir(path)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, entry := range entries {
 			if !strings.HasSuffix(entry.Name(), ".md") {
@@ -162,7 +162,7 @@ func (s *Service) scan() (map[string]document, error) {
 			}
 			data, err := os.ReadFile(filepath.Join(path, entry.Name()))
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			d, err := parse(data)
 			if err != nil {
@@ -178,7 +178,7 @@ func (s *Service) scan() (map[string]document, error) {
 			docs[d.ID] = d
 		}
 	}
-	return docs, errors.Join(problems...)
+	return docs, problems, nil
 }
 
 type Filter struct {
@@ -187,27 +187,33 @@ type Filter struct {
 	Limit                   int
 }
 
-func (s *Service) List(f Filter) ([]Task, error) {
+// List skips the files scan cannot trust and returns their problems as
+// warnings, so one broken file does not hide every other task.
+func (s *Service) List(f Filter) ([]Task, []string, error) {
 	q, err := query.Parse(f.Query)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	match, err := q.Compile(time.Now(), f.Any)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	order := cmp.Or(f.Sort, q.Sort(), "updated")
 	if !slices.Contains([]string{"created", "updated", "priority"}, order) || f.Limit < 0 {
-		return nil, errors.New("invalid sort or limit")
+		return nil, nil, errors.New("invalid sort or limit")
 	}
 	unlock, err := s.lock()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer unlock()
-	docs, err := s.scan()
+	docs, problems, err := s.scan()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	warnings := []string{}
+	for _, p := range problems {
+		warnings = append(warnings, p.Error())
 	}
 	result := []Task{}
 	for _, d := range docs {
@@ -234,7 +240,7 @@ func (s *Service) List(f Filter) ([]Task, error) {
 	if f.Limit > 0 && len(result) > f.Limit {
 		result = result[:f.Limit]
 	}
-	return result, nil
+	return result, warnings, nil
 }
 
 // For new files link publishes a fully written inode without replacing a

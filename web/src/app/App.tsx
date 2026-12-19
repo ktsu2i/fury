@@ -69,13 +69,13 @@ export function App() {
     reset();
     setEditor(task);
   }
-  const data = prs ? (pulls.data ?? []) : (all.data ?? []);
+  const data = prs ? (pulls.data ?? []) : (all.data?.tasks ?? []);
   const repos = [
     ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
   ].filter(Boolean);
   const counts = {
-    Inbox: all.data?.filter((t) => t.status === "inbox").length,
-    Tasks: all.data?.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
+    Inbox: all.data?.tasks.filter((t) => t.status === "inbox").length,
+    Tasks: all.data?.tasks.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
     "Pull Requests": pulls.data?.length,
   };
   const shared = {

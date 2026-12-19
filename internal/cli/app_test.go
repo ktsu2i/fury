@@ -68,6 +68,15 @@ func TestCLI(t *testing.T) {
 	run(0, "doctor")
 	require.NoError(t, os.WriteFile("tasks/broken.md", []byte("---\na: [\n---\n"), 0600))
 	assert.Contains(t, run(1, "doctor"), "broken.md")
+	for _, args := range [][]string{{"task", "list", "--status", "done"}, {"task", "view", "1"}} {
+		out := run(0, args...)
+		assert.Contains(t, out, "TASK-1")
+		assert.Contains(t, out, "Warning: skipped tasks/broken.md")
+	}
+	require.NoError(t, os.Chmod("done", 0))
+	assert.Contains(t, run(1, "doctor"), "permission denied")
+	assert.Contains(t, run(1, "task", "view", "1"), "permission denied")
+	require.NoError(t, os.Chmod("done", 0700))
 	run(1, "task", "create", "unsafe")
 	assert.NoFileExists(t, "tasks/TASK-3.md")
 	data, err := os.ReadFile(legacy)
