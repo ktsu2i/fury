@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-// Status is a task's lifecycle state.
 type Status string
 
 const (
@@ -37,10 +36,8 @@ func ParseStatus(s string) (Status, error) {
 // Display is the hyphenated spelling shown to people.
 func (s Status) Display() string { return strings.ReplaceAll(string(s), "_", "-") }
 
-// TaskIDPrefix is the prefix of every task id.
 const TaskIDPrefix = "TASK-"
 
-// FormatTaskID renders 142 as TASK-142.
 func FormatTaskID(id int64) string { return TaskIDPrefix + strconv.FormatInt(id, 10) }
 
 // ParseTaskID accepts TASK-142, task-142 and 142.
@@ -59,10 +56,9 @@ func ParseTaskID(s string) (int64, error) {
 // TimeLayout is how times are stored: fixed width, UTC, so text order is time order.
 const TimeLayout = "2006-01-02T15:04:05.000Z"
 
-// FormatTime formats t for storage.
 func FormatTime(t time.Time) string { return t.UTC().Format(TimeLayout) }
 
-// ParseTime parses a stored time. Empty yields the zero time.
+// ParseTime yields the zero time for an empty string.
 func ParseTime(s string) time.Time {
 	if s == "" {
 		return time.Time{}

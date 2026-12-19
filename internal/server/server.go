@@ -18,7 +18,6 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// Server holds what handlers need.
 type Server struct {
 	svc    *service.Service
 	prs    *service.PRSource
@@ -29,7 +28,6 @@ type Server struct {
 	events *broker
 }
 
-// Options configures a Server.
 type Options struct {
 	Port   int
 	Static fs.FS // the built SPA; nil serves a notice instead
@@ -37,7 +35,6 @@ type Options struct {
 	Logger *slog.Logger
 }
 
-// New builds the handler tree.
 func New(svc *service.Service, opts Options) *Server {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
@@ -52,7 +49,6 @@ func New(svc *service.Service, opts Options) *Server {
 // keepPRs is how long fetched PRs are served before GitHub is asked again.
 const keepPRs = time.Minute
 
-// Version is reported by /api/health.
 var Version = "dev"
 
 func (s *Server) routes() {
@@ -63,7 +59,6 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/", s.serveSPA)
 }
 
-// ServeHTTP checks Host and Origin before routing.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !s.allowedHost(r.Host) {
 		http.Error(w, "forbidden host", http.StatusForbidden)

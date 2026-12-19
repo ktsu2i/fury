@@ -22,10 +22,6 @@ const shortcuts = [
   ["U", "Undo"],
 ];
 
-/**
- * The search box, the new task button, the pages with their counts and the
- * saved views. / focuses the search from anywhere.
- */
 export function Sidebar({
   page,
   view,
@@ -38,7 +34,6 @@ export function Sidebar({
   editing,
 }: {
   page: Page;
-  /** The saved view shown, if any. */
   view: string;
   views: { name: string; query: string }[];
   counts: Record<Page, number | undefined>;

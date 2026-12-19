@@ -61,7 +61,6 @@ func (s *Server) apiRoutes() {
 		}
 		writeJSON(w, http.StatusOK, items)
 	})
-	// Open PRs assigned to the user in fury.yaml's repositories, plus repo if it names another.
 	s.mux.HandleFunc("GET /api/prs", func(w http.ResponseWriter, r *http.Request) {
 		repos, err := s.svc.PRRepos(r.URL.Query().Get("repo"))
 		if err != nil {

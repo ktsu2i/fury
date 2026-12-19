@@ -24,7 +24,6 @@ export function patch(tasks: Task[], fields: object) {
   };
 }
 
-/** Tasks matching a query, in one repository or all of them. */
 export const useTasks = (q: string, repo: string) =>
   useData<Task[]>("tasks?" + new URLSearchParams({ q, repo }));
 

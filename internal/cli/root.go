@@ -9,7 +9,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// NewRootCmd builds the command tree. Tests call it with their own writers.
 func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
 	return newRootCmd(newApp(stdout, stderr))
 }
@@ -67,7 +66,6 @@ const (
 	groupTask  = "task"
 )
 
-// Main runs the CLI with args and returns the process exit code.
 func Main(args []string, stdout, stderr io.Writer) int {
 	cmd := NewRootCmd(stdout, stderr)
 	cmd.SetArgs(args)

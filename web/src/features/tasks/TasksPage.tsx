@@ -21,9 +21,8 @@ import { useTaskKeys } from "./useTaskKeys";
 const days = ["Today", "Yesterday", "This week", "Earlier"];
 
 /**
- * The Inbox, the Tasks page or a saved view of it: a list of tasks in groups
- * and the current one beside it. Mount it anew for each visit, so a visit
- * starts unfiltered (or with the view's terms) and with nothing selected.
+ * Mount it anew for each visit, so a visit starts unfiltered (or with the
+ * view's terms) and with nothing selected.
  */
 export function TasksPage({
   inbox,
@@ -43,11 +42,9 @@ export function TasksPage({
 }: {
   inbox: boolean;
   heading: string;
-  /** The saved view's query, if the page shows one. */
   view: string;
   cfg?: Config;
   repo: string;
-  /** Plain words from the sidebar's search box. */
   search: string;
   repoFilter: ReactNode;
   write: Write;
@@ -56,20 +53,16 @@ export function TasksPage({
   editing: boolean;
   /** An error of the page around this one, shown before the list's own. */
   error?: Error | null;
-  /** The current task is shown beside the list. */
   details: boolean;
   onDetails: () => void;
   onEdit: (task: Task) => void;
 }) {
-  // The dropdowns above the list, by query key, starting with the terms of
-  // the view they can show.
   const [filters, setFilters] = useState<Record<string, string>>(() =>
     view && cfg ? fromView(view, cfg).filters : {},
   );
   // Status groups folded (true) or opened (false) by a click on their band.
   // Unclicked, Done and Dismissed start folded.
   const [folds, setFolds] = useState<Record<string, boolean>>({});
-  // The order of rows within each group, kept for the next visit.
   const [sort, setSort] = useState(savedSort);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
@@ -102,7 +95,6 @@ export function TasksPage({
   const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const current = rows.find((t) => t.id === active) ?? rows[0];
-  // The detail pane shows when it is wanted and has a task to show.
   const pane = details && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
 

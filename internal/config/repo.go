@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-// Repo identifies a git repository by its normalized remote, so every
-// worktree of the same repository maps to the same row.
 type Repo struct {
 	RemoteURL string // github.com/owner/name
 	Host      string
@@ -19,14 +17,10 @@ type Repo struct {
 	Root      string // top-level directory of the working tree
 }
 
-// FullName is owner/name.
 func (r Repo) FullName() string { return r.Owner + "/" + r.Name }
 
-// ErrNotRepository means dir is not inside a git working tree.
 var ErrNotRepository = errors.New("not inside a git repository")
 
-// RepoRoot returns the top-level directory of the git working tree
-// containing dir, or ErrNotRepository.
 func RepoRoot(ctx context.Context, dir string) (string, error) {
 	root, err := git(ctx, dir, "rev-parse", "--show-toplevel")
 	if err != nil {
@@ -35,8 +29,7 @@ func RepoRoot(ctx context.Context, dir string) (string, error) {
 	return root, nil
 }
 
-// DetectRepo finds the repository containing dir from its git remote.
-// It prefers the "origin" remote and falls back to the first one.
+// DetectRepo prefers the "origin" remote and falls back to the first one.
 func DetectRepo(ctx context.Context, dir string) (Repo, error) {
 	root, err := RepoRoot(ctx, dir)
 	if err != nil {

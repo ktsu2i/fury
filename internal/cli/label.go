@@ -19,7 +19,6 @@ func newLabelCmd(a *app) *cobra.Command {
 	return cmd
 }
 
-// labelList is the JSON shape of fury label list.
 type labelList struct {
 	Repository string              `json:"repository,omitempty"` // the current repository, if any
 	Groups     []config.LabelGroup `json:"groups"`

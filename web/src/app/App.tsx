@@ -12,20 +12,14 @@ import { useWrite } from "./useWrite";
 
 const detailsKey = "fury.details";
 
-/**
- * The page frame: the sidebar, the page it opens and the task editor. It
- * keeps only what every page shares: the repository and the search.
- */
 export function App() {
   const [page, setPage] = useState<Page>("Inbox");
-  // The saved view (fury.yaml) the Tasks page shows, if any.
   const [view, setView] = useState("");
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
   const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
   // The repository the page was opened on; see usePulls.
   const [opened] = useState(repo);
-  // Plain words from the sidebar's search box; they narrow every page.
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
   // Whether the task pages show the current task beside the list. Hiding it

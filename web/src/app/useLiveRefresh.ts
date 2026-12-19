@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-/** Reads everything again whenever the server says something changed. */
 export function useLiveRefresh() {
   const client = useQueryClient();
   useEffect(() => {

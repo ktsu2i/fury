@@ -2,11 +2,6 @@ import { css } from "../../ui/css";
 import { Icon, icons } from "../../ui/Icon";
 import { pick, type Sort, sortFields } from "./sort";
 
-/**
- * The order of a task list, at the end of its filters: a field to sort by
- * and a button that reverses the direction. Groups stay as they are; rows
- * are ordered within each.
- */
 export function TaskSort({ sort, onChange }: { sort: Sort; onChange: (sort: Sort) => void }) {
   const label = sort.desc ? "Descending" : "Ascending";
   return (

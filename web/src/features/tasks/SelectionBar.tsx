@@ -2,7 +2,6 @@ import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import { StatusSelect } from "./status";
 
-/** The Inbox's bar for the selected tasks: accept, dismiss or set a status. */
 export function SelectionBar({
   count,
   busy,

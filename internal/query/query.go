@@ -22,7 +22,6 @@ import (
 	"unicode"
 )
 
-// Term is one parsed term.
 type Term struct {
 	Neg    bool
 	Key    string   // "" for free text
@@ -30,7 +29,6 @@ type Term struct {
 	Text   string   // free text
 }
 
-// Query is a parsed query.
 type Query struct {
 	Terms []Term
 }
@@ -39,7 +37,6 @@ var isValues = map[string]bool{
 	"open": true, "closed": true,
 }
 
-// Parse parses a query string.
 func Parse(s string) (*Query, error) {
 	toks, err := tokenize(s)
 	if err != nil {
@@ -113,7 +110,6 @@ func validate(t Term) error {
 	return nil
 }
 
-// Sort returns the sort: value, if any.
 func (q *Query) Sort() string {
 	for _, t := range q.Terms {
 		if t.Key == "sort" {
@@ -123,7 +119,6 @@ func (q *Query) Sort() string {
 	return ""
 }
 
-// HasKey reports whether a term uses key.
 func (q *Query) HasKey(key string) bool {
 	for _, t := range q.Terms {
 		if t.Key == key {

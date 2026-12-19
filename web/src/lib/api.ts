@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 
-/** Sends a change to the server; `done` runs once it has succeeded. */
 export type Write = (path: string, data: object, done?: () => void) => void;
 
 export async function request<T>(path: string, data?: object): Promise<T> {

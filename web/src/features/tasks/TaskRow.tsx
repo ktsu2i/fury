@@ -5,7 +5,6 @@ import { Priority } from "./Priority";
 import { StatusMark } from "./status";
 import type { Task } from "./tasks";
 
-/** One line of the Inbox or Tasks list. */
 export function TaskRow({
   task: t,
   current,

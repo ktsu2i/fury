@@ -28,7 +28,6 @@ export function useWrite() {
     write,
     busy: mutation.isPending,
     error: mutation.error,
-    /** Forgets the last write's error. */
     reset: mutation.reset,
   };
 }

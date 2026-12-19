@@ -48,7 +48,6 @@ function CI({ state }: { state: string }) {
   );
 }
 
-/** Open pull requests, fetched from GitHub by the server. */
 export function PullRequestsPage({
   opened,
   repo,
@@ -64,10 +63,8 @@ export function PullRequestsPage({
   repo: string;
   /** Plain words from the sidebar's search box, looked for in titles. */
   search: string;
-  /** The repository filter, shown above the list. */
   repoFilter: ReactNode;
   refresh: () => void;
-  /** A write is under way. */
   busy: boolean;
   /** The editor dialog is open, and shows its own errors. */
   editing: boolean;

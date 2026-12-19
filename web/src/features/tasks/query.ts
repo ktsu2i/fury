@@ -51,9 +51,7 @@ export function taskQuery({
   search,
 }: {
   inbox: boolean;
-  /** What of the saved view's query the dropdowns cannot show. */
   view: string;
-  /** The dropdowns' values by query key; empty means not narrowed. */
   filters: Record<string, string>;
   search: string;
 }) {

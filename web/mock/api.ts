@@ -28,7 +28,6 @@ const status = (v: string) => {
   return s;
 };
 
-/** A task number as fury reads it (TASK-142, task-142, 142), or "". */
 function taskId(word: string) {
   const m = /^(?:task-)?0*([1-9]\d*)$/i.exec(word.trim());
   return m ? "TASK-" + m[1] : "";

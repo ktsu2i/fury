@@ -2,11 +2,6 @@ import { useEffect } from "react";
 import { isShortcut } from "../../lib/keys";
 import { statuses } from "./tasks";
 
-/**
- * The task list's keys: J/K or arrows move, Space selects, Escape clears the
- * selection, U undoes, A accepts, X dismisses, D shows or hides the
- * detail pane and 1–6 set a status.
- */
 export function useTaskKeys(
   enabled: boolean,
   on: {

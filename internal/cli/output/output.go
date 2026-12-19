@@ -14,7 +14,6 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// Format is an output format.
 type Format string
 
 const (
@@ -24,8 +23,6 @@ const (
 	MD      Format = "md"
 )
 
-// Flags adds --json, --compact and --md to cmd and returns a getter for the
-// chosen format.
 func Flags(cmd *cobra.Command) func() Format {
 	var j, c, m bool
 	cmd.Flags().BoolVar(&j, "json", false, "output JSON")
@@ -45,7 +42,6 @@ func Flags(cmd *cobra.Command) func() Format {
 	}
 }
 
-// WriteJSON writes v as indented JSON.
 func WriteJSON(w io.Writer, v any) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
@@ -53,7 +49,6 @@ func WriteJSON(w io.Writer, v any) error {
 	return enc.Encode(v)
 }
 
-// Tasks writes a task list. showRepo adds the repository column.
 func Tasks(w io.Writer, f Format, ts []service.Task, showRepo bool) error {
 	switch f {
 	case JSON:
