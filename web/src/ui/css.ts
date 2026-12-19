@@ -16,7 +16,7 @@ export const css = {
   h1: "m-0 text-[15px] font-semibold text-ink-strong",
   h2: "m-0 text-[22px] leading-[1.35] font-semibold text-ink-strong",
   empty: "m-0 px-3 py-12 text-center text-[14px] text-mute",
-  bar: "flex h-12 flex-none items-center gap-2.5 border-b border-line px-5",
+  bar: "flex min-h-12 flex-none py-1.5 items-center gap-2.5 border-b border-line px-5",
   filters: "flex min-h-11 flex-none flex-wrap items-center gap-2.5 border-b border-line px-5 py-2",
   foot: "flex flex-none flex-wrap items-center gap-2 border-t border-line px-6 py-3",
   grid: "grid grid-cols-[96px_minmax(0,1fr)] items-center gap-y-2.5 text-[14px]",

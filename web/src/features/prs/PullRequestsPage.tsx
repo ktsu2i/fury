@@ -164,7 +164,7 @@ export function PullRequestsPage({
           <div className={css.bar + " px-6 text-[13.5px] text-mute"}>
             <span className="font-mono">#{pr.number}</span>
             <span>·</span>
-            <span className="truncate">{pr.repo}</span>
+            <span className="min-w-0 leading-5 wrap-break-word">{pr.repo}</span>
             <span className="flex-1" />
             <DetailsToggle open onToggle={() => setOpen(false)} />
           </div>
