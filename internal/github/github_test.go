@@ -16,7 +16,7 @@ import (
 
 const page1 = `{"data":{"search":{
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"},
- "nodes":[{"number":31,"title":"Fix token","url":"https://github.com/k/b/pull/31","repository":{"nameWithOwner":"k/b"},
+ "nodes":[{"number":31,"title":"Fix token","body":"Fixes **it**","url":"https://github.com/k/b/pull/31","repository":{"nameWithOwner":"k/b"},
   "isDraft":false,"isInMergeQueue":true,"reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE",
   "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]}}]}}}`
 
@@ -57,6 +57,7 @@ func TestFetchPRs(t *testing.T) {
 	require.Equal(t, "review_required", p.ReviewDecision, "converted: %+v", p)
 	require.True(t, p.InMergeQueue, "converted: %+v", p)
 	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
+	require.Equal(t, "Fixes **it**", p.Body, "converted: %+v", p)
 	require.Equal(t, "k/c", prs[1].Repo, "second: %+v", prs[1])
 	require.True(t, prs[1].IsDraft, "second: %+v", prs[1])
 	require.False(t, prs[1].InMergeQueue, "second: %+v", prs[1])

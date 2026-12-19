@@ -8,6 +8,7 @@ import { Chip, Dot } from "../../ui/Chip";
 import { css } from "../../ui/css";
 import { DetailsToggle } from "../../ui/DetailsToggle";
 import { Icon, icons } from "../../ui/Icon";
+import { Markdown } from "../tasks/Markdown";
 import { usePulls } from "./pulls";
 
 // Ordered by a PR's lifecycle, as task statuses are.
@@ -186,6 +187,13 @@ export function PullRequestsPage({
               <dt className={css.key}>Mergeability</dt>
               <dd className="m-0">{readable(pr.mergeable)}</dd>
             </dl>
+            <hr className="m-0 h-px border-0 bg-line" />
+            {/* PR templates leave HTML comments that GitHub hides. */}
+            {pr.body.trim() ? (
+              <Markdown text={pr.body} skipHtml />
+            ) : (
+              <p className="m-0 text-[14px] text-mute">No description provided.</p>
+            )}
           </div>
           <footer className={css.foot}>
             <a

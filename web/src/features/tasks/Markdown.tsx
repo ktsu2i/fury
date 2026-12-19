@@ -7,9 +7,11 @@ import remarkGfm from "remark-gfm";
 export function Markdown({
   text,
   onToggle,
+  skipHtml,
 }: {
   text: string;
   onToggle?: (index: number, checked: boolean) => void;
+  skipHtml?: boolean;
 }) {
   let box = 0;
   const components: Components = {
@@ -57,7 +59,7 @@ export function Markdown({
   };
   return (
     <div className="flex flex-col gap-2.5 text-[15px] leading-[1.7] text-ink-body">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} skipHtml={skipHtml}>
         {text}
       </ReactMarkdown>
     </div>

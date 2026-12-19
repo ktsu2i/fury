@@ -370,6 +370,7 @@ const pr = (
   repo,
   number,
   title,
+  body: "",
   url: `https://github.com/${repo}/pull/${number}`,
   group,
   ci: "success",
@@ -381,6 +382,7 @@ const pr = (
 export const prs = (): PR[] => [
   pr("acme/app", 128, "Redirect expired sessions to sign-in", "ready_to_merge", {
     review: "approved",
+    body: "<!-- Describe the change and how it was tested. -->\n\n## Summary\n\nExpired sessions now land on the sign-in page instead of a blank 401.\n\n- Keeps the original path in `?next=`\n- Clears the stale cookie\n\n## Test plan\n\n- [x] Unit tests\n- [ ] Tried on staging",
   }),
   pr("acme/web", 64, "Cache dashboard queries", "awaiting_review", {
     review: "review_required",

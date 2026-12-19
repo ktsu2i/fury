@@ -34,6 +34,7 @@ const pr = {
   repo: "org/app",
   number: 1,
   title: "Release",
+  body: "<!-- template -->\n\nShips **v2**",
   url: "https://github.com/org/app/pull/1",
   ci: "success",
   mergeable: "mergeable",
@@ -44,6 +45,7 @@ const queued = {
   ...pr,
   number: 2,
   title: "Hotfix",
+  body: " ",
   url: "https://github.com/org/app/pull/2",
   ci: "pending",
   group: "in_merge_queue",
@@ -556,6 +558,8 @@ it("hides the PR detail pane until asked for it", async () => {
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Show details/));
   expect(screen.getByRole("heading", { level: 2, name: "Release" })).toBeVisible();
+  expect(screen.getByText("v2", { selector: "strong" })).toBeVisible();
+  expect(screen.getByRole("article")).not.toHaveTextContent("template");
   expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
   await user.click(
     within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
@@ -567,6 +571,7 @@ it("hides the PR detail pane until asked for it", async () => {
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Hotfix/));
   expect(screen.getByRole("heading", { level: 2, name: "Hotfix" })).toBeVisible();
+  expect(screen.getByText("No description provided.")).toBeVisible();
   key("Escape");
   expect(screen.queryByRole("article")).toBeNull();
   key("j");
