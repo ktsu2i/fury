@@ -10,4 +10,5 @@
 .DS_Store
 *.tsbuildinfo
 /web/coverage/
+/web/.vitest/
 /coverage.out

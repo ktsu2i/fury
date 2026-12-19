@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { parseRoute, routeURL } from "./route";
 
 it("puts the page in the path and its query in q", () => {

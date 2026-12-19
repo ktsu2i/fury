@@ -1,7 +1,7 @@
 import { act, render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { it, expect, vi } from "vitest";
+import { it, expect, vi } from "vite-plus/test";
 import { App } from "./App";
 
 const config = {

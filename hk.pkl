@@ -6,11 +6,11 @@ local linters = new Mapping<String, Step> {
   ["golangci-lint"] = Builtins.golangci_lint
 
   // Web UI
-  ["oxlint"] {
+  ["lint"] {
     dir = "web"
     glob = List("**/*.ts", "**/*.tsx")
-    check = "pnpm exec oxlint --type-aware --deny-warnings --report-unused-disable-directives {{files}}"
-    fix = "pnpm exec oxlint --type-aware --fix {{files}}"
+    check = "pnpm exec vp lint --deny-warnings --report-unused-disable-directives {{files}}"
+    fix = "pnpm exec vp lint --fix {{files}}"
   }
   ["typecheck"] {
     dir = "web"
@@ -23,12 +23,12 @@ local linters = new Mapping<String, Step> {
     glob = List("**/*.ts", "**/*.tsx", "package.json")
     check = "pnpm knip"
   }
-  ["oxfmt"] {
+  ["fmt"] {
     dir = "web"
     glob = List("**/*.ts", "**/*.tsx", "**/*.css", "**/*.json", "**/*.html")
     exclude = List("pnpm-lock.yaml", "dist/**")
-    check = "pnpm exec oxfmt --check {{files}}"
-    fix = "pnpm exec oxfmt {{files}}"
+    check = "pnpm exec vp fmt --check {{files}}"
+    fix = "pnpm exec vp fmt {{files}}"
   }
 
   // GitHub Actions

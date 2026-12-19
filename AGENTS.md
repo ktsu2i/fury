@@ -22,7 +22,7 @@ internal/config     fury.yaml, ~/.config/fury/config.yaml, repo detection
 internal/query      the filter syntax shared by -q, the Web UI and views
 internal/domain     core types and rules; no I/O, imports no internal package
 internal/github     GitHub GraphQL client; a leaf, imports no internal package
-web/                React + Vite + Tailwind SPA, embedded by web/embed.go
+web/                React + Vite+ + Tailwind SPA, embedded by web/embed.go
 web/src/{app,features,ui,lib}   app shell, feature folders, shared UI, helpers
 web/mock            in-memory API for `pnpm dev:mock`
 ```
@@ -39,12 +39,12 @@ mise run build              # web build + bin/fury
 mise run test               # go test ./...
 mise run coverage           # Go coverage report (CI requires 100%)
 mise run lint               # golangci-lint, arbitre, ghalint, zizmor
-cd web && pnpm test         # vitest
-cd web && pnpm coverage     # vitest with coverage (CI requires 100%)
+cd web && pnpm test         # vp test (Vitest)
+cd web && pnpm coverage     # vp test with coverage (CI requires 100%)
 cd web && pnpm typecheck    # src (tsconfig.app.json), mock and vite.config.ts (tsconfig.node.json)
-cd web && pnpm lint         # oxlint, type-aware (config: web/.oxlintrc.json)
+cd web && pnpm lint         # vp lint (Oxlint), type-aware, with type errors (config: lint in web/vite.config.ts)
 cd web && pnpm knip         # unused files, exports and dependencies
-cd web && pnpm fmt          # oxfmt; pnpm fmt:check only checks
+cd web && pnpm fmt          # vp fmt (Oxfmt); pnpm fmt:check only checks
 cd web && pnpm dev:mock     # Web UI against sample data, no fury needed
 ```
 

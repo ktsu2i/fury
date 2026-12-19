@@ -3,17 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "dev:mock": "vite --mode mock",
-    "build": "vite build && tsc -b",
+    "dev": "vp dev",
+    "dev:mock": "vp dev --mode mock",
+    "build": "vp build && tsc -b",
     "typecheck": "tsc -b",
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
-    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives",
-    "lint:fix": "oxlint --type-aware --fix",
+    "test": "vp test run",
+    "coverage": "vp test run --coverage",
+    "lint": "vp lint --deny-warnings --report-unused-disable-directives",
+    "lint:fix": "vp lint --fix",
     "knip": "knip",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.3.5",
@@ -33,15 +33,13 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "31.3.0",
     "knip": "6.56.2",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   }
 }
