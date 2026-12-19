@@ -5,6 +5,7 @@ import { usePulls } from "../features/prs/pulls";
 import { TaskEditor } from "../features/tasks/TaskEditor";
 import { TasksPage } from "../features/tasks/TasksPage";
 import { type Task, useAllTasks } from "../features/tasks/tasks";
+import { buildTerms, parseTerms } from "../features/tasks/query";
 import { RepoFilter } from "../ui/Filter";
 import { parseRoute, routeURL } from "./route";
 import { type Page, Sidebar } from "./Sidebar";
@@ -12,38 +13,54 @@ import { useLiveRefresh } from "./useLiveRefresh";
 import { useWrite } from "./useWrite";
 
 export function App() {
-  const [page, setPage] = useState(() => parseRoute(location.pathname, location.search).page);
-  const [q, setQ] = useState(() => parseRoute(location.pathname, location.search).q);
+  const [route] = useState(() => parseRoute(location.pathname, location.search));
+  const [page, setPage] = useState(route.page);
+  // The query of the page without the searched words, which keep their own
+  // state so the search box keeps what is typed as typed.
+  const [base, setBase] = useState(route.base);
+  const [search, setSearch] = useState(route.search);
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
-  const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
-  const [opened] = useState(repo);
-  const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
   const prs = page === "Pull Requests";
   const config = useConfig();
   const cfg = config.data;
   const views = cfg?.views ?? [];
-  const view = q ? (views.find((v) => v.query === q)?.name ?? "") : "";
+  const terms = parseTerms(base, cfg);
+  const repo = terms.repo;
+  const [opened] = useState(repo);
+  // The repository and the searched words carry over to every page, so they
+  // do not tell one view from another.
+  const viewKey = (query: string) => buildTerms({ ...parseTerms(query, cfg), repo: "" });
+  const view =
+    page === "Tasks" && base
+      ? (views.find((v) => viewKey(v.query) === viewKey(base))?.name ?? "")
+      : "";
   const all = useAllTasks(!prs);
   const pulls = usePulls(opened, prs);
   const { write, busy, error: writeError, reset } = useWrite();
   useLiveRefresh();
 
-  function show(name: Page, query: string) {
+  useEffect(() => {
+    history.replaceState(null, "", routeURL(page, base, search));
+  }, [page, base, search]);
+  function show(name: Page, query: string, words: string) {
     setPage(name);
-    setQ(query);
+    setBase(query);
+    setSearch(words);
     setVisit((v) => v + 1);
     reset();
   }
   function navigate(name: Page, query = "") {
-    history.pushState(null, "", routeURL(name, query, location.search));
-    show(name, query);
+    const next = parseTerms(query, cfg);
+    const nextBase = buildTerms({ ...next, repo: next.repo || repo });
+    history.pushState(null, "", routeURL(name, nextBase, search));
+    show(name, nextBase, search);
   }
   useEffect(() => {
     function back() {
-      const route = parseRoute(location.pathname, location.search);
-      show(route.page, route.q);
+      const r = parseRoute(location.pathname, location.search);
+      show(r.page, r.base, r.search);
     }
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
@@ -64,7 +81,13 @@ export function App() {
   const shared = {
     repo,
     search,
-    repoFilter: <RepoFilter repos={repos} value={repo} onChange={setRepo} />,
+    repoFilter: (
+      <RepoFilter
+        repos={repos}
+        value={repo}
+        onChange={(r) => setBase(buildTerms({ ...terms, repo: r }))}
+      />
+    ),
     busy,
     editing: !!editor,
     error: config.error ?? writeError,
@@ -87,11 +110,12 @@ export function App() {
       ) : (
         <TasksPage
           {...shared}
-          // A query from the URL needs the config to split into filters.
-          key={visit + (cfg ? "" : "-")}
+          key={visit}
           inbox={page === "Inbox"}
           heading={view || page}
-          view={q}
+          rest={terms.rest}
+          filters={terms.filters}
+          onFilters={(filters) => setBase(buildTerms({ ...terms, filters }))}
           cfg={cfg}
           write={write}
           onEdit={edit}

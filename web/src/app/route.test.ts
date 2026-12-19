@@ -1,19 +1,25 @@
 import { expect, it } from "vitest";
 import { parseRoute, routeURL } from "./route";
 
-it("maps each page and query to a URL, keeping the other parameters", () => {
+it("puts the page in the path and its query in q", () => {
   expect(routeURL("Inbox", "", "")).toBe("/");
-  expect(routeURL("Tasks", "", "?q=old")).toBe("/tasks");
-  expect(routeURL("Tasks", "type:bug", "?repo=org/app")).toBe("/tasks?repo=org%2Fapp&q=type%3Abug");
-  expect(routeURL("Pull Requests", "type:bug", "?repo=org/app&q=old")).toBe(
-    "/pulls?repo=org%2Fapp",
+  expect(routeURL("Tasks", "type:bug repo:org/app", "login")).toBe(
+    "/tasks?q=type%3Abug+repo%3Aorg%2Fapp+login",
   );
+  expect(routeURL("Pull Requests", "", "fix")).toBe("/pulls?q=fix");
 });
 
-it("reads the page and the query of a URL", () => {
-  expect(parseRoute("/", "?q=type:bug")).toEqual({ page: "Inbox", q: "" });
-  expect(parseRoute("/tasks/", "")).toEqual({ page: "Tasks", q: "" });
-  expect(parseRoute("/tasks", "?q=type%3Abug")).toEqual({ page: "Tasks", q: "type:bug" });
-  expect(parseRoute("/pulls", "")).toEqual({ page: "Pull Requests", q: "" });
-  expect(parseRoute("/nowhere", "")).toEqual({ page: "Inbox", q: "" });
+it("reads the page, the query and the searched words of a URL", () => {
+  expect(parseRoute("/", "")).toEqual({ page: "Inbox", base: "", search: "" });
+  expect(parseRoute("/tasks/", "?q=type:bug+login")).toEqual({
+    page: "Tasks",
+    base: "type:bug",
+    search: "login",
+  });
+  expect(parseRoute("/pulls", "?q=repo:org/app")).toEqual({
+    page: "Pull Requests",
+    base: "repo:org/app",
+    search: "",
+  });
+  expect(parseRoute("/nowhere", "")).toEqual({ page: "Inbox", base: "", search: "" });
 });

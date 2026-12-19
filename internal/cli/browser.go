@@ -55,7 +55,7 @@ Pull requests refresh on demand.`,
 				return err
 			}
 			if ok {
-				page = "/?repo=" + url.QueryEscape(r.FullName)
+				page = "/?q=" + url.QueryEscape("repo:"+r.FullName)
 			}
 			p := newPalette(a.stdout)
 			addr := fmt.Sprintf("127.0.0.1:%d", port)

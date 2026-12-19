@@ -11,25 +11,70 @@ export function words(search: string) {
     .map((w) => `"${w}"`);
 }
 
-export function fromView(query: string, cfg: Config) {
-  const options: Record<string, string[]> = {
-    status: statuses.filter((s) => s !== "inbox"),
-    priority: cfg.priorities.values,
-    ...Object.fromEntries((cfg.labels ?? []).map((g) => [g.name, g.values.map((v) => v.name)])),
-  };
+const term = /(?:[^\s"]+|"[^"]*")+/g;
+
+export type Terms = { repo: string; filters: Record<string, string>; rest: string };
+
+// The terms the repository and filter dropdowns can show move into them, and
+// the rest stays as written. Without the config no dropdown term is known yet.
+export function parseTerms(query: string, cfg?: Config): Terms {
+  const options: Record<string, string[]> = cfg
+    ? {
+        status: statuses.filter((s) => s !== "inbox"),
+        priority: cfg.priorities.values,
+        ...Object.fromEntries((cfg.labels ?? []).map((g) => [g.name, g.values.map((v) => v.name)])),
+      }
+    : {};
+  let repo = "";
   const filters: Record<string, string> = {};
   const rest: string[] = [];
-  for (const term of query.match(/(?:[^\s"]+|"[^"]*")+/g) ?? []) {
-    const m = /^([^\s:"-][^\s:"]*):([^\s,"]+)$/.exec(term);
+  for (const t of query.match(term) ?? []) {
+    const m = /^([^\s:"-][^\s:"]*):([^\s,"]+)$/.exec(t);
     const [, k = "", value = ""] = m ?? [];
     const key = k.toLowerCase();
-    if (options[key]?.includes(value) && !(key in filters)) {
+    if (key === "repo" && !repo) {
+      repo = value;
+    } else if (options[key]?.includes(value) && !(key in filters)) {
       filters[key] = value;
     } else {
-      rest.push(term);
+      rest.push(t);
     }
   }
-  return { filters, rest: rest.join(" ") };
+  return { repo, filters, rest: rest.join(" ") };
+}
+
+export function buildTerms({ repo, filters, rest }: Terms) {
+  return [
+    rest,
+    ...Object.entries(filters)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}:${v}`),
+    repo && "repo:" + repo,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+// A plain word stands for itself in a query; any other word is quoted, so
+// it is searched for as written.
+export function splitSearch(q: string) {
+  const base: string[] = [];
+  const search: string[] = [];
+  for (const t of q.match(term) ?? []) {
+    if (/^"[^"]*"$/.test(t)) search.push(t.slice(1, -1));
+    else if (/^[^:"-][^:"]*$/.test(t)) search.push(t);
+    else base.push(t);
+  }
+  return { base: base.join(" "), search: search.join(" ") };
+}
+
+export function joinSearch(base: string, search: string) {
+  const plain = search
+    .split(/\s+/)
+    .map((w) => w.replaceAll('"', ""))
+    .filter(Boolean)
+    .map((w) => (/^[^:-][^:]*$/.test(w) ? w : `"${w}"`));
+  return [base, ...plain].filter(Boolean).join(" ");
 }
 
 // The Inbox has its own page, so Tasks leaves inbox tasks out unless a saved
