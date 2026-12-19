@@ -7,7 +7,8 @@ import { statuses } from "./tasks";
 
 /**
  * The dropdowns above a task list: repository, then status (not in the
- * Inbox, which is all one status), priority and each label group.
+ * Inbox, which is all one status), priority and each label group, with the
+ * list's order at the end.
  */
 export function TaskFilters({
   inbox,
@@ -15,6 +16,7 @@ export function TaskFilters({
   repoFilter,
   filters,
   onChange,
+  sort,
 }: {
   inbox: boolean;
   cfg?: Config;
@@ -22,6 +24,8 @@ export function TaskFilters({
   /** The dropdowns' values by query key; empty or missing is unset. */
   filters: Record<string, string>;
   onChange: (filters: Record<string, string>) => void;
+  /** The sort control, which "Clear filters" leaves alone. */
+  sort: ReactNode;
 }) {
   const by = (key: string) => ({
     value: filters[key] ?? "",
@@ -64,6 +68,7 @@ export function TaskFilters({
           Clear filters
         </button>
       )}
+      {sort}
     </div>
   );
 }

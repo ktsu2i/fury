@@ -13,6 +13,8 @@ import { StatusMark, statusColor } from "./status";
 import { TaskDetail } from "./TaskDetail";
 import { TaskFilters } from "./TaskFilters";
 import { TaskRow } from "./TaskRow";
+import { saveSort, savedSort, sortTasks } from "./sort";
+import { TaskSort } from "./TaskSort";
 import { patch, statuses, type Task, useTasks } from "./tasks";
 import { useTaskKeys } from "./useTaskKeys";
 
@@ -67,6 +69,8 @@ export function TasksPage({
   // Status groups folded (true) or opened (false) by a click on their band.
   // Unclicked, Done and Dismissed start folded.
   const [folds, setFolds] = useState<Record<string, boolean>>({});
+  // The order of rows within each group, kept for the next visit.
+  const [sort, setSort] = useState(savedSort);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   // A new repository or search starts the list over: nothing selected.
@@ -86,11 +90,12 @@ export function TasksPage({
     search,
   });
   const tasks = useTasks(q, repo);
-  // Rows are shown in groups: the Inbox by date, Tasks by status. Keys move
-  // through them in the order shown.
+  // Rows are shown in groups: the Inbox by date, Tasks by status, each in the
+  // chosen order. Keys move through them in the order shown.
   const order = inbox ? days : statuses;
+  const sorted = sortTasks(tasks.data ?? [], sort, cfg?.priorities.values ?? []);
   const groups = Object.entries(
-    Object.groupBy(tasks.data ?? [], (t) => (inbox ? day(t.updated_at) : t.status)),
+    Object.groupBy(sorted, (t) => (inbox ? day(t.updated_at) : t.status)),
   ).toSorted(([a], [b]) => order.indexOf(a) - order.indexOf(b));
   // A lone group has nothing to fold under, so it is always open.
   const folding = !inbox && groups.length > 1;
@@ -168,6 +173,15 @@ export function TasksPage({
             setSelected([]);
             setActive("");
           }}
+          sort={
+            <TaskSort
+              sort={sort}
+              onChange={(s) => {
+                saveSort(s);
+                setSort(s);
+              }}
+            />
+          }
         />
         <div className="flex-1 overflow-auto pb-20">
           {!groups.length && !tasks.error && (
