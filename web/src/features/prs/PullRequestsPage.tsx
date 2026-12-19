@@ -107,7 +107,7 @@ export function PullRequestsPage({
           )}
           {buckets.map(([g, rows]) => (
             <section key={g}>
-              <Band count={rows!.length}>
+              <Band count={rows!.length} tone={group(g)[1]}>
                 <Dot color={group(g)[1]} size={8} />
                 {group(g)[0]}
               </Band>
