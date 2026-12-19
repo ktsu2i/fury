@@ -81,6 +81,8 @@ template: |                    # body for a new task created without one
   ## Acceptance criteria
 ```
 
+With `auto_commit: true`, each fury commit runs the repository's `post-commit` hook (Git 2.36 or later). Its output goes to stderr, and its failure does not undo the commit. Other hooks such as `pre-commit` and `commit-msg` do not run.
+
 Restart `fury browser` after editing it.
 
 ## Contributing

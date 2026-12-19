@@ -81,6 +81,8 @@ template: |                    # 本文なしで作ったタスクの本文
   ## Acceptance criteria
 ```
 
+`auto_commit: true` のとき、fury はコミットのたびにリポジトリの `post-commit` フックを実行します（Git 2.36 以降）。フックの出力は stderr に出ます。フックが失敗してもコミットは取り消されません。`pre-commit` や `commit-msg` などほかのフックは実行しません。
+
 編集したら `fury browser` を再起動してください。
 
 ## コントリビュート
