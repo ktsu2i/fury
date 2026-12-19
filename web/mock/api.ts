@@ -13,7 +13,7 @@ type Edit = {
   note?: string;
   add?: string[];
   remove?: string[];
-  checklist?: { index: number; checked: boolean };
+  checklist?: { line: number; checked: boolean };
   repo?: string;
 };
 
@@ -84,23 +84,14 @@ function message(err: unknown) {
   return err instanceof Error ? err.message : String(err);
 }
 
-function setChecklist(body: string, index: number, checked: boolean) {
-  let n = 0;
-  let fence = false;
+function setChecklist(body: string, line: number, checked: boolean) {
   const lines = body.split("\n");
-  for (const [i, line] of lines.entries()) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      fence = !fence;
-      continue;
-    }
-    const item = /^(\s*[-*+] \[)([ xX])(\].*)$/.exec(line);
-    if (fence || !item) continue;
-    if (n++ === index) {
-      lines[i] = item[1] + (checked ? "x" : " ") + item[3];
-      return lines.join("\n");
-    }
-  }
-  throw new Error(`checklist item ${index} not found`);
+  const item = /^((?:\s*>)*\s*(?:[-*+]|\d{1,9}[.)])\s+\[)[ xX](\]\s.*)$/s.exec(
+    lines[line - 1] ?? "",
+  );
+  if (!item) throw new Error(`line ${line} is not a checklist item`);
+  lines[line - 1] = item[1] + (checked ? "x" : " ") + item[2];
+  return lines.join("\n");
 }
 
 function label(t: Task, add: string[] = [], remove: string[] = []) {
@@ -152,7 +143,7 @@ export function mockApi(): Plugin {
       if (want && want !== t.revision)
         throw new ApiError(409, `${t.id} changed since you opened it`);
       let body = e.body ?? t.body;
-      if (e.checklist) body = setChecklist(body, e.checklist.index, e.checklist.checked);
+      if (e.checklist) body = setChecklist(body, e.checklist.line, e.checklist.checked);
       if (e.priority && !config.priorities.values.includes(e.priority))
         throw new Error(`unknown priority "${e.priority}"`);
       const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");

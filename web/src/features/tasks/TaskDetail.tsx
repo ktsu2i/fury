@@ -83,7 +83,7 @@ export function TaskDetail({
         <hr className="m-0 h-px border-0 bg-line" />
         <Markdown
           text={t.body}
-          onToggle={(index, checked) => change({ checklist: { index, checked } })}
+          onToggle={(line, checked) => change({ checklist: { line, checked } })}
         />
         <hr className="m-0 h-px border-0 bg-line" />
         <section aria-label="Notes" className="flex flex-col gap-2.5">

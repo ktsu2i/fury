@@ -80,7 +80,7 @@ func TestAPI(t *testing.T) {
 	after, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, before, after)
-	request("edit", `{"ids":["TASK-1"],"checklist":{"index":0,"checked":true}}`, 200)
+	request("edit", `{"ids":["TASK-1"],"checklist":{"line":1,"checked":true}}`, 200)
 	request("edit", `{"ids":["TASK-1"],"revisions":{"TASK-1":"stale"},"title":"no"}`, 409)
 	request("edit", `{"ids":["TASK-1"],"status":"done"}`, 200)
 	request("undo", "{}", 200)

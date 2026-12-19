@@ -1,19 +1,22 @@
+import { createContext, use } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-// The renderers are built per render: the checkbox renderer numbers the task
-// list items with a counter that restarts on every render.
-// oxlint-disable react/no-unstable-nested-components, react/immutability
+// A checkbox is named by its item's source line rather than by its position
+// among the checkboxes, so that the server need not count them the way
+// remark-gfm does. The checkbox element carries no position; its item does.
+const Line = createContext(0);
+
+// oxlint-disable react/no-unstable-nested-components
 export function Markdown({
   text,
   onToggle,
   skipHtml,
 }: {
   text: string;
-  onToggle?: (index: number, checked: boolean) => void;
+  onToggle?: (line: number, checked: boolean) => void;
   skipHtml?: boolean;
 }) {
-  let box = 0;
   const components: Components = {
     h1: (p) => <h3 className="mt-1.5 text-[15px] font-semibold text-ink-strong" {...p} />,
     h2: (p) => <h3 className="mt-1.5 text-[15px] font-semibold text-ink-strong" {...p} />,
@@ -30,12 +33,14 @@ export function Markdown({
       />
     ),
     ol: (p) => <ol className="m-0 list-decimal pl-5" {...p} />,
-    li: ({ className, ...p }) => (
-      <li
-        className={className?.includes("task-list-item") ? "flex items-center gap-2.5" : undefined}
-        {...p}
-      />
-    ),
+    li: ({ node, className, ...p }) =>
+      className?.includes("task-list-item") ? (
+        <Line value={node!.position!.start.line}>
+          <li className="flex items-center gap-2.5" {...p} />
+        </Line>
+      ) : (
+        <li {...p} />
+      ),
     a: (p) => <a target="_blank" rel="noreferrer" className="text-accent underline" {...p} />,
     code: ({ className, ...p }) => (
       <code className={"font-mono text-[13.5px] text-ink-soft " + (className ?? "")} {...p} />
@@ -45,13 +50,13 @@ export function Markdown({
     ),
     // Raw HTML is not rendered, so the only inputs are GFM task list checkboxes.
     input: ({ checked }) => {
-      const i = box++;
+      const line = use(Line);
       return (
         <input
           type="checkbox"
           checked={!!checked}
           disabled={!onToggle}
-          onChange={(e) => onToggle?.(i, e.target.checked)}
+          onChange={(e) => onToggle?.(line, e.target.checked)}
           className="m-0 size-[15px] flex-none accent-accent"
         />
       );

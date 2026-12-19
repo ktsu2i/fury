@@ -42,13 +42,31 @@ describe("Markdown", () => {
     expect(boxes[0]).toBeDisabled();
   });
 
-  it("toggles checklist items by index", async () => {
+  it("toggles checklist items by source line", async () => {
     const onToggle = vi.fn();
-    render(<Markdown text={"- [ ] a\n- [x] b"} onToggle={onToggle} />);
-    const boxes = screen.getAllByRole("checkbox");
-    await userEvent.click(boxes[1]!);
-    expect(onToggle).toHaveBeenCalledWith(1, false);
-    await userEvent.click(boxes[0]!);
-    expect(onToggle).toHaveBeenCalledWith(0, true);
+    const text = [
+      "- [ ] a",
+      "",
+      "1. [x] b",
+      "",
+      "> - [ ] quoted",
+      "",
+      "    - [ ] code",
+      "",
+      "- [ ] c",
+    ].join("\n");
+    render(<Markdown text={text} onToggle={onToggle} />);
+    const [a, b, quoted, c, ...rest] = screen.getAllByRole("checkbox");
+    expect(rest).toHaveLength(0);
+    await userEvent.click(a!);
+    await userEvent.click(b!);
+    await userEvent.click(quoted!);
+    await userEvent.click(c!);
+    expect(onToggle.mock.calls).toEqual([
+      [1, true],
+      [3, false],
+      [5, true],
+      [9, true],
+    ]);
   });
 });

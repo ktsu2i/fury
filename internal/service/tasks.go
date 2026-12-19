@@ -27,7 +27,7 @@ type CreateTaskInput struct {
 }
 
 type Checklist struct {
-	Index   int
+	Line    int
 	Checked bool
 }
 
@@ -207,7 +207,7 @@ func (e Edit) apply(s *Service, d *document, actor string) error {
 		d.Body = *e.Body
 	}
 	if e.Checklist != nil {
-		b, err := domain.SetChecklistItem(d.Body, e.Checklist.Index, e.Checklist.Checked)
+		b, err := domain.SetChecklistItem(d.Body, e.Checklist.Line, e.Checklist.Checked)
 		if err != nil {
 			return invalid(err)
 		}
