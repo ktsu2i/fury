@@ -75,7 +75,8 @@ export function TasksPage({
   });
   const tasks = useTasks(q, repo);
   const order = inbox ? days : statuses;
-  const sorted = sortTasks(tasks.data ?? [], sort, cfg?.priorities.values ?? []);
+  const warnings = tasks.data?.warnings ?? [];
+  const sorted = sortTasks(tasks.data?.tasks ?? [], sort, cfg?.priorities.values ?? []);
   const groups = Object.entries(
     Object.groupBy(sorted, (t) => (inbox ? day(t.updated_at) : t.status)),
   ).toSorted(([a], [b]) => order.indexOf(a) - order.indexOf(b));
@@ -171,6 +172,20 @@ export function TasksPage({
             />
           }
         />
+        {warnings.length > 0 && (
+          <div
+            role="status"
+            className="flex-none border-b border-line px-5 py-2 text-[13px] text-gh-attention"
+          >
+            Skipped {warnings.length === 1 ? "a file" : warnings.length + " files"} fury cannot
+            read:
+            <ul className="m-0 mt-1 pl-5 font-mono text-[12.5px]">
+              {warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="flex-1 overflow-auto pb-20">
           {!groups.length && !tasks.error && (
             <p className={css.empty}>

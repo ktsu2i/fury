@@ -83,8 +83,8 @@ func (s *Service) begin() (string, map[string]document, error) {
 		}
 		head = h
 	}
-	docs, err := s.scan()
-	return head, docs, err
+	docs, problems, err := s.scan()
+	return head, docs, cmp.Or(err, errors.Join(problems...))
 }
 
 func (s *Service) Create(in CreateTaskInput) (Task, error) {

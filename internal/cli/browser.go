@@ -126,7 +126,7 @@ func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 		scope = repo
 	}
 	tasks := tildify(svc.Dir)
-	if ts, err := svc.List(service.Filter{Repo: repo}); err == nil {
+	if ts, _, err := svc.List(service.Filter{Repo: repo}); err == nil {
 		tasks = fmt.Sprintf("%d open · %s", len(ts), tasks)
 	}
 	fmt.Fprintf(w, "\n  ⚡ %s %s %s\n\n", p.bold(version.Name), p.dim(version.Version), p.dim("· Web UI"))

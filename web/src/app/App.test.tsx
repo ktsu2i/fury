@@ -64,6 +64,7 @@ function mount() {
   Element.prototype.scrollIntoView = vi.fn();
   const state = {
     tasks: [task, another],
+    warnings: [] as string[],
     prs: [pr, queued],
     fail: false as boolean | "text" | "empty",
   };
@@ -77,7 +78,11 @@ function mount() {
       if (state.fail) return Response.json({ error: "stale edit" }, { status: 409 });
     }
     return Response.json(
-      path === "/api/config" ? config : path.startsWith("/api/prs") ? state.prs : state.tasks,
+      path === "/api/config"
+        ? config
+        : path.startsWith("/api/prs")
+          ? state.prs
+          : { tasks: state.tasks, warnings: state.warnings },
     );
   });
   vi.stubGlobal("fetch", fetch);
@@ -626,4 +631,18 @@ it("switches the theme from the sidebar", async () => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;
   }
+});
+
+it("lists the tasks it can read and names the files it skipped", async () => {
+  const { state, events } = mount();
+  await screen.findByText("Next");
+  state.warnings = ["tasks/broken.md: expected YAML between --- lines"];
+  events.dispatchEvent(new Event("change"));
+  const status = await screen.findByRole("status");
+  expect(status).toHaveTextContent("Skipped a file fury cannot read");
+  expect(status).toHaveTextContent("tasks/broken.md");
+  expect(screen.getByText("Next")).toBeVisible();
+  state.warnings.push("tasks/other.md: invalid id");
+  events.dispatchEvent(new Event("change"));
+  await screen.findByText(/Skipped 2 files/);
 });

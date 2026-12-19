@@ -30,6 +30,12 @@ type app struct {
 func newApp(out, err io.Writer) *app     { return &app{stdout: out, stderr: err, stdin: os.Stdin} }
 func (a *app) github() service.PRFetcher { return github.New(version.UserAgent()) }
 
+func (a *app) warn(warnings []string) {
+	for _, w := range warnings {
+		fmt.Fprintln(a.stderr, "Warning: skipped", w)
+	}
+}
+
 type personal struct {
 	Dir string `yaml:"dir"`
 }
@@ -173,9 +179,12 @@ func newDoctorCmd(a *app) *cobra.Command {
 		if err != nil {
 			return err
 		}
-		items, err := s.List(service.Filter{Query: "is:open,closed"})
+		items, warnings, err := s.List(service.Filter{Query: "is:open,closed"})
 		if err != nil {
 			return err
+		}
+		if len(warnings) > 0 {
+			return errors.New(strings.Join(warnings, "\n"))
 		}
 		fmt.Fprintf(a.stdout, "OK (%d tasks)\n", len(items))
 		return nil
@@ -202,7 +211,7 @@ Task directory %s
 %s
 ~~~
 
-Use --repo owner/name or --all-repos for lists. Status values are inbox, todo, in-progress, in-review, done and dismissed. Search titles, bodies and notes with -q. Include closed tasks with is:open,closed. Git synchronization is manual.
+Use --repo owner/name or --all-repos for lists. Status values are inbox, todo, in-progress, in-review, done and dismissed. Search titles, bodies and notes with -q. Include closed tasks with is:open,closed. Git synchronization is manual. Reads skip task files they cannot parse with a warning on stderr; writes refuse until fury doctor passes.
 
 ~~~sh
 fury task create 'Title' --status todo

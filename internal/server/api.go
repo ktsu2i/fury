@@ -66,12 +66,12 @@ func (s *Server) apiRoutes() {
 	})
 	s.mux.HandleFunc("GET /api/tasks", func(w http.ResponseWriter, r *http.Request) {
 		v := r.URL.Query()
-		items, err := s.svc.List(service.Filter{Query: v.Get("q"), Repo: v.Get("repo")})
+		items, warnings, err := s.svc.List(service.Filter{Query: v.Get("q"), Repo: v.Get("repo")})
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, items)
+		writeJSON(w, http.StatusOK, map[string]any{"tasks": items, "warnings": warnings})
 	})
 	s.mux.HandleFunc("GET /api/prs", func(w http.ResponseWriter, r *http.Request) {
 		repos, err := s.svc.PRRepos(r.URL.Query().Get("repo"))

@@ -57,7 +57,7 @@ func TestAPI(t *testing.T) {
 	}
 	assert.JSONEq(t, `{"app":"fury","version":"`+version.Version+`","revision":"`+version.Revision+`"}`, request("health", "", 200))
 	request("config", "", 200)
-	request("tasks", "", 200)
+	assert.JSONEq(t, `{"tasks":[],"warnings":[]}`, request("tasks", "", 200))
 	prs := request("prs", "", 200)
 	assert.Contains(t, prs, "example/code queued")
 	assert.Contains(t, prs, `"group":"in_merge_queue"`)
@@ -86,6 +86,15 @@ func TestAPI(t *testing.T) {
 	request("undo", "{}", 200)
 	assert.Contains(t, request("tasks", "", 200), "- [x] work")
 	request("tasks?q=is:seen", "", 400)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "broken.md"), []byte("broken"), 0600))
+	var listing struct {
+		Tasks    []service.Task
+		Warnings []string
+	}
+	require.NoError(t, json.Unmarshal([]byte(request("tasks", "", 200)), &listing))
+	assert.Len(t, listing.Tasks, 1)
+	assert.Equal(t, []string{"tasks/broken.md: expected YAML between --- lines"}, listing.Warnings)
+	require.NoError(t, os.Remove(filepath.Join(dir, "tasks", "broken.md")))
 	request("create", "bad", 400)
 	request("edit", `{"ids":[""]}`, 422)
 	request("create", `{"title":" "}`, 422)

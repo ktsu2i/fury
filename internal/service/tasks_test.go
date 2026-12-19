@@ -71,7 +71,7 @@ func TestLifecycle(t *testing.T) {
 			assert.Equal(t, "in_review", items[0].Status)
 			assert.Equal(t, a.Body, items[0].Body)
 			assert.Contains(t, items[0].Notes, "auth.ts")
-			found, err := s.List(service.Filter{Query: "status:in-review missing auth.ts", Any: true, File: "auth.ts"})
+			found, _, err := s.List(service.Filter{Query: "status:in-review missing auth.ts", Any: true, File: "auth.ts"})
 			require.NoError(t, err)
 			require.Len(t, found, 1)
 			assert.Equal(t, "other", git(t, s.Dir, "diff", "--cached", "--name-only"))
@@ -136,7 +136,7 @@ func BenchmarkList(b *testing.B) {
 		require.NoError(b, os.WriteFile(filepath.Join(s.Dir, "tasks", id+".md"), []byte(strings.Replace(string(data), a.ID, id, 1)), 0600))
 	}
 	for b.Loop() {
-		items, err := s.List(service.Filter{Query: "keep"})
+		items, _, err := s.List(service.Filter{Query: "keep"})
 		require.NoError(b, err)
 		require.Len(b, items, 3000)
 	}
