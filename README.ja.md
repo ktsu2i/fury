@@ -56,8 +56,6 @@ fury agent-guide                               # コーディングエージェ�
 
 タスクのステータスは inbox、todo、in-progress、in-review、done、dismissed です。
 
-Web UI の各ページには固有のパスがあり、ブックマークできます。リロードしても同じページが開きます。パスは `/`（Inbox）、`/tasks`、`/pulls`、保存済みビューの `/views/<name>` です。
-
 ## fury.yaml
 
 `fury init` がタスク用リポジトリの直下に `fury.yaml` を作ります。fury が管理するすべてのリポジトリの設定をここに書きます。

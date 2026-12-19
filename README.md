@@ -56,8 +56,6 @@ fury agent-guide                               # print the CLI and settings for 
 
 Task statuses are inbox, todo, in-progress, in-review, done and dismissed.
 
-Each page of the Web UI has its own path, so it can be bookmarked or reopened after a reload: `/` (Inbox), `/tasks`, `/pulls` and `/views/<name>` for a saved view.
-
 ## fury.yaml
 
 `fury init` creates `fury.yaml` at the root of the task repository. It configures every repository fury manages.
