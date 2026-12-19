@@ -1,6 +1,5 @@
 <h1 align="center">
-  <img src="assets/logo.png" alt="fury logo" width="128">
-  <br>fury
+  fury
 </h1>
 
 <p align="center">
