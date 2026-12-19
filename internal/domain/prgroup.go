@@ -22,13 +22,13 @@ func (g PRGroup) Label() string {
 	case GroupWaitingForCI:
 		return "Waiting for CI"
 	case GroupAwaitingReview:
-		return "Awaiting review"
+		return "Awaiting Review"
 	case GroupChangesNeeded:
-		return "Changes needed"
+		return "Changes Needed"
 	case GroupReadyToMerge:
-		return "Ready to merge"
+		return "Ready to Merge"
 	case GroupInMergeQueue:
-		return "In merge queue"
+		return "In Merge Queue"
 	}
 	return string(g)
 }

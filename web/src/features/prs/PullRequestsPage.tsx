@@ -12,10 +12,10 @@ import { usePulls } from "./pulls";
 const groups: Record<string, [string, string]> = {
   draft: ["Draft", "var(--color-gh-neutral)"],
   waiting_for_ci: ["Waiting for CI", "var(--color-gh-attention)"],
-  awaiting_review: ["Awaiting review", "var(--color-gh-accent)"],
-  changes_needed: ["Changes needed", "var(--color-gh-danger)"],
-  ready_to_merge: ["Ready to merge", "var(--color-gh-success)"],
-  in_merge_queue: ["In merge queue", "var(--color-gh-attention)"],
+  awaiting_review: ["Awaiting Review", "var(--color-gh-accent)"],
+  changes_needed: ["Changes Needed", "var(--color-gh-danger)"],
+  ready_to_merge: ["Ready to Merge", "var(--color-gh-success)"],
+  in_merge_queue: ["In Merge Queue", "var(--color-gh-attention)"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
 const order = Object.keys(groups);

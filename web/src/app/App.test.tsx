@@ -439,14 +439,14 @@ it("orders PR groups and counts every open PR", async () => {
   await user.click(button(/Pull Requests/));
   const bands = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
   await waitFor(() =>
-    expect(bands()).toEqual(["Draft1", "Ready to merge1", "In merge queue1", "Unknown1"]),
+    expect(bands()).toEqual(["Draft1", "Ready to Merge1", "In Merge Queue1", "Unknown1"]),
   );
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
   expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
-  expect(screen.getByText("In merge queue", { selector: "span" })).toBeVisible();
+  expect(screen.getByText("In Merge Queue", { selector: "span" })).toBeVisible();
 });
 it("narrows tasks with filter dropdowns and searches plain words", async () => {
   const { user, fetch, state, post } = mount();
