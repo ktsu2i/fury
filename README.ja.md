@@ -80,8 +80,6 @@ template: |                    # 本文なしで作ったタスクの本文
   ## Acceptance criteria
 ```
 
-編集したら `fury browser` を再起動してください。
-
 ## コントリビュート
 
 [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。脆弱性の報告は [SECURITY.md](SECURITY.md) を参照してください。

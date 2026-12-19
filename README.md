@@ -80,8 +80,6 @@ template: |                    # body for a new task created without one
   ## Acceptance criteria
 ```
 
-Restart `fury browser` after editing it.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).

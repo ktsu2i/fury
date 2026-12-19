@@ -3,6 +3,9 @@ package cli
 import (
 	"io"
 	"log/slog"
+	"strings"
+
+	"github.com/ktsu2i/fury/internal/service"
 
 	"github.com/spf13/cobra"
 )
@@ -33,3 +36,9 @@ func Paint(on bool, s string) []string {
 func NewLogHandler(w io.Writer, l slog.Leveler) slog.Handler { return newLogHandler(w, l) }
 
 var Tildify = tildify
+
+func Banner(svc *service.Service) string {
+	var b strings.Builder
+	writeBanner(&b, palette{}, svc, "", "")
+	return b.String()
+}

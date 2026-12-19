@@ -9,3 +9,8 @@ var (
 	PublishNew    = &publishNew
 	Save          = save
 )
+
+func Scan(s *Service) error {
+	_, _, err := s.scan()
+	return err
+}

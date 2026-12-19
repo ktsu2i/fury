@@ -69,6 +69,8 @@ func TestSSEOnExternalWrite(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "tasks"), 0755))
 	waitFor("event: change")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "test.tmp"), nil, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), nil, 0600))
+	waitFor("event: change")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "TASK-1.md"), []byte("changed"), 0600))
 	waitFor("event: change")
 }

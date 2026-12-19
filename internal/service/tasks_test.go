@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/service"
 )
 
@@ -33,8 +34,13 @@ func repo(t testing.TB, auto bool) *service.Service {
 	git(t, dir, "config", "user.name", "Test")
 	s, err := service.Open(dir)
 	require.NoError(t, err)
-	s.Config.Git.AutoCommit = auto
+	writeConfig(t, s, fmt.Sprintf("git:\n  auto_commit: %t\n", auto))
 	return s
+}
+
+func writeConfig(t testing.TB, s *service.Service, text string) {
+	t.Helper()
+	require.NoError(t, os.WriteFile(filepath.Join(s.Dir, config.FileName), []byte(text), 0600))
 }
 
 func create(t testing.TB, s *service.Service, title string) service.Task {

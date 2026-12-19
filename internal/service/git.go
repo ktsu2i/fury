@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/ktsu2i/fury/internal/config"
 )
 
 // Boundaries used to test failures on either side of the HEAD update.
@@ -245,10 +247,10 @@ func (s *Service) postCommit() {
 
 var errCollision = errors.New("task created concurrently")
 
-func (s *Service) persist(head string, changes []change, message string) error {
+func (s *Service) persist(cfg *config.Config, head string, changes []change, message string) error {
 	var base snapshot
 	var err error
-	if s.Config.Git.AutoCommit {
+	if cfg.Git.AutoCommit {
 		base, err = s.prepare(head, changes)
 		if err != nil {
 			return err
@@ -284,7 +286,7 @@ func (s *Service) persist(head string, changes []change, message string) error {
 	if err != nil {
 		return fmt.Errorf("saved %v, stopped before commit: %w", saved, err)
 	}
-	if s.Config.Git.AutoCommit {
+	if cfg.Git.AutoCommit {
 		if err = s.commit(base, changes, message); err != nil {
 			return fmt.Errorf("files saved %v, check HEAD and index: %w", saved, err)
 		}

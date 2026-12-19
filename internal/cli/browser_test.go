@@ -10,7 +10,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +21,7 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/cli"
+	"github.com/ktsu2i/fury/internal/service"
 	"github.com/ktsu2i/fury/internal/version"
 
 	"github.com/stretchr/testify/assert"
@@ -207,4 +210,14 @@ func (*testEnv) runIn(_, input string, args ...string) (string, error) {
 	cmd.SetArgs(args)
 	err := cmd.Execute()
 	return out.String(), err
+}
+
+func TestBannerWithBrokenConfig(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, exec.CommandContext(t.Context(), "git", "init", "-q", dir).Run())
+	svc, err := service.Open(dir)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), []byte("repos: [\n"), 0600))
+	banner := cli.Banner(svc)
+	assert.Contains(t, banner, "scope  all repositories\n")
 }

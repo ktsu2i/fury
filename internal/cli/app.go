@@ -95,7 +95,7 @@ func (a *app) config(ctx context.Context) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.Config, nil
+	return s.Config()
 }
 
 type selection struct{ FullName string }

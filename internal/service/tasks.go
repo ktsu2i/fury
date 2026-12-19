@@ -41,9 +41,9 @@ type Edit struct {
 	Repo                   string
 }
 
-func (s *Service) metadata(t *Task, priority string, add, remove []string) error {
+func metadata(cfg *config.Config, t *Task, priority string, add, remove []string) error {
 	if priority != "" {
-		if !s.Config.HasPriority(priority) {
+		if !cfg.HasPriority(priority) {
 			return invalid(fmt.Errorf("unknown priority %q", priority))
 		}
 		t.Priority = priority
@@ -51,10 +51,10 @@ func (s *Service) metadata(t *Task, priority string, add, remove []string) error
 	t.Labels = slices.DeleteFunc(slices.Clone(t.Labels), func(l string) bool { return slices.Contains(remove, l) })
 	for _, label := range add {
 		group, value, _ := strings.Cut(label, ":")
-		if err := s.Config.CheckLabel(group, value); err != nil {
+		if err := cfg.CheckLabel(group, value); err != nil {
 			return invalid(err)
 		}
-		g, _ := s.Config.LabelGroup(group)
+		g, _ := cfg.LabelGroup(group)
 		if g.Single {
 			t.Labels = slices.DeleteFunc(t.Labels, func(l string) bool { return strings.HasPrefix(l, group+":") })
 		}
@@ -74,9 +74,9 @@ func trailer(actor, op string, ids []string) string {
 	return fmt.Sprintf("fury: %s %s\n\nFury-Actor: %s\nFury-Operation: %s\nFury-IDs: %s\n", op, strings.Join(ids, ", "), actor, op, strings.Join(ids, ","))
 }
 
-func (s *Service) begin() (string, map[string]document, error) {
+func (s *Service) begin(cfg *config.Config) (string, map[string]document, error) {
 	var head string
-	if s.Config.Git.AutoCommit {
+	if cfg.Git.AutoCommit {
 		h, err := s.head()
 		if err != nil {
 			return "", nil, err
@@ -92,6 +92,10 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	if strings.TrimSpace(in.Title) == "" {
 		return Task{}, invalid(errors.New("title required"))
 	}
+	cfg, err := s.Config()
+	if err != nil {
+		return Task{}, err
+	}
 	if in.Repo != "" {
 		repo, err := config.ParseRepoRef(in.Repo)
 		if err != nil {
@@ -100,12 +104,12 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 		d.Repository = repo.FullName()
 	}
 	d.Title = in.Title
-	d.Body = cmp.Or(in.Body, s.Config.Template)
+	d.Body = cmp.Or(in.Body, cfg.Template)
 	d.Status = cmp.Or(in.Status, "inbox")
 	if d.Status != "inbox" && d.Status != "todo" {
 		return Task{}, invalid(errors.New("initial status must be inbox or todo"))
 	}
-	if err := s.metadata(&d.Task, cmp.Or(in.Priority, s.Config.Priorities.Default), in.Labels, nil); err != nil {
+	if err := metadata(cfg, &d.Task, cmp.Or(in.Priority, cfg.Priorities.Default), in.Labels, nil); err != nil {
 		return Task{}, err
 	}
 	unlock, err := s.lock()
@@ -115,7 +119,7 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	defer unlock()
 	actor := s.actor()
 	for {
-		head, docs, err := s.begin()
+		head, docs, err := s.begin(cfg)
 		if err != nil {
 			return Task{}, err
 		}
@@ -134,7 +138,7 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 		if err != nil {
 			return Task{}, err
 		}
-		err = s.persist(head, []change{{after: d}}, trailer(actor, "create", []string{d.ID}))
+		err = s.persist(cfg, head, []change{{after: d}}, trailer(actor, "create", []string{d.ID}))
 		if errors.Is(err, errCollision) {
 			continue
 		}
@@ -186,7 +190,7 @@ func (d delta) restore(t *Task) error {
 	return nil
 }
 
-func (e Edit) apply(s *Service, d *document, actor string) error {
+func (e Edit) apply(cfg *config.Config, d *document, actor string) error {
 	if e.Title != nil {
 		if strings.TrimSpace(*e.Title) == "" {
 			return invalid(errors.New("title required"))
@@ -200,7 +204,7 @@ func (e Edit) apply(s *Service, d *document, actor string) error {
 		}
 		d.Status = string(st)
 	}
-	if err := s.metadata(&d.Task, e.Priority, e.Add, e.Remove); err != nil {
+	if err := metadata(cfg, &d.Task, e.Priority, e.Add, e.Remove); err != nil {
 		return err
 	}
 	if e.Body != nil {
@@ -269,7 +273,11 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	} else if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
 		return nil, invalid(errors.New("multiple IDs require a status-only edit"))
 	}
-	head, docs, err := s.begin()
+	cfg, err := s.Config()
+	if err != nil {
+		return nil, err
+	}
+	head, docs, err := s.begin(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +302,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 		if undo {
 			err = batch[i].restore(&d.Task)
 		} else {
-			err = e.apply(s, &d, actor)
+			err = e.apply(cfg, &d, actor)
 		}
 		if err != nil {
 			return nil, err
@@ -325,7 +333,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	if len(changes) == 0 {
 		return result, nil
 	}
-	if err = s.persist(head, changes, trailer(actor, op, ids)); err != nil {
+	if err = s.persist(cfg, head, changes, trailer(actor, op, ids)); err != nil {
 		return nil, err
 	}
 	if len(batch) > 0 {
