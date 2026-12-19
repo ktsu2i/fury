@@ -121,9 +121,12 @@ Pull requests refresh on demand.`,
 }
 
 func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
-	scope := fmt.Sprintf("all repositories (%d)", len(svc.Config.Repos))
-	if repo != "" {
-		scope = repo
+	scope := repo
+	if repo == "" {
+		scope = "all repositories"
+		if cfg, err := svc.Config(); err == nil {
+			scope += fmt.Sprintf(" (%d)", len(cfg.Repos))
+		}
 	}
 	tasks := tildify(svc.Dir)
 	if ts, _, err := svc.List(service.Filter{Repo: repo}); err == nil {

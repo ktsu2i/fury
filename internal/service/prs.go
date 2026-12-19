@@ -30,7 +30,11 @@ type PR struct {
 }
 
 func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
-	repos := slices.Clone(s.Config.Repos)
+	cfg, err := s.Config()
+	if err != nil {
+		return nil, err
+	}
+	repos := slices.Clone(cfg.Repos)
 	if extra != "" {
 		r, err := config.ParseRepoRef(extra)
 		if err != nil {

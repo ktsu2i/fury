@@ -104,6 +104,12 @@ func TestAPI(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "broken.md"), []byte("broken"), 0600))
 	request("create", `{"title":"Blocked"}`, 500)
 	request("unknown", "", 404)
+	require.NoError(t, os.Remove(filepath.Join(dir, "tasks", "broken.md")))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), []byte("labels:\n  area:\n    values: [web]\n"), 0600))
+	assert.Contains(t, request("config", "", 200), `"web"`, "fury.yaml applies without a restart")
+	request("create", `{"title":"Labeled","labels":["area:web"]}`, 200)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), []byte("repos: [\n"), 0600))
+	assert.Contains(t, request("config", "", 500), "fury.yaml")
 	for _, host := range []string{"evil.example:4747", "localhost:4747"} {
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+host+"/api/undo", http.NoBody)
 		r.Header.Set("Origin", "https://evil.example")

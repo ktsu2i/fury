@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/service"
 
 	"github.com/fsnotify/fsnotify"
@@ -133,7 +134,7 @@ func (s *Server) watch(ctx context.Context, events <-chan fsnotify.Event, failur
 			}
 			if slices.Contains(service.Folders, filepath.Base(event.Name)) {
 				watch()
-			} else if filepath.Ext(event.Name) != ".md" {
+			} else if filepath.Ext(event.Name) != ".md" && event.Name != filepath.Join(s.svc.Dir, config.FileName) {
 				continue
 			}
 			if pending == nil {

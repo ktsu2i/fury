@@ -32,7 +32,6 @@ var (
 type Task = domain.Task
 type Service struct {
 	Dir            string
-	Config         *config.Config
 	common, gitdir string
 }
 
@@ -58,9 +57,13 @@ func Open(dir string) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.Config, err = config.Load(s.Dir)
+	_, err = s.Config()
 	return s, err
 }
+
+// Config rereads fury.yaml on every call so a running server follows edits
+// and pulls without a restart.
+func (s *Service) Config() (*config.Config, error) { return config.Load(s.Dir) }
 
 func (s *Service) lock() (func(), error) {
 	l := flock.New(filepath.Join(s.common, "fury.lock"))
@@ -202,6 +205,10 @@ func (s *Service) List(f Filter) ([]Task, []string, error) {
 	if !slices.Contains([]string{"created", "updated", "priority"}, order) || f.Limit < 0 {
 		return nil, nil, errors.New("invalid sort or limit")
 	}
+	cfg, err := s.Config()
+	if err != nil {
+		return nil, nil, err
+	}
 	unlock, err := s.lock()
 	if err != nil {
 		return nil, nil, err
@@ -223,7 +230,7 @@ func (s *Service) List(f Filter) ([]Task, []string, error) {
 	}
 	slices.SortFunc(result, func(a, b Task) int {
 		if order == "priority" {
-			priorities := s.Config.Priorities.Values
+			priorities := cfg.Priorities.Values
 			if c := cmp.Compare(slices.Index(priorities, a.Priority), slices.Index(priorities, b.Priority)); c != 0 {
 				return c
 			}

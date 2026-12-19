@@ -80,7 +80,7 @@ template: |                    # 本文なしで作ったタスクの本文
   ## Acceptance criteria
 ```
 
-編集したら `fury browser` を再起動してください。
+起動中の `fury browser` は再起動しなくても編集を反映します。`git pull` で変わった場合も同じです。
 
 ## コントリビュート
 

@@ -62,9 +62,7 @@ func TestInvalidTasks(t *testing.T) {
 
 func TestMetadataUndo(t *testing.T) {
 	s := repo(t, false)
-	cfg, err := config.Parse([]byte(config.InitTemplate))
-	require.NoError(t, err)
-	s.Config = cfg
+	writeConfig(t, s, config.InitTemplate)
 	a := create(t, s, "First")
 	path := filepath.Join(s.Dir, a.Path())
 	b, err := os.ReadFile(path)
@@ -167,6 +165,7 @@ func TestFileFailures(t *testing.T) {
 	s.Dir = path
 	_, _, err = s.List(service.Filter{})
 	require.Error(t, err)
+	require.Error(t, service.Scan(s))
 	s.Dir = savedDir
 	require.NoError(t, os.Chmod(s.Dir, 0))
 	defer os.Chmod(s.Dir, 0755)
@@ -253,4 +252,27 @@ func TestRepoIgnoresCase(t *testing.T) {
 	require.NoError(t, err)
 	_, err = s.Edit(service.Edit{IDs: []string{a.ID}, Repo: "acme/other", Priority: "low"})
 	require.ErrorIs(t, err, service.ErrNotFound)
+}
+
+func TestConfigReload(t *testing.T) {
+	s := repo(t, false)
+	_, err := s.Create(service.CreateTaskInput{Title: "a", Labels: []string{"area:web"}})
+	require.ErrorIs(t, err, service.ErrInvalid)
+	writeConfig(t, s, "repos: [a/b]\nlabels:\n  area:\n    values: [web]\n")
+	a, err := s.Create(service.CreateTaskInput{Title: "a", Labels: []string{"area:web"}})
+	require.NoError(t, err, "fury.yaml applies without reopening")
+	got, err := s.PRRepos("")
+	require.NoError(t, err)
+	assert.Equal(t, repos(t, "a/b"), got)
+	writeConfig(t, s, "repos: [\n")
+	_, err = s.Config()
+	require.Error(t, err)
+	_, err = s.Create(service.CreateTaskInput{Title: "b"})
+	require.Error(t, err)
+	_, err = s.Edit(service.Edit{IDs: []string{a.ID}, Status: "todo"})
+	require.Error(t, err)
+	_, _, err = s.List(service.Filter{})
+	require.Error(t, err)
+	_, err = s.PRRepos("")
+	require.Error(t, err)
 }

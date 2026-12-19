@@ -60,7 +60,7 @@ func TestPRRepos(t *testing.T) {
 	require.Error(t, err)
 	_, err = s.PRRepos("gitlab.com/user/project")
 	require.Error(t, err, "only GitHub repositories")
-	s.Config.Repos = repos(t, "a/b", "gitlab.com/c/d")
+	writeConfig(t, s, "repos: [a/b, gitlab.com/c/d]\n")
 	got, err := s.PRRepos("a/b")
 	require.NoError(t, err)
 	assert.Equal(t, repos(t, "a/b"), got, "deduplicated, GitLab left out")

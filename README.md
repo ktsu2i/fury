@@ -80,7 +80,7 @@ template: |                    # body for a new task created without one
   ## Acceptance criteria
 ```
 
-Restart `fury browser` after editing it.
+A running `fury browser` picks up edits, including ones from `git pull`, without a restart.
 
 ## Contributing
 

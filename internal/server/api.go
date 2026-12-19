@@ -57,7 +57,11 @@ func status(err error) int {
 func (s *Server) apiRoutes() {
 	s.mux.HandleFunc("GET /api/events", s.handleEvents)
 	s.mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, _ *http.Request) {
-		cfg := s.svc.Config
+		cfg, err := s.svc.Config()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
 		repos := []string{}
 		for _, r := range cfg.Repos {
 			repos = append(repos, r.FullName())
