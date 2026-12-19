@@ -31,7 +31,7 @@ export function TaskRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent pr-5 pl-3 text-left text-[13.5px] text-ink"
+        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[13.5px] text-ink"
       >
         {!checkbox && (
           <span role="img" aria-label={title(t.status)} className="flex">
@@ -40,7 +40,8 @@ export function TaskRow({
         )}
         <Priority value={t.priority} />
         <span className="w-[72px] flex-none font-mono text-xs text-mute">{t.id}</span>
-        <span className="min-w-0 flex-1 truncate">{t.title}</span>
+        {/* Long titles wrap rather than hide their end. */}
+        <span className="min-w-0 flex-1 leading-5 wrap-break-word">{t.title}</span>
         <span className="flex flex-none gap-1.5 max-md:hidden">
           {t.labels?.map((l) => (
             <LabelChip key={l} label={l} />

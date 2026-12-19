@@ -34,6 +34,8 @@ export function TasksPage({
   busy,
   editing,
   error,
+  details,
+  onDetails,
   onEdit,
 }: {
   inbox: boolean;
@@ -51,6 +53,9 @@ export function TasksPage({
   editing: boolean;
   /** An error of the page around this one, shown before the list's own. */
   error?: Error | null;
+  /** The current task is shown beside the list. */
+  details: boolean;
+  onDetails: () => void;
   onEdit: (task: Task) => void;
 }) {
   // The dropdowns above the list, by query key, starting with the terms of
@@ -120,6 +125,7 @@ export function TasksPage({
     clear: () => setSelected([]),
     undo: () => run("undo", {}),
     status: changeStatus,
+    details: onDetails,
   });
 
   return (
@@ -146,6 +152,14 @@ export function TasksPage({
             onClick={() => run("undo", {})}
           >
             Undo <Kbd>U</Kbd>
+          </button>
+          <button
+            type="button"
+            className={css.btn + " " + css.quiet}
+            aria-pressed={details}
+            onClick={onDetails}
+          >
+            {details ? "Hide details" : "Show details"} <Kbd>D</Kbd>
           </button>
         </header>
         <TaskFilters
@@ -214,7 +228,7 @@ export function TasksPage({
           />
         )}
       </main>
-      {current && cfg && (
+      {details && current && cfg && (
         <TaskDetail
           key={current.id}
           task={current}

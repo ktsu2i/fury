@@ -482,3 +482,22 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   key("/");
   expect(search).toHaveFocus();
 });
+it("hides and shows the detail pane, and remembers the choice", async () => {
+  const { user } = mount();
+  try {
+    await screen.findByText("Next");
+    expect(screen.getByRole("article")).toBeVisible();
+    await user.click(button(/Hide details/));
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(button(/Show details/)).toHaveAttribute("aria-pressed", "false");
+    // The choice outlasts a visit to another page.
+    await user.click(button(/Tasks/));
+    expect(screen.queryByRole("article")).toBeNull();
+    key("d");
+    expect(screen.getByRole("article")).toBeVisible();
+    key("d");
+    expect(localStorage.getItem("fury.details")).toBe("hidden");
+  } finally {
+    localStorage.clear();
+  }
+});

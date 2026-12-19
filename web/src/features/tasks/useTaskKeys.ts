@@ -4,7 +4,8 @@ import { statuses } from "./tasks";
 
 /**
  * The task list's keys: J/K or arrows move, Space selects, Escape clears the
- * selection, U undoes, A accepts, X dismisses and 1–6 set a status.
+ * selection, U undoes, A accepts, X dismisses, D shows or hides the
+ * detail pane and 1–6 set a status.
  */
 export function useTaskKeys(
   enabled: boolean,
@@ -14,6 +15,7 @@ export function useTaskKeys(
     clear: () => void;
     undo: () => void;
     status: (status: string) => void;
+    details: () => void;
   },
 ) {
   useEffect(() => {
@@ -43,6 +45,9 @@ export function useTaskKeys(
           break;
         case "x":
           on.status("dismissed");
+          break;
+        case "d":
+          on.details();
           break;
         default: {
           const status = statuses[Number(e.key) - 1];
