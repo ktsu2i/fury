@@ -128,8 +128,6 @@ func (q *Query) HasKey(key string) bool {
 	return false
 }
 
-// FiltersStatus reports whether the query decides which statuses are shown
-// itself (status:, is:open, is:closed); otherwise lists hide closed tasks.
 func (q *Query) FiltersStatus() bool {
 	for _, t := range q.Terms {
 		if t.Key == "status" || t.Key == "id" {
@@ -175,7 +173,6 @@ func tokenize(s string) ([]token, error) {
 		j := i
 		for j < len(rs) && !unicode.IsSpace(rs[j]) {
 			if rs[j] == '"' {
-				// key:"value with spaces"
 				k := j + 1
 				for k < len(rs) && rs[k] != '"' {
 					k++

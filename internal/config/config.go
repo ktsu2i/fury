@@ -15,9 +15,6 @@ import (
 	"github.com/ktsu2i/fury/internal/query"
 )
 
-// FileName is the config file. One fury.yaml, kept in the directory that
-// fury init registered (typically a repository for task management), applies
-// to every repository.
 const FileName = "fury.yaml"
 
 type Git struct {
@@ -45,7 +42,6 @@ type LabelValue struct {
 	Description string `json:"description,omitempty"`
 }
 
-// Priorities lists the priority levels, highest first.
 type Priorities struct {
 	Values  []string `yaml:"values" json:"values"`
 	Default string   `yaml:"default" json:"default"`
@@ -214,7 +210,6 @@ func (c *Config) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Load yields the defaults when dir has no fury.yaml.
 func Load(dir string) (*Config, error) {
 	data, err := os.ReadFile(filepath.Join(dir, FileName))
 	if errors.Is(err, os.ErrNotExist) {

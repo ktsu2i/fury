@@ -13,7 +13,6 @@ export function TaskRow({
 }: {
   task: Task;
   current: boolean;
-  /** The Inbox's selection box; rows without one show their status. */
   checkbox?: ReactNode;
   onOpen: () => void;
 }) {

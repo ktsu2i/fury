@@ -1,7 +1,3 @@
-/**
- * A failure shown above the page until the next success. `hidden` leaves it
- * to a dialog that shows errors itself.
- */
 export function Alert({ error, hidden }: { error?: Error | null; hidden?: boolean }) {
   if (!error || hidden) return null;
   return (

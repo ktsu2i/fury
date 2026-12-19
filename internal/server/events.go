@@ -16,8 +16,6 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// broker fans change notifications out to SSE clients. A notification
-// carries no payload: clients refetch what they show.
 type broker struct {
 	mu     sync.Mutex
 	subs   map[chan struct{}]struct{}
@@ -60,7 +58,6 @@ func (b *broker) publish() {
 // RegisterOnShutdown.
 func (s *Server) CloseStreams() { s.events.once.Do(func() { close(s.events.closed) }) }
 
-// changed tells clients that data changed.
 func (s *Server) changed() { s.events.publish() }
 
 // heartbeat keeps proxies and the browser from closing an idle stream.

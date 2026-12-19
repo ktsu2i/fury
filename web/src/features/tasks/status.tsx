@@ -3,11 +3,7 @@ import { title } from "../../lib/format";
 import { css } from "../../ui/css";
 import { statuses } from "./tasks";
 
-/**
- * Each status has its own color and shape, so it reads at a glance and
- * without color too: Inbox dashed, Todo hollow, In Progress half, In Review
- * three quarters, Done checked, Dismissed crossed.
- */
+// Each status has a shape as well as a color, so it reads without color too.
 export const statusColor: Record<string, string> = {
   inbox: "#a78bfa",
   todo: "#d4d6da",
@@ -61,7 +57,6 @@ export function StatusMark({ status, size = 12 }: { status: string; size?: numbe
   );
 }
 
-/** Sets the status of a task, or of every selected one when it has none. */
 export function StatusSelect({
   value,
   onChange,

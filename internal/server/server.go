@@ -46,7 +46,6 @@ func New(svc *service.Service, opts Options) *Server {
 	return s
 }
 
-// keepPRs is how long fetched PRs are served before GitHub is asked again.
 const keepPRs = time.Minute
 
 var Version = "dev"
@@ -91,7 +90,6 @@ func (s *Server) allowedOrigin(origin string) bool {
 	return ok && s.allowedHost(rest)
 }
 
-// serveSPA serves static files and falls back to index.html for client routes.
 func (s *Server) serveSPA(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
 		writeError(w, http.StatusNotFound, errors.New("not found"))

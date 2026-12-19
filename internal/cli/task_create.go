@@ -38,9 +38,6 @@ func parseCreateJSON(data []byte) ([]service.CreateTaskInput, bool, error) {
 	return []service.CreateTaskInput{one}, false, nil
 }
 
-// parseTaskMarkdown reads an optional YAML front matter (title, labels,
-// priority, status) and the body. Without a title in front matter, the first
-// "# heading" becomes the title and is removed from the body.
 func parseTaskMarkdown(data []byte) (service.CreateTaskInput, error) {
 	var in service.CreateTaskInput
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")

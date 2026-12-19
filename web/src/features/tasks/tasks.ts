@@ -15,7 +15,6 @@ export type Task = {
 
 export const statuses = ["inbox", "todo", "in_progress", "in_review", "done", "dismissed"];
 
-/** An edit of `tasks`, guarded by the revisions they were read at. */
 export function patch(tasks: Task[], fields: object) {
   return {
     ids: tasks.map((t) => t.id),

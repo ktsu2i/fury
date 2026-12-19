@@ -18,7 +18,6 @@ const groups: Record<string, [string, string]> = {
   draft: ["Draft", "#5b5f66"],
 };
 const group = (g: string) => groups[g] ?? [title(g), hue(g)];
-/** Groups in this order; any the server adds later go last. */
 const order = Object.keys(groups);
 const rank = (g: string) => (order.includes(g) ? order.indexOf(g) : order.length);
 
@@ -58,17 +57,13 @@ export function PullRequestsPage({
   editing,
   error,
 }: {
-  /** The repository the page was opened on; see usePulls. */
   opened: string;
   repo: string;
-  /** Plain words from the sidebar's search box, looked for in titles. */
   search: string;
   repoFilter: ReactNode;
   refresh: () => void;
   busy: boolean;
-  /** The editor dialog is open, and shows its own errors. */
   editing: boolean;
-  /** An error of the page around this one, shown before the list's own. */
   error?: Error | null;
 }) {
   const pulls = usePulls(opened);

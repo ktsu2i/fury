@@ -94,7 +94,6 @@ func Tasks(w io.Writer, f Format, ts []service.Task, showRepo bool) error {
 	return tw.Flush()
 }
 
-// CompactTask is one task on one line: TASK-142 todo/high Title (type:bug).
 func CompactTask(t service.Task, showRepo bool) string {
 	var b strings.Builder
 	b.WriteString(t.ID)

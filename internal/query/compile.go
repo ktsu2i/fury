@@ -25,8 +25,6 @@ func (q *Query) Compile(now time.Time, anyWord bool) (Predicate, error) {
 		var alternatives []Predicate
 		if term.Key == "" {
 			word := strings.ToLower(term.Text)
-			// A word that is a task number (TASK-142, task-142, 142) also
-			// finds that task by its ID.
 			id := ""
 			if n, err := domain.ParseTaskID(term.Text); err == nil {
 				id = domain.FormatTaskID(n)
@@ -94,7 +92,6 @@ func condition(key, v string, now time.Time) (Predicate, error) {
 
 var relPattern = regexp.MustCompile(`^(\d+)([hdwm])$`)
 
-// Bounds are inclusive at the start and exclusive at the end.
 // Relative comparisons use age, so <3d selects newer tasks.
 func dateRange(v string, now time.Time) (time.Time, time.Time, error) {
 	var zero time.Time

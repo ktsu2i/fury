@@ -18,12 +18,10 @@ export function App() {
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
   const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
-  // The repository the page was opened on; see usePulls.
   const [opened] = useState(repo);
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Task | "new">();
-  // Whether the task pages show the current task beside the list. Hiding it
-  // gives long titles the room; the choice is kept across visits and reloads.
+  // Hiding the detail pane gives long titles the room.
   const [details, setDetails] = useState(() => localStorage.getItem(detailsKey) !== "hidden");
   const prs = page === "Pull Requests";
   const config = useConfig();
@@ -49,15 +47,9 @@ export function App() {
     setEditor(task);
   }
   const data = prs ? (pulls.data ?? []) : (all.data ?? []);
-  // The repository filter's choices, in a fixed order: fury.yaml's repos as
-  // listed, then those of this page's tasks or PRs alphabetically, then the
-  // one picked from the URL if nothing names it.
   const repos = [
     ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
   ].filter(Boolean);
-  // Sidebar counts are of open work in every repository: open PRs, no done
-  // or dismissed tasks. The repository filter narrows only the list it sits
-  // above.
   const counts = {
     Inbox: all.data?.filter((t) => t.status === "inbox").length,
     Tasks: all.data?.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,

@@ -7,7 +7,6 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["hour", 3600],
   ["minute", 60],
 ];
-/** "5 min. ago", "yesterday"; empty when the time is unknown. */
 export function ago(time: string | undefined, now = Date.now()) {
   const seconds = (new Date(time ?? "").getTime() - now) / 1000;
   if (Number.isNaN(seconds)) return "";
@@ -19,7 +18,6 @@ export function ago(time: string | undefined, now = Date.now()) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   return "just now";
 }
-/** The Inbox's date groups: Today, Yesterday, This week, Earlier. */
 export function day(time: string | undefined, now = new Date()) {
   const start = new Date(now).setHours(0, 0, 0, 0);
   const t = new Date(time ?? "").getTime();

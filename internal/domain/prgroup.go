@@ -1,7 +1,7 @@
 package domain
 
-// PRGroup is the bucket an open PR is shown in. It is decided only from what
-// GitHub reports about the PR; whether an Agent is fixing it is not known.
+// PRGroup is decided only from what GitHub reports about the PR, so whether
+// an Agent is fixing it is not known.
 type PRGroup string
 
 const (
@@ -13,7 +13,6 @@ const (
 	GroupDraft         PRGroup = "draft"
 )
 
-// Groups are the groups in display order.
 var Groups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupQueued, GroupDraft}
 
 func (g PRGroup) Label() string {
@@ -34,7 +33,6 @@ func (g PRGroup) Label() string {
 	return string(g)
 }
 
-// PRFacts is what grouping looks at. Only open PRs are grouped.
 type PRFacts struct {
 	Queued    bool // in the merge queue
 	Draft     bool
@@ -43,14 +41,6 @@ type PRFacts struct {
 	Mergeable string // mergeable / conflicting / unknown
 }
 
-// GroupOf buckets an open PR. Rules, first match wins:
-//
-//	in the merge queue        → Queued to merge
-//	draft                     → Draft
-//	CI failed, changes requested or conflicting → Needs fixes
-//	CI running                → Waiting for CI
-//	approved                  → Ready to merge
-//	otherwise (green, not yet approved) → Needs my review
 func GroupOf(p PRFacts) PRGroup {
 	switch {
 	case p.Queued:
