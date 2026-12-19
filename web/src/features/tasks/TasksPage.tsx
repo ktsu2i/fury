@@ -130,7 +130,7 @@ export function TasksPage({
       <main className={css.list}>
         <header className={css.bar}>
           <h1 className={css.h1}>{heading}</h1>
-          <span className="text-[13px] text-mute">{rows.length}</span>
+          <span className="text-[14px] text-mute">{rows.length}</span>
           <span className="flex-1" />
           {inbox && (
             <button

@@ -83,7 +83,7 @@ export function PullRequestsPage({
       <main className={css.list}>
         <header className={css.bar}>
           <h1 className={css.h1}>Pull Requests</h1>
-          <span className="text-[13px] text-mute">{items.length}</span>
+          <span className="text-[14px] text-mute">{items.length}</span>
           <span className="flex-1" />
           <button
             type="button"
@@ -119,10 +119,12 @@ export function PullRequestsPage({
                   aria-current={p === pr}
                   onClick={() => setUrl(p.url)}
                 >
-                  <span className="w-12 flex-none font-mono text-xs text-mute">#{p.number}</span>
+                  <span className="w-12 flex-none font-mono text-[13px] text-mute">
+                    #{p.number}
+                  </span>
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
                   <span
-                    className="w-20 flex-none truncate text-right text-xs text-mute"
+                    className="w-20 flex-none truncate text-right text-[13px] text-mute"
                     title={p.repo}
                   >
                     {short(p.repo)}
@@ -136,7 +138,7 @@ export function PullRequestsPage({
       </main>
       {pr && (
         <article className={css.detail}>
-          <div className={css.bar + " px-6 text-[12.5px] text-mute"}>
+          <div className={css.bar + " px-6 text-[13.5px] text-mute"}>
             <span className="font-mono">#{pr.number}</span>
             <span>·</span>
             <span className="truncate">{pr.repo}</span>

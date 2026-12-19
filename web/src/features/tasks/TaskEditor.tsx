@@ -8,7 +8,7 @@ import type { Config } from "../config/config";
 import { LabelToggles } from "./labels";
 import { patch, type Task } from "./tasks";
 
-const label = "grid flex-auto gap-1.5 text-[13px] text-ink-soft";
+const label = "grid flex-auto gap-1.5 text-[14px] text-ink-soft";
 
 export function TaskEditor({
   task,
@@ -36,7 +36,7 @@ export function TaskEditor({
           className="fixed top-1/2 left-1/2 z-10 max-h-[95vh] w-[min(94vw,620px)] -translate-1/2 overflow-auto rounded-xl border border-edge bg-panel p-6 text-ink shadow-[0_8px_24px_var(--color-shadow)]"
           aria-describedby={undefined}
         >
-          <Dialog.Title className="m-0 mb-4 text-base font-semibold text-ink-strong">
+          <Dialog.Title className="m-0 mb-4 text-[17px] font-semibold text-ink-strong">
             {task ? "Edit " + task.id : "New task"}
           </Dialog.Title>
           <form
@@ -114,7 +114,7 @@ export function TaskEditor({
               </>
             )}
             {error && (
-              <p role="alert" className="m-0 text-[13px] text-bad">
+              <p role="alert" className="m-0 text-[14px] text-bad">
                 {error}
               </p>
             )}

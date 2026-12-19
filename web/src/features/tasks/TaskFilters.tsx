@@ -55,7 +55,7 @@ export function TaskFilters({
       {Object.values(filters).some(Boolean) && (
         <button
           type="button"
-          className="cursor-pointer border-0 bg-transparent p-0 text-xs text-mute hover:text-ink"
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-mute hover:text-ink"
           onClick={() => onChange({})}
         >
           Clear filters

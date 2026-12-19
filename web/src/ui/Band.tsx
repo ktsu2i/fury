@@ -22,7 +22,7 @@ export function Band({
   );
   return (
     <h3
-      className="sticky top-0 z-[1] m-0 flex h-8 items-center gap-2 border-b border-line-soft bg-panel pr-5 pl-4 text-xs font-medium text-ink-soft"
+      className="sticky top-0 z-[1] m-0 flex h-8 items-center gap-2 border-b border-line-soft bg-panel pr-5 pl-4 text-[13px] font-medium text-ink-soft"
       style={tone ? { color: tone, background: tint(tone, 8) } : undefined}
     >
       {onToggle ? (
