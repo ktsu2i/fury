@@ -32,7 +32,9 @@ func TestCLI(t *testing.T) {
 	run(1, "doctor")
 	run(0, "init")
 	run(0, "init")
-	assert.Contains(t, run(0, "agent-guide"), "auto_commit: false")
+	guide := run(0, "agent-guide")
+	assert.Contains(t, guide, "auto_commit: false")
+	assert.Contains(t, guide, "## Query syntax")
 	for _, flag := range []string{"--json", "--md", "--compact", "--help"} {
 		run(0, "label", "list", flag)
 	}
