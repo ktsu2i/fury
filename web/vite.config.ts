@@ -26,10 +26,10 @@ export default defineConfig(({ mode }) => ({
   },
   build: { outDir: "dist", emptyOutDir: false, sourcemap: false },
   test: {
-    environment: "happy-dom",
+    environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     coverage: {
-      provider: "istanbul",
+      provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.gen.ts", "src/test/**", "src/**/*.test.{ts,tsx}"],
       thresholds: { 100: true },
