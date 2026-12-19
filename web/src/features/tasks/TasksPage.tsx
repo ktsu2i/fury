@@ -49,9 +49,7 @@ export function TasksPage({
   repoFilter: ReactNode;
   write: Write;
   busy: boolean;
-  /** The editor dialog is open: keys and alerts are left to it. */
   editing: boolean;
-  /** An error of the page around this one, shown before the list's own. */
   error?: Error | null;
   details: boolean;
   onDetails: () => void;
@@ -60,13 +58,10 @@ export function TasksPage({
   const [filters, setFilters] = useState<Record<string, string>>(() =>
     view && cfg ? fromView(view, cfg).filters : {},
   );
-  // Status groups folded (true) or opened (false) by a click on their band.
-  // Unclicked, Done and Dismissed start folded.
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState(savedSort);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
-  // A new repository or search starts the list over: nothing selected.
   const scope = repo + "\n" + search;
   const [seen, setSeen] = useState(scope);
   if (seen !== scope) {
@@ -83,8 +78,6 @@ export function TasksPage({
     search,
   });
   const tasks = useTasks(q, repo);
-  // Rows are shown in groups: the Inbox by date, Tasks by status, each in the
-  // chosen order. Keys move through them in the order shown.
   const order = inbox ? days : statuses;
   const sorted = sortTasks(tasks.data ?? [], sort, cfg?.priorities.values ?? []);
   const groups = Object.entries(
@@ -98,7 +91,6 @@ export function TasksPage({
   const pane = details && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
 
-  // A write made here clears the selection once it has succeeded.
   const run: Write = (path, data, done) =>
     write(path, data, () => {
       setSelected([]);

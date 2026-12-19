@@ -8,8 +8,6 @@ import (
 
 var checkItem = regexp.MustCompile(`^(\s*[-*+]\s+\[)([ xX])(\]\s)`)
 
-// SetChecklistItem checks or unchecks the n-th (0-based) task list item
-// ("- [ ] …") of a Markdown body, skipping fenced code blocks.
 func SetChecklistItem(body string, index int, checked bool) (string, error) {
 	lines := strings.Split(body, "\n")
 	n := 0

@@ -25,7 +25,6 @@ export async function request<T>(path: string, data?: object): Promise<T> {
   return result;
 }
 
-/** Reads `/api/<path>`, cached under the path. */
 export function useData<T>(path: string, enabled = true, every?: number) {
   return useQuery({
     queryKey: [path],

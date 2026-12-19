@@ -11,16 +11,10 @@ export const sortFields = [
 export type SortField = (typeof sortFields)[number][0];
 export type Sort = { field: SortField; desc: boolean };
 
-/** The server's own order: the most recently updated first. */
 export const defaultSort: Sort = { field: "updated", desc: true };
 
 const toField = (name: string) => sortFields.find(([f]) => f === name)?.[0];
 
-/**
- * The order a field starts in when it is picked: the newest first for
- * Updated, otherwise ascending (the lowest ID, the most urgent priority, A
- * to Z). A name that is no field picks Updated.
- */
 export function pick(name: string): Sort {
   const field = toField(name) ?? "updated";
   return { field, desc: field === "updated" };
@@ -41,10 +35,6 @@ export function saveSort(sort: Sort) {
 const text = (a: string, b: string) =>
   a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 
-/**
- * `tasks` in `sort`'s order. Priorities follow the configured list, and one
- * it does not name comes after them. Ties keep the order they came in.
- */
 export function sortTasks(tasks: Task[], sort: Sort, priorities: string[]) {
   const rank = (p: string) => {
     const i = priorities.indexOf(p);

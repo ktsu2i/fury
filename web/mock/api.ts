@@ -1,6 +1,3 @@
-// A Vite plugin that answers /api from memory, for `pnpm dev:mock`: the web
-// UI runs without `fury browser`. It follows fury's API closely enough to
-// click through every screen; edits last until the dev server restarts.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import type { Task } from "../src/features/tasks/tasks";
@@ -33,11 +30,9 @@ function taskId(word: string) {
   return m ? "TASK-" + m[1] : "";
 }
 
-/** fury's task query, enough of it: key:a,b terms, -negation, free words. */
 function matcher(query: string) {
   const terms = query.split(/\s+/).filter(Boolean);
   const tests = terms.map((term) => {
-    // A "quoted" word is looked for as written, never read as key:value.
     const quoted = /^"(.*)"$/s.exec(term);
     const neg = !quoted && term.startsWith("-");
     const [key = "", rest] = quoted ? [quoted[1]] : term.replace(/^-/, "").split(/:(.*)/s);

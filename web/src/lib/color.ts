@@ -7,6 +7,5 @@ export function hue(name: string) {
   return palette[h % palette.length]!;
 }
 
-/** A color mixed into the panel background, `amount` percent strong. */
 export const tint = (color: string, amount: number) =>
   `color-mix(in srgb, ${color} ${amount}%, var(--color-panel))`;

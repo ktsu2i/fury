@@ -122,14 +122,11 @@ type gqlPR struct {
 }
 
 type FetchOptions struct {
-	// Max caps the number of PRs (default 200).
 	Max int
 }
 
-// FetchPRs returns the open pull requests assigned to the authenticated
-// user, across every repository, most recently updated first. It is one
-// search however many repositories the caller shows, so callers pick their
-// repositories from the result.
+// FetchPRs runs one search across every repository, however many the caller
+// shows, so callers pick their repositories from the result.
 func (c *Client) FetchPRs(ctx context.Context, opts FetchOptions) ([]PR, error) {
 	if opts.Max <= 0 {
 		opts.Max = 200

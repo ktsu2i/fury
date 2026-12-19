@@ -2,10 +2,6 @@ import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { request, type Write } from "../lib/api";
 
-/**
- * Sends changes to the server one at a time, and reads everything again once
- * each has settled. A write asked for while one is under way is dropped.
- */
 export function useWrite() {
   const client = useQueryClient();
   const writing = useRef(false);

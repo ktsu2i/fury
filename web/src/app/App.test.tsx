@@ -125,7 +125,6 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await user.click(button("Bugs"));
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs");
   expect(button("Bugs")).toHaveAttribute("aria-current", "true");
-  // The view's terms show in the dropdowns, where they can be changed.
   expect(screen.getByLabelText("Filter by type")).toHaveValue("bug");
   key("/");
   const search = screen.getByRole("searchbox");
@@ -190,7 +189,6 @@ it("creates, edits and annotates tasks", async () => {
   await ready();
   await user.selectOptions(screen.getByLabelText("Set status"), "todo");
   await ready();
-  // Only the task's own labels show until the list is opened.
   expect(screen.queryByRole("button", { name: "type:test" })).toBeNull();
   await user.click(button("Edit labels"));
   await user.click(button("type:bug"));
@@ -224,7 +222,6 @@ it("shows PRs with an empty task tree and refreshes on request", async () => {
   await screen.findByRole("heading", { name: "Release" });
   expect(screen.getByRole("link")).toHaveAttribute("href", pr.url);
   expect(post).not.toHaveBeenCalled();
-  // Only the page's own repository is passed, and none was in the URL.
   expect(fetch).toHaveBeenCalledWith("/api/prs", undefined);
   await user.click(button(/Release/));
   await user.selectOptions(screen.getByLabelText("Repository"), "org/app");
@@ -299,7 +296,6 @@ it("folds done and dismissed tasks and restores them", async () => {
   ];
   await screen.findByRole("heading", { name: "Example" });
   await user.click(button(/^Tasks/));
-  // Group bands are the buttons that fold; rows also name their status.
   const band = (name: RegExp) =>
     screen.getAllByRole("button", { name }).find((b) => b.hasAttribute("aria-expanded"))!;
   await waitFor(() => expect(band(/Dismissed/)).toBeTruthy());
@@ -327,7 +323,6 @@ it("folds done and dismissed tasks and restores them", async () => {
       expect.objectContaining({ ids: ["TASK-3"], status: "todo" }),
     ),
   );
-  // A search that finds only closed tasks shows them unfolded.
   state.tasks = [{ ...another, status: "dismissed" }];
   await user.selectOptions(screen.getByLabelText("Filter by status"), "dismissed");
   await screen.findByRole("heading", { name: /Dismissed/ });
@@ -347,11 +342,9 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
       undefined,
     ),
   );
-  // The sidebar counts open work outside the Inbox.
   events.dispatchEvent(new Event("change"));
   const nav = within(screen.getByRole("navigation"));
   await waitFor(() => expect(nav.getByRole("button", { name: /^Tasks/ })).toHaveTextContent("2"));
-  // Inbox is not a status the Tasks page can be narrowed to.
   const options = [...screen.getByLabelText<HTMLSelectElement>("Filter by status").options].map(
     (o) => o.value,
   );
@@ -362,7 +355,6 @@ it("leaves inbox tasks to the Inbox and folds any status group", async () => {
   await user.click(band(/Todo/));
   expect(band(/Todo/)).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("button", { name: /Planned/ })).toBeNull();
-  // The first row of an open group is shown.
   expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
   await user.click(band(/Todo/));
   await screen.findByRole("button", { name: /Planned/ });
@@ -386,12 +378,10 @@ it("filters each list by repository from above it, not the sidebar", async () =>
   ];
   state.prs = [{ ...pr, repo: "org/cli" }];
   events.dispatchEvent(new Event("change"));
-  // The sidebar names only pages and views.
   const nav = within(screen.getByRole("navigation"));
   expect(nav.queryByText(/org\//)).toBeNull();
   const filter = () => screen.getByLabelText<HTMLSelectElement>("Repository");
   const choices = () => [...filter().options].map((o) => o.textContent);
-  // The choices are fury.yaml's repos, then this page's, in a fixed order.
   await waitFor(() =>
     expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]),
   );
@@ -400,7 +390,6 @@ it("filters each list by repository from above it, not the sidebar", async () =>
     expect(fetch).toHaveBeenCalledWith("/api/tasks?q=status%3Ainbox&repo=org%2Fweb", undefined),
   );
   expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]);
-  // Sidebar counts stay those of every repository.
   expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("2");
   await user.selectOptions(filter(), "");
   await user.click(button(/Pull Requests/));
@@ -427,7 +416,6 @@ it("orders PR groups and counts every open PR", async () => {
   await waitFor(() =>
     expect(bands()).toEqual(["Ready to merge1", "Queued to merge1", "Draft1", "Unknown1"]),
   );
-  // Every PR is counted, and the first one is shown.
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
   expect(screen.getByRole("heading", { level: 2, name: "PR 9" })).toBeVisible();
@@ -451,20 +439,16 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   await asked("status:inbox type:bug");
   expect(screen.queryByText("Inbox is clear")).toBeNull();
   await user.click(button(/^Tasks/));
-  // Moving to another page starts unfiltered.
   expect(screen.getByLabelText("Filter by type")).toHaveValue("");
   await user.selectOptions(screen.getByLabelText("Filter by status"), "todo");
   await user.selectOptions(screen.getByLabelText("Filter by priority"), "high");
   await asked("status:todo priority:high");
-  // Words are searched as written, even ones that look like filters.
   await user.type(screen.getByRole("searchbox"), 'refresh status:done -x "');
   await asked('status:todo priority:high "refresh" "status:done" "-x"');
   await user.click(button("Clear filters"));
   await asked('is:open,closed -status:inbox "refresh" "status:done" "-x"');
   expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
-  // On the PR page the search narrows PRs by title.
   state.prs = [pr, { ...pr, number: 3, title: "Refresh tokens", url: pr.url + "3" }];
-  // The search stays as the page changes.
   await user.click(button(/Pull Requests/));
   const search = screen.getByRole("searchbox");
   await screen.findByText("No pull requests match the search");
@@ -473,10 +457,8 @@ it("narrows tasks with filter dropdowns and searches plain words", async () => {
   await user.type(search, "TOKENS");
   await screen.findByRole("heading", { level: 2, name: "Refresh tokens" });
   expect(screen.queryByText("Release")).toBeNull();
-  // Escape leaves the box; / comes back to it from anywhere.
   await user.keyboard("{Escape}");
   expect(search).not.toHaveFocus();
-  // Task keys do nothing to PRs.
   key("a");
   expect(post).not.toHaveBeenCalled();
   key("/");
@@ -486,13 +468,11 @@ it("hides and shows the detail pane, and remembers the choice", async () => {
   const { user } = mount();
   try {
     await screen.findByText("Next");
-    // The toggle sits in the pane's own bar while the pane shows.
     await user.click(
       within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
     );
     expect(screen.queryByRole("article")).toBeNull();
     expect(button(/Show details/)).toHaveAttribute("aria-pressed", "false");
-    // The choice outlasts a visit to another page.
     await user.click(button(/Tasks/));
     expect(screen.queryByRole("article")).toBeNull();
     key("d");
@@ -518,7 +498,6 @@ it("sorts the rows of each group and remembers the order", async () => {
     await screen.findByText("Next");
     await user.click(button(/^Tasks/));
     await screen.findByText("gamma");
-    // Unsorted, the server's order (the newest first) stands.
     expect(screen.getByLabelText("Sort by")).toHaveValue("updated");
     expect(button("Descending")).toBeVisible();
     await user.selectOptions(screen.getByLabelText("Sort by"), "id");
@@ -526,7 +505,6 @@ it("sorts the rows of each group and remembers the order", async () => {
     await user.click(button("Ascending"));
     expect(order()).toEqual(["TASK-10", "TASK-9", "TASK-2"]);
     expect(localStorage.getItem("fury.sort")).toBe("id:desc");
-    // The order outlasts a visit to another page.
     await user.click(
       within(screen.getByRole("navigation")).getByRole("button", { name: /^Inbox/ }),
     );

@@ -25,7 +25,6 @@ func TestParse(t *testing.T) {
 		_, err := query.Parse(bad)
 		assert.Error(t, err, "%q: expected error", bad)
 	}
-	// A URL-ish word with a colon but an odd key stays free text.
 	q, _ = query.Parse(`src/auth/refresh.ts`)
 	assert.Equal(t, "src/auth/refresh.ts", q.Terms[0].Text, "path as text: %+v", q.Terms[0])
 }

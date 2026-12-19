@@ -16,8 +16,6 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// stubGitHub counts fetches and fails while fail is set. It reports PRs in
-// a/b, C/D and x/y, the last of which no test shows.
 type stubGitHub struct {
 	mu    sync.Mutex
 	calls int

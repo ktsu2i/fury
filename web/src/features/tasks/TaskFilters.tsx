@@ -18,7 +18,6 @@ export function TaskFilters({
   repoFilter: ReactNode;
   filters: Record<string, string>;
   onChange: (filters: Record<string, string>) => void;
-  /** The sort control, which "Clear filters" leaves alone. */
   sort: ReactNode;
 }) {
   const by = (key: string) => ({

@@ -41,7 +41,6 @@ export function Sidebar({
   onSearch: (search: string) => void;
   onNew: () => void;
   onNavigate: (page: Page, view?: string) => void;
-  /** The editor dialog is open, and keeps the keys. */
   editing: boolean;
 }) {
   const box = useRef<HTMLInputElement>(null);

@@ -1,10 +1,6 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-/**
- * Renders a task body. Raw HTML is not rendered. Task list checkboxes are
- * live when onToggle is given; their index counts "- [ ]" items in order.
- */
 // The renderers are built per render: the checkbox renderer numbers the task
 // list items with a counter that restarts on every render.
 // oxlint-disable react/no-unstable-nested-components, react/immutability

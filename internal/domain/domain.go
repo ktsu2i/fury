@@ -19,10 +19,8 @@ const (
 	StatusDismissed  Status = "dismissed"
 )
 
-// Statuses lists every status in lifecycle order.
 var Statuses = []Status{StatusInbox, StatusTodo, StatusInProgress, StatusInReview, StatusDone, StatusDismissed}
 
-// ParseStatus accepts both in_progress and in-progress spellings.
 func ParseStatus(s string) (Status, error) {
 	n := Status(strings.ReplaceAll(strings.ToLower(strings.TrimSpace(s)), "-", "_"))
 	for _, st := range Statuses {
@@ -33,14 +31,12 @@ func ParseStatus(s string) (Status, error) {
 	return "", fmt.Errorf("unknown status %q (want inbox, todo, in-progress, in-review, done or dismissed)", s)
 }
 
-// Display is the hyphenated spelling shown to people.
 func (s Status) Display() string { return strings.ReplaceAll(string(s), "_", "-") }
 
 const TaskIDPrefix = "TASK-"
 
 func FormatTaskID(id int64) string { return TaskIDPrefix + strconv.FormatInt(id, 10) }
 
-// ParseTaskID accepts TASK-142, task-142 and 142.
 func ParseTaskID(s string) (int64, error) {
 	t := strings.TrimSpace(s)
 	if len(t) > len(TaskIDPrefix) && strings.EqualFold(t[:len(TaskIDPrefix)], TaskIDPrefix) {
@@ -58,7 +54,6 @@ const TimeLayout = "2006-01-02T15:04:05.000Z"
 
 func FormatTime(t time.Time) string { return t.UTC().Format(TimeLayout) }
 
-// ParseTime yields the zero time for an empty string.
 func ParseTime(s string) time.Time {
 	if s == "" {
 		return time.Time{}

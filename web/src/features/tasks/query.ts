@@ -1,11 +1,8 @@
 import type { Config } from "../config/config";
 import { statuses } from "./tasks";
 
-/**
- * The sidebar's search as query terms: every word must appear in a task's
- * title, body or notes, or be its number (TASK-142 or 142). Each is quoted, so "status:todo" or "-x" is looked
- * for as written rather than read as a filter.
- */
+// Each word is quoted, so "status:todo" or "-x" is looked for as written
+// rather than read as a filter.
 export function words(search: string) {
   return search
     .split(/\s+/)
@@ -14,11 +11,6 @@ export function words(search: string) {
     .map((w) => `"${w}"`);
 }
 
-/**
- * Splits a saved view's query in two: the terms the dropdowns above the task
- * list can show (one status, priority or label value they offer) and the
- * rest, which the view keeps applying as written.
- */
 export function fromView(query: string, cfg: Config) {
   const options: Record<string, string[]> = {
     status: statuses.filter((s) => s !== "inbox"),
@@ -40,10 +32,8 @@ export function fromView(query: string, cfg: Config) {
   return { filters, rest: rest.join(" ") };
 }
 
-/**
- * The query a task list asks the server for. The Inbox has its own page, so
- * Tasks leaves inbox tasks out unless a saved view asks for a status itself.
- */
+// The Inbox has its own page, so Tasks leaves inbox tasks out unless a saved
+// view asks for a status itself.
 export function taskQuery({
   inbox,
   view,

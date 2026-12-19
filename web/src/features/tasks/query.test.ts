@@ -14,7 +14,6 @@ it("puts the terms of a saved view the dropdowns can show into them", () => {
     filters: { type: "bug", priority: "high", status: "todo" },
     rest: "",
   });
-  // Anything else stays in the view's own query, as written.
   expect(
     fromView(
       'type:bug type:test -priority:low status:todo,done status:inbox priority:urgent area:x updated:<3d "type:bug" fix repo:org/app',

@@ -28,9 +28,6 @@ type PR struct {
 	Group     domain.PRGroup `json:"group"`
 }
 
-// PRRepos returns the repositories whose PRs are shown: the GitHub
-// repositories in fury.yaml, then extra if it names another one. Repositories
-// on other hosts are left out.
 func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
 	repos := slices.Clone(s.Config.Repos)
 	if extra != "" {
@@ -49,9 +46,8 @@ func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
 	return repos, nil
 }
 
-// PRSource fetches from GitHub the open PRs assigned to the user: one
-// search for every repository. It keeps the result for a while, so that
-// pages refetching on every change do not reach GitHub each time.
+// PRSource keeps the result for a while, so that pages refetching on every
+// change do not reach GitHub each time.
 type PRSource struct {
 	client PRFetcher
 	keep   time.Duration
@@ -64,9 +60,6 @@ func NewPRSource(client PRFetcher, keep time.Duration) *PRSource {
 	return &PRSource{client: client, keep: keep}
 }
 
-// List returns the open PRs assigned to the user in repos, in the order of
-// repos, each repository's most recently updated first. It fetches when
-// nothing was fetched within keep; a failed fetch is not kept.
 func (p *PRSource) List(ctx context.Context, repos []config.Repo) ([]PR, error) {
 	prs, err := p.assigned(ctx)
 	if err != nil {

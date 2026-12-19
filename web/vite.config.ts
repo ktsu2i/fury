@@ -3,8 +3,6 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { mockApi } from "./mock/api.ts";
 
-// In development, API requests go to a running `fury browser --no-open`;
-// `pnpm dev:mock` answers them from sample data in memory instead.
 const api = process.env.FURY_API ?? "http://127.0.0.1:4747";
 
 export default defineConfig(({ mode }) => ({
@@ -33,7 +31,6 @@ export default defineConfig(({ mode }) => ({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      // Generated code and the test helpers themselves.
       exclude: ["src/**/*.gen.ts", "src/test/**", "src/**/*.test.{ts,tsx}"],
       thresholds: { 100: true },
     },

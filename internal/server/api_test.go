@@ -20,8 +20,6 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// fetcher reports one PR in each of example/code and example/other, and
-// fails while down is set.
 type fetcher struct{ down *bool }
 
 func (f fetcher) FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error) {

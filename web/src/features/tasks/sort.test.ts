@@ -39,9 +39,7 @@ it("orders by each field, numbers by value and ties as they came", () => {
   expect(ids("title")).toEqual(["TASK-2", "TASK-10", "TASK-9"]);
   expect(ids("repo")).toEqual(["TASK-2", "TASK-9", "TASK-10"]);
   expect(ids("repo", true)).toEqual(["TASK-10", "TASK-2", "TASK-9"]);
-  // A priority the config does not name comes last.
   expect(ids("priority")).toEqual(["TASK-2", "TASK-10", "TASK-9"]);
-  // A task with no time counts as the oldest.
   expect(ids("updated", true)).toEqual(["TASK-2", "TASK-10", "TASK-9"]);
 });
 

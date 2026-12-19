@@ -181,7 +181,6 @@ func TestBrowserLaunchers(t *testing.T) {
 		got := cli.BrowserCmd(t.Context(), goos, "http://x").Args[0]
 		assert.Equal(t, want, got, "%s", goos)
 	}
-	// The real launcher, with no browser on PATH.
 	t.Setenv("PATH", t.TempDir())
 	launch := *cli.OpenBrowser
 	err := launch(t.Context(), "http://x")

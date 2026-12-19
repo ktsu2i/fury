@@ -29,7 +29,6 @@ func RepoRoot(ctx context.Context, dir string) (string, error) {
 	return root, nil
 }
 
-// DetectRepo prefers the "origin" remote and falls back to the first one.
 func DetectRepo(ctx context.Context, dir string) (Repo, error) {
 	root, err := RepoRoot(ctx, dir)
 	if err != nil {
@@ -53,8 +52,6 @@ func DetectRepo(ctx context.Context, dir string) (Repo, error) {
 	return r, nil
 }
 
-// ParseRepoRef parses a repository as written in fury.yaml repos: owner/name
-// (on github.com) or any form ParseRemote accepts.
 func ParseRepoRef(ref string) (Repo, error) {
 	s := strings.TrimSpace(ref)
 	if strings.Count(s, "/") == 1 && !strings.ContainsAny(s, ":@") {
@@ -63,9 +60,6 @@ func ParseRepoRef(ref string) (Repo, error) {
 	return ParseRemote(s)
 }
 
-// ParseRemote normalizes git remote URLs such as
-// git@github.com:owner/name.git, https://github.com/owner/name and
-// ssh://git@github.com/owner/name.git to github.com/owner/name.
 func ParseRemote(remote string) (Repo, error) {
 	s := strings.TrimSpace(remote)
 	orig := s
