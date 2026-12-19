@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConfig } from "../features/config/config";
 import { PullRequestsPage } from "../features/prs/PullRequestsPage";
 import { usePulls } from "../features/prs/pulls";
@@ -6,13 +6,14 @@ import { TaskEditor } from "../features/tasks/TaskEditor";
 import { TasksPage } from "../features/tasks/TasksPage";
 import { type Task, useAllTasks } from "../features/tasks/tasks";
 import { RepoFilter } from "../ui/Filter";
+import { parseRoute, routePath } from "./route";
 import { type Page, Sidebar } from "./Sidebar";
 import { useLiveRefresh } from "./useLiveRefresh";
 import { useWrite } from "./useWrite";
 
 export function App() {
-  const [page, setPage] = useState<Page>("Inbox");
-  const [view, setView] = useState("");
+  const [page, setPage] = useState(() => parseRoute(location.pathname).page);
+  const [view, setView] = useState(() => parseRoute(location.pathname).view);
   // Counts the visits to a page, so each starts afresh.
   const [visit, setVisit] = useState(0);
   const [repo, setRepo] = useState(new URLSearchParams(location.search).get("repo") ?? "");
@@ -28,12 +29,24 @@ export function App() {
   const { write, busy, error: writeError, reset } = useWrite();
   useLiveRefresh();
 
-  function navigate(name: Page, saved = "") {
+  function show(name: Page, saved: string) {
     setPage(name);
     setView(saved);
     setVisit((v) => v + 1);
     reset();
   }
+  function navigate(name: Page, saved = "") {
+    history.pushState(null, "", routePath(name, saved) + location.search);
+    show(name, saved);
+  }
+  useEffect(() => {
+    function back() {
+      const route = parseRoute(location.pathname);
+      show(route.page, route.view);
+    }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  });
   function edit(task: Task | "new") {
     reset();
     setEditor(task);
