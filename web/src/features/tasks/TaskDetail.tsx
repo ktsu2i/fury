@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Write } from "../../lib/api";
 import { ago, short } from "../../lib/format";
+import { submitOnModEnter } from "../../lib/keys";
 import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
@@ -94,6 +95,7 @@ export function TaskDetail({
           )}
           <form
             className="flex flex-col gap-2"
+            onKeyDown={submitOnModEnter}
             onSubmit={(e) => {
               e.preventDefault();
               write("edit", patch([t], { note }), () => setNote(""));
@@ -108,8 +110,13 @@ export function TaskDetail({
               className={css.input + " resize-y text-[13px]"}
             />
             <div className="flex justify-end">
-              <button className={css.btn + " " + css.ghost} disabled={busy || !note.trim()}>
-                Append note
+              <button
+                type="submit"
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+                className={css.btn + " " + css.ghost}
+                disabled={busy || !note.trim()}
+              >
+                Append note <Kbd>⌘↵</Kbd>
               </button>
             </div>
           </form>

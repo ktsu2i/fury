@@ -171,7 +171,16 @@ it("creates, edits and annotates tasks", async () => {
   await user.click(dialog.getByText("type:bug"));
   await user.click(dialog.getByText("type:test"));
   await user.click(dialog.getByText("type:test"));
-  await user.click(dialog.getByText("Create task"));
+  await user.click(dialog.getByLabelText("Body"));
+  await user.keyboard("{Meta>}a{/Meta}{Enter}");
+  expect(post).not.toHaveBeenCalled();
+  fireEvent.keyDown(dialog.getByLabelText("Body"), {
+    key: "Enter",
+    metaKey: true,
+    isComposing: true,
+  });
+  expect(post).not.toHaveBeenCalled();
+  await user.keyboard("{Meta>}{Enter}{/Meta}");
   await waitFor(() =>
     expect(post).toHaveBeenCalledWith(
       "/api/create",
@@ -182,10 +191,11 @@ it("creates, edits and annotates tasks", async () => {
   await user.click(button(/Example/));
   await user.click(button("Edit"));
   state.fail = true;
-  await user.click(button("Save changes"));
+  await user.click(button(/Save changes/));
   await screen.findByText("stale edit");
   state.fail = false;
-  await user.click(button("Save changes"));
+  await user.click(screen.getByLabelText("Body"));
+  await user.keyboard("{Control>}{Enter}{/Control}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   key("e");
   await user.click(button("Cancel"));
@@ -221,8 +231,10 @@ it("creates, edits and annotates tasks", async () => {
   await user.click(button(/Next/));
   expect(screen.getByText("No labels")).toBeVisible();
   await ready();
+  await user.click(screen.getByLabelText("Note"));
+  await user.keyboard("{Meta>}{Enter}{/Meta}");
   await user.type(screen.getByLabelText("Note"), "note");
-  await user.click(button("Append note"));
+  await user.keyboard("{Meta>}{Enter}{/Meta}");
   await ready();
   expect(post).toHaveBeenLastCalledWith("/api/edit", expect.objectContaining({ note: "note" }));
 });
