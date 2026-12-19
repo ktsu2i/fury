@@ -235,6 +235,9 @@ func (e Edit) apply(cfg *config.Config, d *document, actor string) error {
 	return nil
 }
 
+// Var so tests can lower it without making hundreds of commits.
+var undoLimit = 100
+
 func (s *Service) Edit(e Edit) ([]Task, error) { return s.update(e, false) }
 func (s *Service) Undo() ([]Task, error)       { return s.update(Edit{}, true) }
 
@@ -339,6 +342,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	if len(batch) > 0 {
 		if !undo {
 			history = append(history, batch)
+			history = history[max(0, len(history)-undoLimit):]
 		}
 		data, _ := json.Marshal(history) // deltas contain only strings and slices
 		if err = save(journal, raw, data); err != nil {

@@ -117,6 +117,25 @@ func TestMetadataUndo(t *testing.T) {
 	assert.ErrorIs(t, err, service.ErrConflict)
 }
 
+func TestUndoLimit(t *testing.T) {
+	s := repo(t, false)
+	create(t, s, "First")
+	limit := *service.UndoLimit
+	*service.UndoLimit = 2
+	t.Cleanup(func() { *service.UndoLimit = limit })
+	for _, p := range []string{"low", "medium", "high"} {
+		_, err := s.Edit(service.Edit{IDs: []string{"1"}, Priority: p})
+		require.NoError(t, err)
+	}
+	for _, want := range []string{"medium", "low"} {
+		rows, err := s.Undo()
+		require.NoError(t, err)
+		assert.Equal(t, want, rows[0].Priority)
+	}
+	_, err := s.Undo()
+	require.ErrorIs(t, err, service.ErrConflict)
+}
+
 func TestWorktreesAndClones(t *testing.T) {
 	s := repo(t, true)
 	create(t, s, "First")
