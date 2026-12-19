@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/version"
 )
 
 type Server struct {
@@ -45,11 +46,9 @@ func New(svc *service.Service, opts Options) *Server {
 
 const keepPRs = time.Minute
 
-var Version = "dev"
-
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, HealthResponse{App: "fury", Version: Version})
+		writeJSON(w, http.StatusOK, HealthResponse{App: version.Name, Version: version.Version, Revision: version.Revision})
 	})
 	s.apiRoutes()
 	s.mux.HandleFunc("/", s.serveSPA)

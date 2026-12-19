@@ -15,6 +15,7 @@ import (
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/github"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/version"
 )
 
 var writeTemplate = (*os.File).WriteString
@@ -27,7 +28,7 @@ type app struct {
 }
 
 func newApp(out, err io.Writer) *app     { return &app{stdout: out, stderr: err, stdin: os.Stdin} }
-func (a *app) github() service.PRFetcher { return github.New() }
+func (a *app) github() service.PRFetcher { return github.New(version.UserAgent()) }
 
 type personal struct {
 	Dir string `yaml:"dir"`

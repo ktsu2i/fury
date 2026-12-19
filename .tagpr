@@ -2,6 +2,6 @@
 	vPrefix = true
 	releaseBranch = main
 	release = draft
-	versionFile = internal/cli/version.go
+	versionFile = internal/version/version.go
 	majorLabels = "tagpr:major"
 	minorLabels = "tagpr:minor"

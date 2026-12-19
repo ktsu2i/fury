@@ -6,6 +6,8 @@ import (
 	"io"
 
 	"github.com/spf13/cobra"
+
+	"github.com/ktsu2i/fury/internal/version"
 )
 
 func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
@@ -15,7 +17,7 @@ func NewRootCmd(stdout, stderr io.Writer) *cobra.Command {
 func newRootCmd(a *app) *cobra.Command {
 	stdout, stderr := a.stdout, a.stderr
 	root := &cobra.Command{
-		Use:   "fury",
+		Use:   version.Name,
 		Short: "Manage Markdown tasks and GitHub pull requests",
 		Example: `  # Start using fury in a repository
   fury init
@@ -25,7 +27,7 @@ func newRootCmd(a *app) *cobra.Command {
 
   # Open the Web UI
   fury browser`,
-		Version:       Version,
+		Version:       version.Version + " (rev " + version.Revision + ")",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,

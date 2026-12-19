@@ -58,6 +58,15 @@ linters:
           deny:
             - pkg: github.com/ktsu2i/fury/internal
               desc: internal/github is a leaf and must not import other internal packages
+        leaf-version:
+          list-mode: lax
+          files:
+            - "**/internal/version/**"
+          allow:
+            - github.com/ktsu2i/fury/internal/version
+          deny:
+            - pkg: github.com/ktsu2i/fury/internal
+              desc: internal/version is a leaf and must not import other internal packages
     errcheck:
       exclude-functions:
         - fmt.Fprint

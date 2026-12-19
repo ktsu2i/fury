@@ -11,8 +11,9 @@ import (
 )
 
 type HealthResponse struct {
-	App     string `json:"app"`
-	Version string `json:"version"`
+	App      string `json:"app"`
+	Version  string `json:"version"`
+	Revision string `json:"revision"`
 }
 
 type ErrorResponse struct {

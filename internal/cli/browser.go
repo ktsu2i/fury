@@ -23,6 +23,7 @@ import (
 
 	"github.com/ktsu2i/fury/internal/server"
 	"github.com/ktsu2i/fury/internal/service"
+	"github.com/ktsu2i/fury/internal/version"
 	"github.com/ktsu2i/fury/web"
 )
 
@@ -80,7 +81,6 @@ Pull requests refresh on demand.`,
 			} else {
 				fmt.Fprintf(a.stderr, "  %s This build has no Web UI (installed with go install); serving the API only\n", newPalette(a.stderr).yellow("!"))
 			}
-			server.Version = Version
 			srv := server.New(svc, opts)
 			runCtx, stop := context.WithCancel(ctx)
 			ran := make(chan struct{})
@@ -129,7 +129,7 @@ func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 	if ts, err := svc.List(service.Filter{Repo: repo}); err == nil {
 		tasks = fmt.Sprintf("%d open · %s", len(ts), tasks)
 	}
-	fmt.Fprintf(w, "\n  ⚡ %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
+	fmt.Fprintf(w, "\n  ⚡ %s %s %s\n\n", p.bold(version.Name), p.dim(version.Version), p.dim("· Web UI"))
 	for _, row := range [][3]string{{"🔗", "url", p.cyan(u)}, {"📦", "scope", scope}, {"📝", "tasks", tasks}} {
 		fmt.Fprintf(w, "  %s %s %s\n", row[0], p.dim(fmt.Sprintf("%-6s", row[1])), row[2])
 	}
@@ -166,7 +166,7 @@ func isFury(ctx context.Context, base string) bool {
 	}
 	defer func() { _ = res.Body.Close() }()
 	var h server.HealthResponse
-	return json.NewDecoder(res.Body).Decode(&h) == nil && h.App == "fury"
+	return json.NewDecoder(res.Body).Decode(&h) == nil && h.App == version.Name
 }
 
 func browserCmd(ctx context.Context, goos, u string) *exec.Cmd {

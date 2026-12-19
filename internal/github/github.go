@@ -28,16 +28,18 @@ type PR struct {
 }
 
 type Client struct {
-	Endpoint string
-	HTTP     *http.Client
-	Token    func(ctx context.Context) (string, error)
+	Endpoint  string
+	HTTP      *http.Client
+	Token     func(ctx context.Context) (string, error)
+	UserAgent string
 }
 
-func New() *Client {
+func New(userAgent string) *Client {
 	return &Client{
-		Endpoint: "https://api.github.com/graphql",
-		HTTP:     &http.Client{Timeout: 30 * time.Second},
-		Token:    GHToken,
+		UserAgent: userAgent,
+		Endpoint:  "https://api.github.com/graphql",
+		HTTP:      &http.Client{Timeout: 30 * time.Second},
+		Token:     GHToken,
 	}
 }
 
@@ -189,7 +191,7 @@ func (c *Client) do(ctx context.Context, query string, vars map[string]any, out 
 	}
 	req.Header.Set("Authorization", "bearer "+tok)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "fury")
+	req.Header.Set("User-Agent", c.UserAgent)
 	res, err := c.HTTP.Do(req)
 	if err != nil {
 		return fmt.Errorf("GitHub API: %w", err)
