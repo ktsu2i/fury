@@ -37,6 +37,13 @@ export function TaskRow({
           </span>
         )}
         <Priority value={t.priority} />
+        {/* A fixed width keeps the titles aligned; long names wrap inside it. */}
+        <span
+          className="w-28 flex-none text-[13px] leading-5 wrap-break-word text-mute"
+          title={t.repo}
+        >
+          {short(t.repo)}
+        </span>
         <span className="w-[72px] flex-none font-mono text-[13px] text-mute">{t.id}</span>
         {/* Long titles wrap rather than hide their end. */}
         <span className="min-w-0 flex-1 leading-5 wrap-break-word">{t.title}</span>
@@ -50,12 +57,6 @@ export function TaskRow({
           {t.labels?.map((l) => (
             <LabelChip key={l} label={l} />
           ))}
-        </span>
-        <span
-          className="max-w-40 flex-none text-right text-[13px] leading-5 wrap-break-word text-mute"
-          title={t.repo}
-        >
-          {short(t.repo)}
         </span>
         <span className="w-24 flex-none text-right text-[13px] whitespace-nowrap text-mute max-sm:hidden">
           {ago(t.updated_at)}

@@ -139,6 +139,12 @@ export function PullRequestsPage({
                     setOpen(true);
                   }}
                 >
+                  <span
+                    className="w-28 flex-none text-[13px] leading-5 wrap-break-word text-mute"
+                    title={p.repo}
+                  >
+                    {short(p.repo)}
+                  </span>
                   <span className="w-12 flex-none font-mono text-[13px] text-mute">
                     #{p.number}
                   </span>
@@ -146,12 +152,6 @@ export function PullRequestsPage({
                   {p.mergeable === "conflicting" && (
                     <Chip tone="var(--color-gh-danger)">conflicting</Chip>
                   )}
-                  <span
-                    className="max-w-40 flex-none text-right text-[13px] leading-5 wrap-break-word text-mute"
-                    title={p.repo}
-                  >
-                    {short(p.repo)}
-                  </span>
                   <CI state={p.ci} />
                 </button>
               ))}
