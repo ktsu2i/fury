@@ -1,4 +1,3 @@
-// Package config loads and validates fury.yaml and detects the repository.
 package config
 
 import (

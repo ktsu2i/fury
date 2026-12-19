@@ -1,4 +1,3 @@
-// Package cli defines fury's command line interface.
 package cli
 
 import (

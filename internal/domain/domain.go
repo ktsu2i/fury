@@ -1,4 +1,3 @@
-// Package domain holds fury's core types and rules. It does no I/O.
 package domain
 
 import (

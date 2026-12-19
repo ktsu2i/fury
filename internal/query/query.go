@@ -1,18 +1,3 @@
-// Package query parses task filters. The CLI (-q), the Web UI filters and the
-// saved views in fury.yaml all share it.
-//
-// Syntax (terms are ANDed; a leading - negates a term):
-//
-//	repo:blog repo:ktsu2i/blog      repository by name or owner/name
-//	status:inbox status:todo,in-progress
-//	priority:high
-//	type:bug area:auth              any other key:value is a label
-//	created:today created:yesterday created:7d created:>2026-12-01
-//	created:2026-12-01..2026-12-10 updated:<3d
-//	is:open is:closed
-//	id:TASK-142
-//	refresh "refresh token"        free text: full-text search
-//	TASK-142 142                    free text also matches a task by its number
 package query
 
 import (
@@ -37,6 +22,18 @@ var isValues = map[string]bool{
 	"open": true, "closed": true,
 }
 
+// Syntax (terms are ANDed; a leading - negates a term):
+//
+//	repo:blog repo:ktsu2i/blog      repository by name or owner/name
+//	status:inbox status:todo,in-progress
+//	priority:high
+//	type:bug area:auth              any other key:value is a label
+//	created:today created:yesterday created:7d created:>2026-12-01
+//	created:2026-12-01..2026-12-10 updated:<3d
+//	is:open is:closed
+//	id:TASK-142
+//	refresh "refresh token"        free text: full-text search
+//	TASK-142 142                    free text also matches a task by its number
 func Parse(s string) (*Query, error) {
 	toks, err := tokenize(s)
 	if err != nil {
