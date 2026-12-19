@@ -50,6 +50,16 @@ func TestCLI(t *testing.T) {
 	run(1, "task", "edit", "1", "2", "--title", "no")
 	run(0, "task", "edit", "1", "--title", "New", "--body-file", "new.md", "--priority", "high", "--remove-label", "type:bug", "--add-label", "type:docs")
 	run(0, "task", "append", "1", "See file.go")
+	run(0, "task", "edit", "1", "--status", "in_progress")
+	for _, flag := range []string{"--md", "--compact"} {
+		assert.Contains(t, run(0, "task", "list", flag), "in-progress")
+	}
+	for _, args := range [][]string{{"task", "list"}, {"task", "list", "--all-repos"}, {"task", "view", "1"}} {
+		out := run(0, args...)
+		assert.Contains(t, out, "in-progress")
+		assert.NotContains(t, out, "in_progress")
+	}
+	assert.Contains(t, run(0, "task", "view", "1", "--json"), `"in_progress"`)
 	for _, flag := range []string{"--json", "--md", "--compact"} {
 		assert.Contains(t, run(0, "task", "list", "--file", "file.go", "--any", "-q", "no New", "--sort", "priority", "--limit", "1", "--all-repos", flag), "TASK-1")
 		assert.Contains(t, run(0, "task", "view", "1", flag), "New")
