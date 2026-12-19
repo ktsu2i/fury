@@ -160,17 +160,17 @@ export const prs = (): PR[] => [
   pr("acme/app", 128, "Redirect expired sessions to sign-in", "ready_to_merge", {
     review: "approved",
   }),
-  pr("acme/web", 64, "Cache dashboard queries", "needs_my_review", {
+  pr("acme/web", 64, "Cache dashboard queries", "awaiting_review", {
     review: "review required",
   }),
-  pr("acme/cli", 31, "Retry uploads with backoff", "needs_fixes", {
+  pr("acme/cli", 31, "Retry uploads with backoff", "changes_needed", {
     ci: "failure",
     review: "changes requested",
   }),
   pr("acme/app", 129, "Move pricing out of the order service", "waiting_for_ci", {
     ci: "pending",
   }),
-  pr("acme/app", 120, "Upgrade the date library", "queued_to_merge", {
+  pr("acme/app", 120, "Upgrade the date library", "in_merge_queue", {
     ci: "pending",
     review: "approved",
   }),

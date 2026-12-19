@@ -5,30 +5,30 @@ package domain
 type PRGroup string
 
 const (
-	GroupReadyToMerge  PRGroup = "ready_to_merge"
-	GroupNeedsMyReview PRGroup = "needs_my_review"
-	GroupNeedsFixes    PRGroup = "needs_fixes"
-	GroupWaitingForCI  PRGroup = "waiting_for_ci"
-	GroupQueued        PRGroup = "queued_to_merge"
-	GroupDraft         PRGroup = "draft"
+	GroupDraft          PRGroup = "draft"
+	GroupWaitingForCI   PRGroup = "waiting_for_ci"
+	GroupAwaitingReview PRGroup = "awaiting_review"
+	GroupChangesNeeded  PRGroup = "changes_needed"
+	GroupReadyToMerge   PRGroup = "ready_to_merge"
+	GroupInMergeQueue   PRGroup = "in_merge_queue"
 )
 
-var Groups = []PRGroup{GroupReadyToMerge, GroupNeedsMyReview, GroupNeedsFixes, GroupWaitingForCI, GroupQueued, GroupDraft}
+var Groups = []PRGroup{GroupDraft, GroupWaitingForCI, GroupAwaitingReview, GroupChangesNeeded, GroupReadyToMerge, GroupInMergeQueue}
 
 func (g PRGroup) Label() string {
 	switch g {
-	case GroupReadyToMerge:
-		return "Ready to merge"
-	case GroupNeedsMyReview:
-		return "Needs my review"
-	case GroupNeedsFixes:
-		return "Needs fixes"
-	case GroupWaitingForCI:
-		return "Waiting for CI"
-	case GroupQueued:
-		return "Queued to merge"
 	case GroupDraft:
 		return "Draft"
+	case GroupWaitingForCI:
+		return "Waiting for CI"
+	case GroupAwaitingReview:
+		return "Awaiting review"
+	case GroupChangesNeeded:
+		return "Changes needed"
+	case GroupReadyToMerge:
+		return "Ready to merge"
+	case GroupInMergeQueue:
+		return "In merge queue"
 	}
 	return string(g)
 }
@@ -44,16 +44,16 @@ type PRFacts struct {
 func GroupOf(p PRFacts) PRGroup {
 	switch {
 	case p.Queued:
-		return GroupQueued
+		return GroupInMergeQueue
 	case p.Draft:
 		return GroupDraft
 	case p.CI == "failure" || p.Review == "changes_requested" || p.Mergeable == "conflicting":
-		return GroupNeedsFixes
+		return GroupChangesNeeded
 	case p.CI == "pending":
 		return GroupWaitingForCI
 	case p.Review == "approved":
 		return GroupReadyToMerge
 	default:
-		return GroupNeedsMyReview
+		return GroupAwaitingReview
 	}
 }

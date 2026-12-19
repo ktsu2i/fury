@@ -37,7 +37,7 @@ const pr = {
   url: "https://github.com/org/app/pull/1",
   ci: "success",
   mergeable: "mergeable",
-  group: "needs_my_review",
+  group: "awaiting_review",
   review: "",
 };
 const queued = {
@@ -46,7 +46,7 @@ const queued = {
   title: "Hotfix",
   url: "https://github.com/org/app/pull/2",
   ci: "pending",
-  group: "queued_to_merge",
+  group: "in_merge_queue",
   review: "approved",
 };
 
@@ -431,7 +431,7 @@ it("orders PR groups and counts every open PR", async () => {
     group,
   });
   state.prs = [
-    at(5, "queued_to_merge"),
+    at(5, "in_merge_queue"),
     { ...at(6, "unknown"), ci: "none" },
     at(8, "draft"),
     at(9, "ready_to_merge"),
@@ -439,14 +439,14 @@ it("orders PR groups and counts every open PR", async () => {
   await user.click(button(/Pull Requests/));
   const bands = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
   await waitFor(() =>
-    expect(bands()).toEqual(["Ready to merge1", "Queued to merge1", "Draft1", "Unknown1"]),
+    expect(bands()).toEqual(["Draft1", "Ready to merge1", "In merge queue1", "Unknown1"]),
   );
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
-  expect(screen.getByRole("heading", { level: 2, name: "PR 9" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
-  expect(screen.getByText("Queued to merge", { selector: "span" })).toBeVisible();
+  expect(screen.getByText("In merge queue", { selector: "span" })).toBeVisible();
 });
 it("narrows tasks with filter dropdowns and searches plain words", async () => {
   const { user, fetch, state, post } = mount();

@@ -59,7 +59,7 @@ func TestAPI(t *testing.T) {
 	request("tasks", "", 200)
 	prs := request("prs", "", 200)
 	assert.Contains(t, prs, "example/code queued")
-	assert.Contains(t, prs, `"group":"queued_to_merge"`)
+	assert.Contains(t, prs, `"group":"in_merge_queue"`)
 	assert.NotContains(t, prs, "example/other", "only fury.yaml's repositories")
 	assert.Contains(t, request("prs?repo=example/other", "", 200), "example/other queued")
 	request("prs?repo=bad", "", 400)
