@@ -16,25 +16,31 @@ import (
 	"github.com/ktsu2i/fury/internal/service"
 )
 
-// stubGitHub counts fetches per repository and fails for those in fail.
+// stubGitHub counts fetches and fails while fail is set. It reports PRs in
+// a/b, C/D and x/y, the last of which no test shows.
 type stubGitHub struct {
 	mu    sync.Mutex
-	calls map[string]int
-	fail  map[string]bool
+	calls int
+	fail  bool
+	none  bool
 }
 
-func (g *stubGitHub) FetchPRs(_ context.Context, owner, name string, _ github.FetchOptions) ([]github.PR, string, error) {
+func (g *stubGitHub) FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	full := owner + "/" + name
-	g.calls[full]++
-	if g.fail[full] {
-		return nil, "", os.ErrPermission
+	g.calls++
+	if g.fail {
+		return nil, os.ErrPermission
+	}
+	if g.none {
+		return nil, nil
 	}
 	return []github.PR{
-		{Number: 2, Title: full + " queued", InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
-		{Number: 1, Title: full + " draft", IsDraft: true, CIState: "none"},
-	}, "", nil
+		{Repo: "C/D", Number: 3, Title: "c/d queued", InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
+		{Repo: "a/b", Number: 2, Title: "a/b queued", InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
+		{Repo: "x/y", Number: 9, Title: "x/y elsewhere"},
+		{Repo: "a/b", Number: 1, Title: "a/b draft", IsDraft: true, CIState: "none"},
+	}, nil
 }
 
 func repos(t *testing.T, refs ...string) []config.Repo {
@@ -66,7 +72,7 @@ func TestPRRepos(t *testing.T) {
 }
 
 func TestPRSource(t *testing.T) {
-	gh := &stubGitHub{calls: map[string]int{}, fail: map[string]bool{}}
+	gh := &stubGitHub{}
 	src := service.NewPRSource(gh, time.Hour)
 	list := func(refs ...string) []service.PR {
 		t.Helper()
@@ -75,29 +81,36 @@ func TestPRSource(t *testing.T) {
 		return rows
 	}
 	rows := list("a/b", "c/d")
-	require.Len(t, rows, 4)
-	assert.Equal(t, "a/b", rows[0].Repo, "repositories in order")
-	assert.Equal(t, "c/d", rows[3].Repo, "repositories in order")
+	require.Len(t, rows, 3, "x/y is left out")
+	assert.Equal(t, []string{"a/b queued", "a/b draft", "c/d queued"}, []string{rows[0].Title, rows[1].Title, rows[2].Title}, "repositories in order")
+	assert.Equal(t, "c/d", rows[2].Repo, "named as in fury.yaml")
 	assert.Equal(t, domain.GroupQueued, rows[0].Group)
 	assert.Equal(t, domain.GroupDraft, rows[1].Group)
 
-	list("a/b", "c/d")
-	assert.Equal(t, map[string]int{"a/b": 1, "c/d": 1}, gh.calls, "kept within the hour")
+	list("c/d")
+	assert.Equal(t, 1, gh.calls, "one search for every repository, kept within the hour")
 	src.Forget()
 	list("a/b")
-	assert.Equal(t, 2, gh.calls["a/b"], "fetched again after Forget")
+	assert.Equal(t, 2, gh.calls, "fetched again after Forget")
 
-	gh.fail["e/f"] = true
-	_, err := src.List(t.Context(), repos(t, "a/b", "e/f"))
-	require.Error(t, err)
-	_, err = src.List(t.Context(), repos(t, "e/f"))
-	require.Error(t, err)
-	assert.Equal(t, 2, gh.calls["e/f"], "failures are not kept")
+	src.Forget()
+	gh.fail = true
+	for range 2 {
+		_, err := src.List(t.Context(), repos(t, "a/b"))
+		require.Error(t, err)
+	}
+	assert.Equal(t, 4, gh.calls, "failures are not kept")
 
+	gh.fail, gh.none = false, true
+	assert.Empty(t, list("a/b"), "nothing assigned")
+	list("a/b")
+	assert.Equal(t, 5, gh.calls, "an empty result is kept")
+
+	gh.none = false
 	now := service.NewPRSource(gh, 0)
 	for range 2 {
-		_, err = now.List(t.Context(), repos(t, "g/h"))
+		_, err := now.List(t.Context(), repos(t, "a/b"))
 		require.NoError(t, err)
 	}
-	assert.Equal(t, 2, gh.calls["g/h"], "nothing kept without keep")
+	assert.Equal(t, 7, gh.calls, "nothing kept without keep")
 }

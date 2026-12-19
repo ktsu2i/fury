@@ -1,4 +1,5 @@
-// Package github fetches open pull requests from the GitHub GraphQL API.
+// Package github fetches the open pull requests assigned to the
+// authenticated user from the GitHub GraphQL API.
 // Authentication is left to the gh CLI: the token comes from `gh auth token`
 // (or GH_TOKEN / GITHUB_TOKEN), read once per process.
 package github
@@ -19,24 +20,15 @@ import (
 
 // PR is a pull request as GitHub reports it.
 type PR struct {
-	Number          int64
-	Title           string
-	URL             string
-	Body            string
-	Author          string
-	HeadRef         string
-	HeadSHA         string
-	State           string // open / closed / merged
-	IsDraft         bool
-	InMergeQueue    bool
-	CIState         string // pending / success / failure / none
-	ReviewDecision  string // approved / changes_requested / review_required / ""
-	ReviewRequested bool   // the viewer is asked to review
-	Mergeable       string // mergeable / conflicting / unknown
-	Additions       int64
-	Deletions       int64
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	Repo           string // owner/name
+	Number         int64
+	Title          string
+	URL            string
+	IsDraft        bool
+	InMergeQueue   bool
+	CIState        string // pending / success / failure / none
+	ReviewDecision string // approved / changes_requested / review_required / ""
+	Mergeable      string // mergeable / conflicting / unknown
 }
 
 // Client talks to the GraphQL endpoint.
@@ -87,17 +79,18 @@ func lookupToken(ctx context.Context) (string, error) {
 	return tok, nil
 }
 
-const prQuery = `query($owner: String!, $name: String!, $cursor: String) {
-  viewer { login }
-  repository(owner: $owner, name: $name) {
-    pullRequests(first: 50, after: $cursor, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        number title url body
-        author { login }
-        headRefName headRefOid state isDraft isInMergeQueue reviewDecision mergeable
-        additions deletions createdAt updatedAt
-        reviewRequests(first: 20) { nodes { requestedReviewer { ... on User { login } } } }
+// assignedQuery is the search that FetchPRs runs: the open pull requests
+// assigned to the authenticated user, in repositories that are not archived.
+const assignedQuery = "is:pr is:open archived:false assignee:@me sort:updated-desc"
+
+const prQuery = `query($q: String!, $cursor: String) {
+  search(query: $q, type: ISSUE, first: 50, after: $cursor) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        number title url
+        repository { nameWithOwner }
+        isDraft isInMergeQueue reviewDecision mergeable
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
       }
     }
@@ -106,15 +99,12 @@ const prQuery = `query($owner: String!, $name: String!, $cursor: String) {
 
 type gqlResponse struct {
 	Data struct {
-		Viewer     struct{ Login string }
-		Repository *struct {
-			PullRequests struct {
-				PageInfo struct {
-					HasNextPage bool
-					EndCursor   string
-				}
-				Nodes []gqlPR
+		Search struct {
+			PageInfo struct {
+				HasNextPage bool
+				EndCursor   string
 			}
+			Nodes []gqlPR
 		}
 	}
 	Errors []struct{ Message string }
@@ -124,25 +114,12 @@ type gqlPR struct {
 	Number         int64
 	Title          string
 	URL            string
-	Body           string
-	Author         *struct{ Login string }
-	HeadRefName    string
-	HeadRefOid     string
-	State          string
+	Repository     struct{ NameWithOwner string }
 	IsDraft        bool
 	IsInMergeQueue bool
 	ReviewDecision *string
 	Mergeable      string
-	Additions      int64
-	Deletions      int64
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	ReviewRequests struct {
-		Nodes []struct {
-			RequestedReviewer *struct{ Login string }
-		}
-	}
-	Commits struct {
+	Commits        struct {
 		Nodes []struct {
 			Commit struct {
 				StatusCheckRollup *struct{ State string }
@@ -157,58 +134,46 @@ type FetchOptions struct {
 	Max int
 }
 
-// FetchPRs returns the open PRs of owner/name, most recently updated first,
-// and the login of the authenticated user.
-func (c *Client) FetchPRs(ctx context.Context, owner, name string, opts FetchOptions) ([]PR, string, error) {
+// FetchPRs returns the open pull requests assigned to the authenticated
+// user, across every repository, most recently updated first. It is one
+// search however many repositories the caller shows, so callers pick their
+// repositories from the result.
+func (c *Client) FetchPRs(ctx context.Context, opts FetchOptions) ([]PR, error) {
 	if opts.Max <= 0 {
 		opts.Max = 200
 	}
 	var out []PR
-	var viewer string
 	cursor := ""
 	for {
-		vars := map[string]any{"owner": owner, "name": name, "cursor": nil}
+		vars := map[string]any{"q": assignedQuery, "cursor": nil}
 		if cursor != "" {
 			vars["cursor"] = cursor
 		}
 		var resp gqlResponse
 		if err := c.do(ctx, prQuery, vars, &resp); err != nil {
-			return nil, "", err
+			return nil, err
 		}
-		if resp.Data.Repository == nil {
-			return nil, "", fmt.Errorf("repository %s/%s not found on GitHub", owner, name)
-		}
-		viewer = resp.Data.Viewer.Login
-		page := resp.Data.Repository.PullRequests
+		page := resp.Data.Search
 		for _, n := range page.Nodes {
-			out = append(out, convert(n, viewer))
+			out = append(out, convert(n))
 			if len(out) >= opts.Max {
-				return out, viewer, nil
+				return out, nil
 			}
 		}
 		if !page.PageInfo.HasNextPage {
-			return out, viewer, nil
+			return out, nil
 		}
 		cursor = page.PageInfo.EndCursor
 	}
 }
 
-func convert(n gqlPR, viewer string) PR {
+func convert(n gqlPR) PR {
 	p := PR{
-		Number: n.Number, Title: n.Title, URL: n.URL, Body: n.Body, HeadRef: n.HeadRefName, HeadSHA: n.HeadRefOid,
-		State: strings.ToLower(n.State), IsDraft: n.IsDraft, InMergeQueue: n.IsInMergeQueue, Mergeable: strings.ToLower(n.Mergeable),
-		Additions: n.Additions, Deletions: n.Deletions, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt, CIState: "none",
-	}
-	if n.Author != nil {
-		p.Author = n.Author.Login
+		Repo: n.Repository.NameWithOwner, Number: n.Number, Title: n.Title, URL: n.URL,
+		IsDraft: n.IsDraft, InMergeQueue: n.IsInMergeQueue, Mergeable: strings.ToLower(n.Mergeable), CIState: "none",
 	}
 	if n.ReviewDecision != nil {
 		p.ReviewDecision = strings.ToLower(*n.ReviewDecision)
-	}
-	for _, r := range n.ReviewRequests.Nodes {
-		if r.RequestedReviewer != nil && viewer != "" && strings.EqualFold(r.RequestedReviewer.Login, viewer) {
-			p.ReviewRequested = true
-		}
 	}
 	if k := len(n.Commits.Nodes); k > 0 {
 		if roll := n.Commits.Nodes[k-1].Commit.StatusCheckRollup; roll != nil {

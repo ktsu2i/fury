@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,7 +14,7 @@ import (
 )
 
 type PRFetcher interface {
-	FetchPRs(context.Context, string, string, github.FetchOptions) ([]github.PR, string, error)
+	FetchPRs(context.Context, github.FetchOptions) ([]github.PR, error)
 }
 
 type PR struct {
@@ -48,75 +49,65 @@ func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
 	return repos, nil
 }
 
-// PRSource fetches open PRs from GitHub. It keeps each repository's for a
-// while, so that pages refetching on every change do not reach GitHub each
-// time.
+// PRSource fetches from GitHub the open PRs assigned to the user: one
+// search for every repository. It keeps the result for a while, so that
+// pages refetching on every change do not reach GitHub each time.
 type PRSource struct {
 	client PRFetcher
 	keep   time.Duration
 	mu     sync.Mutex
-	kept   map[string]fetched
-}
-
-type fetched struct {
-	at   time.Time
-	rows []PR
+	at     time.Time
+	kept   []github.PR // nil until a fetch succeeds
 }
 
 // NewPRSource returns a source that keeps fetched PRs for keep.
 func NewPRSource(client PRFetcher, keep time.Duration) *PRSource {
-	return &PRSource{client: client, keep: keep, kept: map[string]fetched{}}
+	return &PRSource{client: client, keep: keep}
 }
 
-// List returns the open PRs of repos in their order, each repository's most
-// recently updated first. Repositories not fetched within keep are fetched
-// in parallel; if any fetch fails, List fails.
+// List returns the open PRs assigned to the user in repos, in the order of
+// repos, each repository's most recently updated first. It fetches when
+// nothing was fetched within keep; a failed fetch is not kept.
 func (p *PRSource) List(ctx context.Context, repos []config.Repo) ([]PR, error) {
-	parts := make([][]PR, len(repos))
-	errs := make([]error, len(repos))
-	var wg sync.WaitGroup
-	for i, r := range repos {
-		name := r.FullName()
-		p.mu.Lock()
-		f, ok := p.kept[name]
-		p.mu.Unlock()
-		if ok && time.Since(f.at) < p.keep {
-			parts[i] = f.rows
-			continue
-		}
-		wg.Go(func() {
-			at := time.Now()
-			parts[i], errs[i] = p.fetch(ctx, r)
-			if errs[i] == nil {
-				p.mu.Lock()
-				p.kept[name] = fetched{at, parts[i]}
-				p.mu.Unlock()
-			}
-		})
-	}
-	wg.Wait()
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
-	}
-	return slices.Concat(parts...), nil
-}
-
-// Forget drops every kept result, so that the next List fetches anew.
-func (p *PRSource) Forget() {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	clear(p.kept)
-}
-
-func (p *PRSource) fetch(ctx context.Context, r config.Repo) ([]PR, error) {
-	prs, _, err := p.client.FetchPRs(ctx, r.Owner, r.Name, github.FetchOptions{})
+	prs, err := p.assigned(ctx)
 	if err != nil {
 		return nil, err
 	}
-	rows := make([]PR, 0, len(prs))
-	for _, g := range prs {
-		group := domain.GroupOf(domain.PRFacts{Queued: g.InMergeQueue, Draft: g.IsDraft, CI: g.CIState, Review: g.ReviewDecision, Mergeable: g.Mergeable})
-		rows = append(rows, PR{r.FullName(), g.Number, g.Title, g.URL, g.CIState, g.ReviewDecision, g.Mergeable, group})
+	var rows []PR
+	for _, r := range repos {
+		name := r.FullName()
+		for _, g := range prs {
+			if !strings.EqualFold(g.Repo, name) {
+				continue
+			}
+			group := domain.GroupOf(domain.PRFacts{Queued: g.InMergeQueue, Draft: g.IsDraft, CI: g.CIState, Review: g.ReviewDecision, Mergeable: g.Mergeable})
+			rows = append(rows, PR{name, g.Number, g.Title, g.URL, g.CIState, g.ReviewDecision, g.Mergeable, group})
+		}
 	}
 	return rows, nil
+}
+
+func (p *PRSource) assigned(ctx context.Context) ([]github.PR, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.kept != nil && time.Since(p.at) < p.keep {
+		return p.kept, nil
+	}
+	at := time.Now()
+	prs, err := p.client.FetchPRs(ctx, github.FetchOptions{})
+	if err != nil {
+		return nil, err
+	}
+	if prs == nil {
+		prs = []github.PR{}
+	}
+	p.at, p.kept = at, prs
+	return prs, nil
+}
+
+// Forget drops the kept result, so that the next List fetches anew.
+func (p *PRSource) Forget() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.kept = nil
 }

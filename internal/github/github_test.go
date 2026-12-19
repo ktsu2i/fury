@@ -14,21 +14,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const page1 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests":{
+const page1 = `{"data":{"search":{
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"},
- "nodes":[{"number":31,"title":"Fix token","url":"https://github.com/k/b/pull/31","body":"Task-ID: TASK-142",
-  "author":{"login":"claude"},"headRefName":"fury/TASK-142-fix","headRefOid":"abc","state":"OPEN","isDraft":false,"isInMergeQueue":true,
-  "reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE","additions":10,"deletions":2,
-  "createdAt":"2026-12-18T01:00:00Z","updatedAt":"2026-12-18T03:00:00Z",
-  "reviewRequests":{"nodes":[{"requestedReviewer":{"login":"ktsu2i"}}]},
-  "commits":{"nodes":[{"commit":{"message":"fix","statusCheckRollup":{"state":"FAILURE"}}}]}}]}}}}`
+ "nodes":[{"number":31,"title":"Fix token","url":"https://github.com/k/b/pull/31","repository":{"nameWithOwner":"k/b"},
+  "isDraft":false,"isInMergeQueue":true,"reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE",
+  "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]}}]}}}`
 
-const page2 = `{"data":{"viewer":{"login":"ktsu2i"},"repository":{"pullRequests":{
+const page2 = `{"data":{"search":{
  "pageInfo":{"hasNextPage":false,"endCursor":"c2"},
- "nodes":[{"number":30,"title":"Old","url":"u","body":"","author":null,"headRefName":"x","headRefOid":"d",
-  "state":"OPEN","isDraft":true,"reviewDecision":null,"mergeable":"UNKNOWN","additions":1,"deletions":1,
-  "createdAt":"2026-12-01T01:00:00Z","updatedAt":"2026-12-02T03:00:00Z",
-  "reviewRequests":{"nodes":[]},"commits":{"nodes":[]}}]}}}}`
+ "nodes":[{"number":30,"title":"Old","url":"u","repository":{"nameWithOwner":"k/c"},
+  "isDraft":true,"reviewDecision":null,"mergeable":"UNKNOWN","commits":{"nodes":[]}}]}}}`
 
 func TestFetchPRs(t *testing.T) {
 	var calls int
@@ -40,7 +35,8 @@ func TestFetchPRs(t *testing.T) {
 			Variables map[string]any
 		}
 		_ = json.Unmarshal(b, &req)
-		assert.Contains(t, req.Query, "states: OPEN", "only open PRs are asked for")
+		assert.Contains(t, req.Variables["q"], "is:pr is:open", "only open PRs are asked for")
+		assert.Contains(t, req.Variables["q"], "assignee:@me", "only PRs assigned to the user are asked for")
 		calls++
 		if req.Variables["cursor"] == "c1" {
 			_, _ = io.WriteString(w, page2)
@@ -51,19 +47,17 @@ func TestFetchPRs(t *testing.T) {
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
 
-	prs, viewer, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{})
+	prs, err := c.FetchPRs(t.Context(), github.FetchOptions{})
 	require.NoError(t, err)
-	require.Equal(t, "ktsu2i", viewer, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
-	require.Len(t, prs, 2, "got %d PRs, viewer %q, calls %d", len(prs), viewer, calls)
-	require.Equal(t, 2, calls, "got %d PRs, viewer %q, calls", len(prs), viewer)
+	require.Len(t, prs, 2, "got %d PRs, calls %d", len(prs), calls)
+	require.Equal(t, 2, calls, "got %d PRs", len(prs))
 	p := prs[0]
-	require.Equal(t, "open", p.State, "converted: %+v", p)
+	require.Equal(t, "k/b", p.Repo, "converted: %+v", p)
 	require.Equal(t, "failure", p.CIState, "converted: %+v", p)
 	require.Equal(t, "review_required", p.ReviewDecision, "converted: %+v", p)
-	require.True(t, p.ReviewRequested, "converted: %+v", p)
 	require.True(t, p.InMergeQueue, "converted: %+v", p)
 	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
-	require.Equal(t, "claude", p.Author, "converted: %+v", p)
+	require.Equal(t, "k/c", prs[1].Repo, "second: %+v", prs[1])
 	require.True(t, prs[1].IsDraft, "second: %+v", prs[1])
 	require.False(t, prs[1].InMergeQueue, "second: %+v", prs[1])
 	require.Equal(t, "none", prs[1].CIState, "second: %+v", prs[1])
@@ -72,11 +66,11 @@ func TestFetchPRs(t *testing.T) {
 
 func TestFetchErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, `{"data":{"viewer":{"login":"x"},"repository":null},"errors":[{"message":"Could not resolve"}]}`)
+		_, _ = io.WriteString(w, `{"data":null,"errors":[{"message":"Could not resolve"}]}`)
 	}))
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	_, _, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{})
+	_, err := c.FetchPRs(t.Context(), github.FetchOptions{})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Could not resolve", "got %v", err)
 }
@@ -129,13 +123,12 @@ func TestFetchFailures(t *testing.T) {
 		"endpoint": {Endpoint: "://bad", HTTP: http.DefaultClient, Token: tok},
 		"status":   {Endpoint: serve(500, "").URL, HTTP: http.DefaultClient, Token: tok},
 		"decode":   {Endpoint: serve(200, "{").URL, HTTP: http.DefaultClient, Token: tok},
-		"missing":  {Endpoint: serve(200, `{"data":{"repository":null}}`).URL, HTTP: http.DefaultClient, Token: tok},
 	}
 	down := serve(200, "")
 	down.Close()
 	cases["network"] = &github.Client{Endpoint: down.URL, HTTP: http.DefaultClient, Token: tok}
 	for name, c := range cases {
-		_, _, err := c.FetchPRs(ctx, "k", "b", github.FetchOptions{})
+		_, err := c.FetchPRs(ctx, github.FetchOptions{})
 		assert.Error(t, err, "%s: expected an error", name)
 	}
 }
@@ -143,14 +136,14 @@ func TestFetchFailures(t *testing.T) {
 func TestFetchMaxAndCIStates(t *testing.T) {
 	node := func(n int, state string) string {
 		return `{"number":` + string(rune('0'+n)) + `,"state":"OPEN","mergeable":"MERGEABLE","createdAt":"2026-12-18T01:00:00Z","updatedAt":"2026-12-18T01:00:00Z",
-"commits":{"nodes":[{"commit":{"message":"m","statusCheckRollup":{"state":"` + state + `"}}}]}}`
+"commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"` + state + `"}}}]}}`
 	}
-	body := `{"data":{"viewer":{"login":"v"},"repository":{"pullRequests":{"pageInfo":{"hasNextPage":true},"nodes":[` +
-		node(1, "SUCCESS") + `,` + node(2, "PENDING") + `,` + node(3, "ERROR") + `]}}}}`
+	body := `{"data":{"search":{"pageInfo":{"hasNextPage":true},"nodes":[` +
+		node(1, "SUCCESS") + `,` + node(2, "PENDING") + `,` + node(3, "ERROR") + `]}}}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, body) }))
 	defer srv.Close()
 	c := &github.Client{Endpoint: srv.URL, HTTP: srv.Client(), Token: func(context.Context) (string, error) { return "tok", nil }}
-	prs, _, err := c.FetchPRs(t.Context(), "k", "b", github.FetchOptions{Max: 2})
+	prs, err := c.FetchPRs(t.Context(), github.FetchOptions{Max: 2})
 	require.NoError(t, err, "got %+v", prs)
 	require.Len(t, prs, 2, "got %+v %v", prs, err)
 	require.Equal(t, "success", prs[0].CIState, "got %+v %v", prs, err)
