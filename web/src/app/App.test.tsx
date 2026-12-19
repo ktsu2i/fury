@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, within, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { it, expect, vi } from "vitest";
@@ -254,7 +254,7 @@ it("shows PRs with an empty task tree and refreshes on request", async () => {
   expect(post).toHaveBeenCalledWith("/api/refresh", {});
 });
 it("asks for the PRs of the repository the page was opened on", async () => {
-  history.replaceState(null, "", "/?repo=org/elsewhere");
+  history.replaceState(null, "", "/?q=repo:org/elsewhere");
   try {
     const { user, fetch, state } = mount();
     state.prs = [{ ...pr, repo: "org/elsewhere", title: "Elsewhere" }];
@@ -264,6 +264,32 @@ it("asks for the PRs of the repository the page was opened on", async () => {
   } finally {
     history.replaceState(null, "", "/");
   }
+});
+it("keeps the page, its filters and the search in the URL", async () => {
+  history.replaceState(null, "", "/tasks?q=type:bug repo:org/app");
+  const { user } = mount();
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs"));
+  expect(screen.getByLabelText("Filter by type")).toHaveValue("bug");
+  expect(screen.getByLabelText("Repository")).toHaveValue("org/app");
+  const url = () => decodeURIComponent(location.pathname + location.search).replaceAll("+", " ");
+  await user.selectOptions(screen.getByLabelText("Filter by priority"), "high");
+  expect(url()).toBe("/tasks?q=type:bug priority:high repo:org/app");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tasks");
+  await user.type(screen.getByRole("searchbox"), "fix status:todo");
+  expect(url()).toBe('/tasks?q=type:bug priority:high repo:org/app fix "status:todo"');
+  await user.click(button(/Pull Requests/));
+  expect(url()).toBe('/pulls?q=repo:org/app fix "status:todo"');
+  await user.clear(screen.getByRole("searchbox"));
+  await user.selectOptions(screen.getByLabelText("Repository"), "");
+  expect(url()).toBe("/pulls");
+  await user.click(button("Bugs"));
+  expect(url()).toBe("/tasks?q=type:bug");
+  await user.click(button(/^Tasks/));
+  expect(url()).toBe("/tasks");
+  act(() => history.back());
+  await waitFor(() => expect(button("Bugs")).toHaveAttribute("aria-current", "true"));
+  act(() => history.back());
+  await waitFor(() => expect(button(/Pull Requests/)).toHaveAttribute("aria-current", "true"));
 });
 it("accepts and dismisses from the selection bar, the detail pane and keys", async () => {
   const { user, post } = mount();

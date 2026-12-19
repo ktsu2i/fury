@@ -6,7 +6,7 @@ import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
 import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
-import { fromView, taskQuery } from "./query";
+import { taskQuery } from "./query";
 import { DetailsToggle } from "../../ui/DetailsToggle";
 import { SelectionBar } from "./SelectionBar";
 import { StatusMark, statusColor } from "./status";
@@ -20,14 +20,13 @@ import { useTaskKeys } from "./useTaskKeys";
 
 const days = ["Today", "Yesterday", "This week", "Earlier"];
 
-/**
- * Mount it anew for each visit, so a visit starts unfiltered (or with the
- * view's terms) and with nothing selected.
- */
+/** Mount it anew for each visit, so a visit starts with nothing selected. */
 export function TasksPage({
   inbox,
   heading,
-  view,
+  rest,
+  filters,
+  onFilters,
   cfg,
   repo,
   search,
@@ -40,7 +39,9 @@ export function TasksPage({
 }: {
   inbox: boolean;
   heading: string;
-  view: string;
+  rest: string;
+  filters: Record<string, string>;
+  onFilters: (filters: Record<string, string>) => void;
   cfg?: Config;
   repo: string;
   search: string;
@@ -51,9 +52,6 @@ export function TasksPage({
   error?: Error | null;
   onEdit: (task: Task) => void;
 }) {
-  const [filters, setFilters] = useState<Record<string, string>>(() =>
-    view && cfg ? fromView(view, cfg).filters : {},
-  );
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [sort, setSort] = useState(savedSort);
   const [selected, setSelected] = useState<string[]>([]);
@@ -71,7 +69,7 @@ export function TasksPage({
   const filtered = Object.values(filters).some(Boolean);
   const q = taskQuery({
     inbox,
-    view: cfg ? fromView(view, cfg).rest : "",
+    view: rest,
     filters,
     search,
   });
@@ -157,7 +155,7 @@ export function TasksPage({
           repoFilter={repoFilter}
           filters={filters}
           onChange={(f) => {
-            setFilters(f);
+            onFilters(f);
             setSelected([]);
             setActive("");
             setOpen(false);

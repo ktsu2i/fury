@@ -42,7 +42,7 @@ export function Sidebar({
   search: string;
   onSearch: (search: string) => void;
   onNew: () => void;
-  onNavigate: (page: Page, view?: string) => void;
+  onNavigate: (page: Page, query?: string) => void;
   editing: boolean;
 }) {
   const box = useRef<HTMLInputElement>(null);
@@ -124,7 +124,7 @@ export function Sidebar({
           className={nav}
           title={v.query}
           aria-current={page === "Tasks" && view === v.name}
-          onClick={() => onNavigate("Tasks", v.name)}
+          onClick={() => onNavigate("Tasks", v.query)}
         >
           <Icon d={icons.view} />
           <span className="flex-1">{v.name}</span>
