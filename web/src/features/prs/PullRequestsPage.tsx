@@ -12,9 +12,7 @@ const groups: Record<string, [string, string]> = {
   ready_to_merge: ["Ready to merge", "var(--color-gh-success)"],
   needs_my_review: ["Needs my review", "var(--color-gh-accent)"],
   needs_fixes: ["Needs fixes", "var(--color-gh-danger)"],
-  // Gray, not GitHub's yellow for pending checks, so it stays apart from the
-  // merge queue; the row's CI icon still shows yellow.
-  waiting_for_ci: ["Waiting for CI", "var(--color-mute)"],
+  waiting_for_ci: ["Waiting for CI", "var(--color-gh-attention)"],
   queued_to_merge: ["Queued to merge", "var(--color-gh-attention)"],
   draft: ["Draft", "var(--color-gh-neutral)"],
 };
