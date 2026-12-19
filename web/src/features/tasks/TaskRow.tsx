@@ -54,7 +54,7 @@ export function TaskRow({
         <span className="w-20 flex-none truncate text-right text-[13px] text-mute" title={t.repo}>
           {short(t.repo)}
         </span>
-        <span className="w-[72px] flex-none text-right text-[13px] text-mute max-sm:hidden">
+        <span className="w-24 flex-none text-right text-[13px] whitespace-nowrap text-mute max-sm:hidden">
           {ago(t.updated_at)}
         </span>
       </button>
