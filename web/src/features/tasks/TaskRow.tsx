@@ -40,7 +40,13 @@ export function TaskRow({
         <span className="w-[72px] flex-none font-mono text-[13px] text-mute">{t.id}</span>
         {/* Long titles wrap rather than hide their end. */}
         <span className="min-w-0 flex-1 leading-5 wrap-break-word">{t.title}</span>
-        <span className="flex flex-none gap-1.5 max-md:hidden">
+        {/* Side by side, several labels squeeze the title into a narrow column. */}
+        <span
+          className={
+            "flex flex-none gap-1.5 max-md:hidden" +
+            ((t.labels?.length ?? 0) >= 3 ? " flex-col items-end gap-1" : "")
+          }
+        >
           {t.labels?.map((l) => (
             <LabelChip key={l} label={l} />
           ))}
