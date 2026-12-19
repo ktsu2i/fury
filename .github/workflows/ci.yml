@@ -87,24 +87,20 @@ jobs:
           go-version-file: go.mod
 
       - name: Set up Node.js and pnpm (mise.toml)
-        if: ${{ hashFiles('web/package.json') != '' }}
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.3
           install_args: node pnpm
 
       - name: Build frontend
-        if: ${{ hashFiles('web/package.json') != '' }}
         working-directory: web
         run: pnpm install --frozen-lockfile && pnpm build
 
       - name: Lint, format check and knip frontend
-        if: ${{ hashFiles('web/package.json') != '' }}
         working-directory: web
         run: pnpm lint && pnpm fmt:check && pnpm knip
 
       - name: Test frontend (100% coverage)
-        if: ${{ hashFiles('web/package.json') != '' }}
         working-directory: web
         run: pnpm coverage
 
