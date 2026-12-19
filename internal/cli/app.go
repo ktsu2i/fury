@@ -211,7 +211,7 @@ Task directory %s
 %s
 ~~~
 
-Use --repo owner/name or --all-repos for lists. Status values are inbox, todo, in-progress, in-review, done and dismissed. Search titles, bodies and notes with -q. Include closed tasks with is:open,closed. Git synchronization is manual. Reads skip task files they cannot parse with a warning on stderr; writes refuse until fury doctor passes.
+Use --repo owner/name or --all-repos for lists. Status values are inbox, todo, in-progress, in-review, done and dismissed. Search titles, bodies and notes with -q. Include closed tasks with is:open,closed. Git synchronization is manual.
 
 ~~~sh
 fury task create 'Title' --status todo
