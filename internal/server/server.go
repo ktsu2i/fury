@@ -1,6 +1,3 @@
-// Package server serves the HTTP API, server-sent events and the SPA for
-// fury browser. It listens on 127.0.0.1 only and checks the Host header so
-// that a web page cannot reach the API through DNS rebinding.
 package server
 
 import (
@@ -58,6 +55,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/", s.serveSPA)
 }
 
+// Checking Host keeps a web page from reaching the API through DNS rebinding.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !s.allowedHost(r.Host) {
 		http.Error(w, "forbidden host", http.StatusForbidden)

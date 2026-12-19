@@ -1,4 +1,3 @@
-// Package service manages the Markdown working tree shared by both clients.
 package service
 
 import (

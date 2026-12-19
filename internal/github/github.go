@@ -1,7 +1,3 @@
-// Package github fetches the open pull requests assigned to the
-// authenticated user from the GitHub GraphQL API.
-// Authentication is left to the gh CLI: the token comes from `gh auth token`
-// (or GH_TOKEN / GITHUB_TOKEN), read once per process.
 package github
 
 import (

@@ -1,5 +1,3 @@
-// Package output renders tasks and other records in fury's output formats:
-// text for people, compact (one line per record) for Agents, JSON, and Markdown.
 package output
 
 import (

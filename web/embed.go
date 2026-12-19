@@ -1,6 +1,3 @@
-// Package web embeds the built frontend (web/dist). A build without
-// `pnpm build` (for example go install) carries only a placeholder, and
-// fury browser says so.
 package web
 
 import (
