@@ -23,7 +23,7 @@ mise run build               # builds the Web UI and bin/fury
 
 ## Run the relevant checks
 
-CI runs these, so run the ones for what you changed before opening a pull request.
+CI runs these, so run the ones for what you changed before opening a pull request. `mise run check` runs all of them except the workflow lock (`mise run lint` alone skips the tests).
 
 | Change | Commands |
 | --- | --- |
