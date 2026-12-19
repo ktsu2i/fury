@@ -211,7 +211,7 @@ it("creates, edits and annotates tasks", async () => {
   await ready();
   expect(post).toHaveBeenLastCalledWith(
     "/api/edit",
-    expect.objectContaining({ checklist: { index: 0, checked: true } }),
+    expect.objectContaining({ checklist: { line: 1, checked: true } }),
   );
   await user.selectOptions(screen.getByLabelText("Priority"), "low");
   await ready();

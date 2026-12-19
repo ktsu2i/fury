@@ -23,7 +23,7 @@ func TestInvalidTasks(t *testing.T) {
 	}
 	a := create(t, s, "First")
 	for _, e := range []service.Edit{
-		{IDs: []string{"1"}, Title: new("")}, {IDs: []string{"1"}, Status: "bad"}, {IDs: []string{"1"}, Priority: "none"}, {IDs: []string{"1"}, Checklist: &service.Checklist{Index: 2}}, {IDs: []string{"x"}}, {IDs: []string{""}}, {}, {IDs: []string{"1", "2"}, Title: new("both")},
+		{IDs: []string{"1"}, Title: new("")}, {IDs: []string{"1"}, Status: "bad"}, {IDs: []string{"1"}, Priority: "none"}, {IDs: []string{"1"}, Checklist: &service.Checklist{Line: 99}}, {IDs: []string{"x"}}, {IDs: []string{""}}, {}, {IDs: []string{"1", "2"}, Title: new("both")},
 	} {
 		_, err := s.Edit(e)
 		require.ErrorIs(t, err, service.ErrInvalid)
