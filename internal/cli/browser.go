@@ -65,7 +65,7 @@ Pull requests refresh on demand.`,
 			ln, err := listen("tcp", addr)
 			if err != nil {
 				if isFury(ctx, base) {
-					fmt.Fprintf(a.stdout, "fury is already running at %s\n", p.cyan(base+page))
+					fmt.Fprintf(a.stdout, "🤐 fury is already running at %s\n", p.cyan(base+page))
 					if !noOpen {
 						return openBrowser(ctx, base+page)
 					}
@@ -95,12 +95,12 @@ Pull requests refresh on demand.`,
 			started := time.Now()
 			writeBanner(a.stdout, p, svc, r.FullName, base+page)
 			if noOpen {
-				fmt.Fprintf(a.stdout, "  %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
+				fmt.Fprintf(a.stdout, "  👉 %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
 			} else if err := openBrowser(ctx, base+page); err != nil {
 				fmt.Fprintf(a.stderr, "  %s Could not open the browser: %v\n", newPalette(a.stderr).yellow("!"), err)
-				fmt.Fprintf(a.stdout, "  %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
+				fmt.Fprintf(a.stdout, "  👉 %s\n", p.dim("Open the URL above · Ctrl+C to stop"))
 			} else {
-				fmt.Fprintf(a.stdout, "  %s %s\n", p.green("✓"), p.dim("Opened in your browser · Ctrl+C to stop"))
+				fmt.Fprintf(a.stdout, "  ✨ %s\n", p.dim("Opened in your browser · Ctrl+C to stop"))
 			}
 			select {
 			case <-ctx.Done():
@@ -112,7 +112,7 @@ Pull requests refresh on demand.`,
 			shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
 			err = hs.Shutdown(shutdown)
-			fmt.Fprintf(a.stdout, "\n  %s\n", p.dim("Stopped after "+time.Since(started).Round(time.Second).String()))
+			fmt.Fprintf(a.stdout, "\n  %s\n", "👋 "+p.dim("Stopped after "+time.Since(started).Round(time.Second).String()))
 			return err
 		},
 	}
@@ -132,9 +132,9 @@ func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 	if ts, err := svc.List(service.Filter{Repo: repo}); err == nil {
 		tasks = fmt.Sprintf("%d open · %s", len(ts), tasks)
 	}
-	fmt.Fprintf(w, "\n  %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
-	for _, row := range [][2]string{{"url", p.cyan(u)}, {"scope", scope}, {"tasks", tasks}} {
-		fmt.Fprintf(w, "  %s %s\n", p.dim(fmt.Sprintf("%-6s", row[0])), row[1])
+	fmt.Fprintf(w, "\n  🤐 %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
+	for _, row := range [][3]string{{"🔗", "url", p.cyan(u)}, {"📦", "scope", scope}, {"📝", "tasks", tasks}} {
+		fmt.Fprintf(w, "  %s %s %s\n", row[0], p.dim(fmt.Sprintf("%-6s", row[1])), row[2])
 	}
 	fmt.Fprintln(w)
 }

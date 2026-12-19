@@ -28,7 +28,7 @@ func PaletteOn(w io.Writer) bool { return newPalette(w).on }
 // Paint returns s in every style of a palette.
 func Paint(on bool, s string) []string {
 	p := palette{on}
-	return []string{p.bold(s), p.dim(s), p.cyan(s), p.green(s), p.yellow(s), p.red(s)}
+	return []string{p.bold(s), p.dim(s), p.cyan(s), p.yellow(s), p.red(s)}
 }
 
 func NewLogHandler(w io.Writer, l slog.Leveler) slog.Handler { return newLogHandler(w, l) }

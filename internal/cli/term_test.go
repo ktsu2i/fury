@@ -37,10 +37,10 @@ func TestPalette(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	assert.False(t, cli.PaletteOn(tty), "NO_COLOR")
 
-	assert.Equal(t, []string{"x", "x", "x", "x", "x", "x"}, cli.Paint(false, "x"))
+	assert.Equal(t, []string{"x", "x", "x", "x", "x"}, cli.Paint(false, "x"))
 	assert.Equal(t, []string{
 		"\x1b[1mx\x1b[0m", "\x1b[2mx\x1b[0m", "\x1b[36mx\x1b[0m",
-		"\x1b[32mx\x1b[0m", "\x1b[33mx\x1b[0m", "\x1b[31mx\x1b[0m",
+		"\x1b[33mx\x1b[0m", "\x1b[31mx\x1b[0m",
 	}, cli.Paint(true, "x"))
 }
 
