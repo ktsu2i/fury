@@ -55,8 +55,6 @@ fury agent-guide                               # print the CLI and settings for 
 
 Task statuses are inbox, todo, in-progress, in-review, done and dismissed.
 
-When a task file cannot be read, `fury task list`, `fury task view` and the Web UI skip it with a warning and show the rest. Creating or editing tasks refuses until `fury doctor` passes.
-
 ## fury.yaml
 
 `fury init` creates `fury.yaml` at the root of the task repository. It configures every repository fury manages.

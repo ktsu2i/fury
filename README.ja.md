@@ -55,8 +55,6 @@ fury agent-guide                               # コーディングエージェ�
 
 タスクのステータスは inbox、todo、in-progress、in-review、done、dismissed です。
 
-読み込めないタスクファイルがあっても、`fury task list`、`fury task view`、Web UI はそのファイルを警告付きで飛ばし、残りのタスクを表示します。タスクの作成と編集は `fury doctor` が通るまで拒否されます。
-
 ## fury.yaml
 
 `fury init` がタスク用リポジトリの直下に `fury.yaml` を作ります。fury が管理するすべてのリポジトリの設定をここに書きます。
