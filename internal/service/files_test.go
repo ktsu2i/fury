@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -185,14 +186,14 @@ func TestSaveFailures(t *testing.T) {
 	create(t, s, "First")
 	e := service.Edit{IDs: []string{"1"}, Priority: "high"}
 	t.Run("encode", func(t *testing.T) {
-		replace(t, service.MarshalHeader, func(any) ([]byte, error) { return nil, os.ErrInvalid })
+		replace(t, service.MarshalHeader, func(any, ...yaml.EncodeOption) ([]byte, error) { return nil, os.ErrInvalid })
 		_, err := s.Create(in)
 		require.Error(t, err)
 		_, err = s.Edit(e)
 		require.Error(t, err)
 	})
 	t.Run("bad header", func(t *testing.T) {
-		replace(t, service.MarshalHeader, func(any) ([]byte, error) { return []byte("invalid\n"), nil })
+		replace(t, service.MarshalHeader, func(any, ...yaml.EncodeOption) ([]byte, error) { return []byte("invalid\n"), nil })
 		_, err := s.Edit(e)
 		require.Error(t, err)
 	})

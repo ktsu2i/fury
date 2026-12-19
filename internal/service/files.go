@@ -9,13 +9,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/goccy/go-yaml"
 	"github.com/gofrs/flock"
-	"go.yaml.in/yaml/v3"
 
 	"github.com/ktsu2i/fury/internal/config"
 	"github.com/ktsu2i/fury/internal/domain"
@@ -24,7 +25,7 @@ import (
 
 // File operations that can fail after a successful scan.
 var (
-	marshalHeader = yaml.Marshal
+	marshalHeader = yaml.MarshalWithOptions
 	writeTemp     = (*os.File).Write
 	publishNew    = os.Link
 )
@@ -72,21 +73,38 @@ func (s *Service) lock() (func(), error) {
 
 type document struct {
 	Task
-	raw    []byte
-	marker string
+	raw      []byte
+	marker   string
+	comments yaml.CommentMap
 }
+
+// headerKeys are the YAML keys Task stores in its own fields. The decoder
+// also copies them into the inline Extra map, so parse removes them there.
+var headerKeys = func() []string {
+	var keys []string
+	for field := range reflect.TypeFor[Task]().Fields() {
+		name, _, _ := strings.Cut(field.Tag.Get("yaml"), ",")
+		if name != "" && name != "-" {
+			keys = append(keys, name)
+		}
+	}
+	return keys
+}()
 
 var delimiter = regexp.MustCompile(`(?m)^---\r?(?:\n|$)`)
 var notesLine = regexp.MustCompile(`(?m)^<!-- fury:notes -->\r?(?:\n|$)`)
 
 func parse(data []byte) (document, error) {
-	d := document{raw: data}
+	d := document{raw: data, comments: yaml.CommentMap{}}
 	matches := delimiter.FindAllIndex(data, 2)
 	if len(matches) != 2 || matches[0][0] != 0 {
 		return d, errors.New("expected YAML between --- lines")
 	}
-	if err := yaml.Unmarshal(data[matches[0][1]:matches[1][0]], &d.Task); err != nil {
+	if err := yaml.UnmarshalWithOptions(data[matches[0][1]:matches[1][0]], &d.Task, yaml.CommentToMap(d.comments)); err != nil {
 		return d, err
+	}
+	for _, key := range headerKeys {
+		delete(d.Extra, key)
 	}
 	id, err := domain.ParseTaskID(d.ID)
 	if err != nil || domain.FormatTaskID(id) != d.ID {
@@ -108,7 +126,7 @@ func parse(data []byte) (document, error) {
 }
 
 func (d document) render() ([]byte, error) {
-	front, err := marshalHeader(d.Task)
+	front, err := marshalHeader(d.Task, yaml.WithComment(d.comments))
 	if err != nil {
 		return nil, err
 	}
