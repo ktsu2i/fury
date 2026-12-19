@@ -18,8 +18,6 @@ linters:
     - nolintlint
     - perfsprint
     - revive
-    - rowserrcheck
-    - sqlclosecheck
     - testifylint
     - testpackage
     - unconvert
@@ -29,8 +27,8 @@ linters:
     - wastedassign
   settings:
     depguard:
-      # Dependency direction: cmd/fury -> internal/cli -> server / service / ...
-      # -> query, store -> domain. Leaves import no other internal package.
+      # Dependency direction: cmd/fury -> internal/cli -> server / service
+      # -> config / query -> domain. Leaves import no other internal package.
       rules:
         cli-entry:
           list-mode: lax
