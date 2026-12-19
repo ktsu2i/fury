@@ -4,6 +4,7 @@ export type PR = {
   repo: string;
   number: number;
   title: string;
+  body: string;
   url: string;
   group: string;
   ci: string;

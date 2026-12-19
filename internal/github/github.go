@@ -18,6 +18,7 @@ type PR struct {
 	Repo           string // owner/name
 	Number         int64
 	Title          string
+	Body           string
 	URL            string
 	IsDraft        bool
 	InMergeQueue   bool
@@ -77,7 +78,7 @@ const prQuery = `query($q: String!, $cursor: String) {
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        number title url
+        number title body url
         repository { nameWithOwner }
         isDraft isInMergeQueue reviewDecision mergeable
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -102,6 +103,7 @@ type gqlResponse struct {
 type gqlPR struct {
 	Number         int64
 	Title          string
+	Body           string
 	URL            string
 	Repository     struct{ NameWithOwner string }
 	IsDraft        bool
@@ -154,7 +156,7 @@ func (c *Client) FetchPRs(ctx context.Context, opts FetchOptions) ([]PR, error) 
 
 func convert(n gqlPR) PR {
 	p := PR{
-		Repo: n.Repository.NameWithOwner, Number: n.Number, Title: n.Title, URL: n.URL,
+		Repo: n.Repository.NameWithOwner, Number: n.Number, Title: n.Title, Body: n.Body, URL: n.URL,
 		IsDraft: n.IsDraft, InMergeQueue: n.IsInMergeQueue, Mergeable: strings.ToLower(n.Mergeable), CIState: "none",
 	}
 	if n.ReviewDecision != nil {
