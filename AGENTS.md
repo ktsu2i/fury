@@ -61,6 +61,8 @@ the API only.
   `t.Error` / `t.Fatal` (forbidigo).
 - `//nolint` needs a specific linter and an explanation.
 - Every package has a `// Package ...` doc comment saying what it owns.
+- Write a comment only to say why. Leave out anything the code already
+  shows, such as what a function does or what a name means.
 - GitHub Actions are pinned to commit SHAs with a version comment. After
   changing a `uses:` line, run `gh actions-lock --no-narrow` and commit
   `.github/workflows/actions.lock`. After changing a tool version in
