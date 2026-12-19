@@ -65,7 +65,7 @@ Pull requests refresh on demand.`,
 			ln, err := listen("tcp", addr)
 			if err != nil {
 				if isFury(ctx, base) {
-					fmt.Fprintf(a.stdout, "🤐 fury is already running at %s\n", p.cyan(base+page))
+					fmt.Fprintf(a.stdout, "⚡ fury is already running at %s\n", p.cyan(base+page))
 					if !noOpen {
 						return openBrowser(ctx, base+page)
 					}
@@ -132,7 +132,7 @@ func writeBanner(w io.Writer, p palette, svc *service.Service, repo, u string) {
 	if ts, err := svc.List(service.Filter{Repo: repo}); err == nil {
 		tasks = fmt.Sprintf("%d open · %s", len(ts), tasks)
 	}
-	fmt.Fprintf(w, "\n  🤐 %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
+	fmt.Fprintf(w, "\n  ⚡ %s %s %s\n\n", p.bold("fury"), p.dim(Version), p.dim("· Web UI"))
 	for _, row := range [][3]string{{"🔗", "url", p.cyan(u)}, {"📦", "scope", scope}, {"📝", "tasks", tasks}} {
 		fmt.Fprintf(w, "  %s %s %s\n", row[0], p.dim(fmt.Sprintf("%-6s", row[1])), row[2])
 	}
