@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { hue } from "../../lib/color";
-import { readable, short, title } from "../../lib/format";
+import { readable, repoWidth, short, title } from "../../lib/format";
 import { isShortcut } from "../../lib/keys";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
@@ -90,6 +90,7 @@ export function PullRequestsPage({
   const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).toSorted(
     ([a], [b]) => rank(a) - rank(b),
   );
+  const width = repoWidth(items.map((p) => p.repo));
   const shown = buckets.flatMap(([, rows]) => rows!);
   const pr = items.find((p) => p.url === url) ?? shown[0];
   const pane = open && pr;
@@ -139,6 +140,13 @@ export function PullRequestsPage({
                     setOpen(true);
                   }}
                 >
+                  <span
+                    className="flex-none text-[13px] leading-5 wrap-break-word text-mute"
+                    style={{ width }}
+                    title={p.repo}
+                  >
+                    {short(p.repo)}
+                  </span>
                   <span className="w-12 flex-none font-mono text-[13px] text-mute">
                     #{p.number}
                   </span>
@@ -146,12 +154,6 @@ export function PullRequestsPage({
                   {p.mergeable === "conflicting" && (
                     <Chip tone="var(--color-gh-danger)">conflicting</Chip>
                   )}
-                  <span
-                    className="max-w-40 flex-none text-right text-[13px] leading-5 wrap-break-word text-mute"
-                    title={p.repo}
-                  >
-                    {short(p.repo)}
-                  </span>
                   <CI state={p.ci} />
                 </button>
               ))}
