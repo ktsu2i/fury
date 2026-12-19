@@ -120,6 +120,22 @@ export const tasks = (): Task[] => [
     priority: "low",
     labels: ["type:feature"],
   }),
+  // Long titles, to see how the list wraps them.
+  task(11, 25, {
+    title:
+      "Investigate why the nightly export job sometimes writes duplicate rows to the analytics warehouse after a retry, and make the retry idempotent",
+    repo: "acme/app",
+    status: "inbox",
+    priority: "high",
+    labels: ["type:bug", "area:api"],
+  }),
+  task(12, 120, {
+    title:
+      "Rework the onboarding flow so that new members can connect their repositories, pick a default view and invite teammates without leaving the first screen",
+    repo: "acme/web",
+    status: "todo",
+    labels: ["type:feature", "area:ui"],
+  }),
 ];
 
 const pr = (
