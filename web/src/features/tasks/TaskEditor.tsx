@@ -1,7 +1,9 @@
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { Write } from "../../lib/api";
+import { submitOnModEnter } from "../../lib/keys";
 import { css } from "../../ui/css";
+import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
 import { LabelToggles } from "./labels";
 import { patch, type Task } from "./tasks";
@@ -39,6 +41,7 @@ export function TaskEditor({
           </Dialog.Title>
           <form
             className="flex flex-col gap-3"
+            onKeyDown={submitOnModEnter}
             onSubmit={(e) => {
               e.preventDefault();
               const fields = Object.fromEntries(new FormData(e.currentTarget));
@@ -121,8 +124,13 @@ export function TaskEditor({
                   Cancel
                 </button>
               </Dialog.Close>
-              <button className={css.btn + " " + css.primary} disabled={busy}>
-                {task ? "Save changes" : "Create task"}
+              <button
+                type="submit"
+                aria-keyshortcuts="Meta+Enter Control+Enter"
+                className={css.btn + " " + css.primary}
+                disabled={busy}
+              >
+                {task ? "Save changes" : "Create task"} <Kbd dark>⌘↵</Kbd>
               </button>
             </footer>
           </form>
