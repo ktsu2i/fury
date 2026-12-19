@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/ktsu2i/fury/internal/domain"
 	"github.com/ktsu2i/fury/internal/service"
 )
 
@@ -58,7 +59,7 @@ func Tasks(w io.Writer, f Format, ts []service.Task, showRepo bool) error {
 		return nil
 	case MD:
 		for _, t := range ts {
-			meta := []string{t.Status, t.Priority}
+			meta := []string{Status(t), t.Priority}
 			if showRepo {
 				meta = append([]string{t.Repository}, meta...)
 			}
@@ -78,15 +79,14 @@ func Tasks(w io.Writer, f Format, ts []service.Task, showRepo bool) error {
 	}
 	fmt.Fprintln(tw, head)
 	for _, t := range ts {
-
 		labels := strings.Join(t.Labels, ",")
 		if labels == "" {
 			labels = "-"
 		}
 		if showRepo {
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", t.ID, t.Repository, t.Status, t.Priority, labels, t.Title)
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", t.ID, t.Repository, Status(t), t.Priority, labels, t.Title)
 		} else {
-			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", t.ID, t.Status, t.Priority, labels, t.Title)
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", t.ID, Status(t), t.Priority, labels, t.Title)
 		}
 	}
 	return tw.Flush()
@@ -98,9 +98,11 @@ func CompactTask(t service.Task, showRepo bool) string {
 	if showRepo {
 		b.WriteString(" " + t.Repository)
 	}
-	b.WriteString(" " + t.Status + "/" + t.Priority + " " + t.Title)
+	b.WriteString(" " + Status(t) + "/" + t.Priority + " " + t.Title)
 	if len(t.Labels) > 0 {
 		b.WriteString(" (" + strings.Join(t.Labels, ", ") + ")")
 	}
 	return b.String()
 }
+
+func Status(t service.Task) string { return domain.Status(t.Status).Display() }

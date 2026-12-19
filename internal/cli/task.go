@@ -94,7 +94,7 @@ func newView(a *app) *cobra.Command {
 		case output.MD:
 			fmt.Fprint(a.stdout, "# ")
 		}
-		fmt.Fprintf(a.stdout, "%s  %s\n%s · %s · %s · %s\nCreated %s · Updated %s\n\n%s\n", t.ID, t.Title, t.Repository, t.Status, t.Priority, strings.Join(t.Labels, ", "), t.CreatedAt, t.UpdatedAt, t.Body)
+		fmt.Fprintf(a.stdout, "%s  %s\n%s · %s · %s · %s\nCreated %s · Updated %s\n\n%s\n", t.ID, t.Title, t.Repository, output.Status(t), t.Priority, strings.Join(t.Labels, ", "), t.CreatedAt, t.UpdatedAt, t.Body)
 		if t.Notes != "" {
 			fmt.Fprintln(a.stdout, "## Notes\n\n"+t.Notes)
 		}
