@@ -13,9 +13,9 @@ export function Markdown({
 }) {
   let box = 0;
   const components: Components = {
-    h1: (p) => <h3 className="mt-1.5 text-sm font-semibold text-ink-strong" {...p} />,
-    h2: (p) => <h3 className="mt-1.5 text-sm font-semibold text-ink-strong" {...p} />,
-    h3: (p) => <h3 className="mt-1.5 text-sm font-semibold text-ink-strong" {...p} />,
+    h1: (p) => <h3 className="mt-1.5 text-[15px] font-semibold text-ink-strong" {...p} />,
+    h2: (p) => <h3 className="mt-1.5 text-[15px] font-semibold text-ink-strong" {...p} />,
+    h3: (p) => <h3 className="mt-1.5 text-[15px] font-semibold text-ink-strong" {...p} />,
     p: (p) => <p className="m-0" {...p} />,
     ul: ({ className, ...p }) => (
       <ul
@@ -36,7 +36,7 @@ export function Markdown({
     ),
     a: (p) => <a target="_blank" rel="noreferrer" className="text-accent underline" {...p} />,
     code: ({ className, ...p }) => (
-      <code className={"font-mono text-[12.5px] text-ink-soft " + (className ?? "")} {...p} />
+      <code className={"font-mono text-[13.5px] text-ink-soft " + (className ?? "")} {...p} />
     ),
     pre: (p) => (
       <pre className="m-0 overflow-x-auto rounded-md border border-line bg-panel p-3" {...p} />
@@ -56,7 +56,7 @@ export function Markdown({
     },
   };
   return (
-    <div className="flex flex-col gap-2.5 text-sm leading-[1.7] text-ink-body">
+    <div className="flex flex-col gap-2.5 text-[15px] leading-[1.7] text-ink-body">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {text}
       </ReactMarkdown>

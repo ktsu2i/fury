@@ -29,7 +29,7 @@ export function TaskRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[13.5px] text-ink shadow-none outline-none focus-visible:bg-active"
+        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[14.5px] text-ink shadow-none outline-none focus-visible:bg-active"
       >
         {!checkbox && (
           <span role="img" aria-label={title(t.status)} className="flex">
@@ -37,7 +37,7 @@ export function TaskRow({
           </span>
         )}
         <Priority value={t.priority} />
-        <span className="w-[72px] flex-none font-mono text-xs text-mute">{t.id}</span>
+        <span className="w-[72px] flex-none font-mono text-[13px] text-mute">{t.id}</span>
         {/* Long titles wrap rather than hide their end. */}
         <span className="min-w-0 flex-1 leading-5 wrap-break-word">{t.title}</span>
         <span className="flex flex-none gap-1.5 max-md:hidden">
@@ -45,10 +45,10 @@ export function TaskRow({
             <LabelChip key={l} label={l} />
           ))}
         </span>
-        <span className="w-20 flex-none truncate text-right text-xs text-mute" title={t.repo}>
+        <span className="w-20 flex-none truncate text-right text-[13px] text-mute" title={t.repo}>
           {short(t.repo)}
         </span>
-        <span className="w-[72px] flex-none text-right text-xs text-mute max-sm:hidden">
+        <span className="w-[72px] flex-none text-right text-[13px] text-mute max-sm:hidden">
           {ago(t.updated_at)}
         </span>
       </button>

@@ -14,8 +14,8 @@ const pages = [
 export type Page = (typeof pages)[number][0];
 
 const nav =
-  "flex h-[30px] w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
-const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[11.5px] font-medium text-mute max-lg:hidden";
+  "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[14px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
+const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[12.5px] font-medium text-mute max-lg:hidden";
 const shortcuts = [
   ["A", "Accept"],
   ["X", "Dismiss"],
@@ -63,7 +63,7 @@ export function Sidebar({
       aria-label="fury"
       className="flex min-h-0 flex-col gap-0.5 overflow-auto border-line bg-side px-2.5 py-3.5 max-lg:flex-row max-lg:flex-wrap max-lg:items-center max-lg:border-b lg:border-r"
     >
-      <div className="flex items-center gap-2.5 px-2.5 pt-0.5 pb-3.5 text-sm font-semibold text-ink-strong max-lg:pb-0.5">
+      <div className="flex items-center gap-2.5 px-2.5 pt-0.5 pb-3.5 text-[15px] font-semibold text-ink-strong max-lg:pb-0.5">
         <img width="24" height="24" src="/favicon.svg" alt="" />
         <span className="flex-1">fury</span>
         <button
@@ -77,7 +77,7 @@ export function Sidebar({
         </button>
       </div>
       <div className="mb-3.5 flex gap-1.5 max-lg:mb-0">
-        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[13px] text-mute transition-colors focus-within:border-ring focus-within:bg-raised focus-within:ring-2 focus-within:ring-halo">
+        <label className="flex h-8 min-w-0 flex-1 cursor-text items-center gap-2 rounded-[7px] border border-line bg-panel px-3 text-[14px] text-mute transition-colors focus-within:border-ring focus-within:bg-raised focus-within:ring-2 focus-within:ring-halo">
           <Icon d={icons.search} />
           <input
             ref={box}
@@ -113,7 +113,7 @@ export function Sidebar({
         >
           <Icon d={d} />
           <span className="flex-1">{name}</span>
-          <span className="text-xs text-mute">{counts[name]}</span>
+          <span className="text-[13px] text-mute">{counts[name]}</span>
         </button>
       ))}
       {views.length ? <h2 className={heading}>Views</h2> : null}
@@ -130,7 +130,7 @@ export function Sidebar({
           <span className="flex-1">{v.name}</span>
         </button>
       ))}
-      <div className="mt-auto flex flex-col gap-1 border-t border-line px-2.5 pt-3 pb-0.5 text-xs leading-relaxed text-mute max-lg:hidden">
+      <div className="mt-auto flex flex-col gap-1 border-t border-line px-2.5 pt-3 pb-0.5 text-[13px] leading-relaxed text-mute max-lg:hidden">
         {!prs && (
           <dl className="m-0 mb-1 grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1">
             {shortcuts.map(([k, label]) => (

@@ -42,7 +42,7 @@ export function LabelToggles({
               aria-pressed={active}
               title={v.description}
               onClick={() => onToggle(name, active, g.single)}
-              className="inline-flex h-[22px] cursor-pointer items-center gap-[5px] rounded-full border border-dashed border-edge bg-transparent px-2 text-[11.5px] whitespace-nowrap text-mute hover:text-ink-soft aria-pressed:border-solid aria-pressed:border-edge-soft aria-pressed:text-ink-soft"
+              className="inline-flex h-6 cursor-pointer items-center gap-[5px] rounded-full border border-dashed border-edge bg-transparent px-2 text-[12.5px] whitespace-nowrap text-mute hover:text-ink-soft aria-pressed:border-solid aria-pressed:border-edge-soft aria-pressed:text-ink-soft"
             >
               <span
                 aria-hidden="true"
@@ -69,14 +69,14 @@ export function LabelPicker({
 }) {
   const [editing, setEditing] = useState(false);
   const small =
-    "inline-flex h-[22px] cursor-pointer items-center gap-1 rounded-full border border-edge-soft bg-transparent px-2 text-[11.5px] whitespace-nowrap text-mute hover:text-ink";
+    "inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border border-edge-soft bg-transparent px-2 text-[12.5px] whitespace-nowrap text-mute hover:text-ink";
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {labels.map((l) => (
           <span
             key={l}
-            className="inline-flex h-[22px] items-center gap-[5px] rounded-full border border-edge-soft pr-1 pl-2 text-[11.5px] whitespace-nowrap text-ink-soft"
+            className="inline-flex h-6 items-center gap-[5px] rounded-full border border-edge-soft pr-1 pl-2 text-[12.5px] whitespace-nowrap text-ink-soft"
           >
             <span
               aria-hidden="true"
@@ -104,7 +104,7 @@ export function LabelPicker({
             </button>
           </span>
         ))}
-        {!labels.length && !editing && <span className="text-[13px] text-mute">No labels</span>}
+        {!labels.length && !editing && <span className="text-[14px] text-mute">No labels</span>}
         <button
           type="button"
           aria-expanded={editing}

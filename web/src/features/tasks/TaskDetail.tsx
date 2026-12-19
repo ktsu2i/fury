@@ -32,7 +32,7 @@ export function TaskDetail({
   const updated = ago(t.updated_at);
   return (
     <article className={css.detail}>
-      <div className={css.bar + " px-6 text-[12.5px] text-mute"}>
+      <div className={css.bar + " px-6 text-[13.5px] text-mute"}>
         <span className="font-mono">{t.id}</span>
         <span>·</span>
         <span className="truncate">{short(t.repo)}</span>
@@ -87,9 +87,9 @@ export function TaskDetail({
         />
         <hr className="m-0 h-px border-0 bg-line" />
         <section aria-label="Notes" className="flex flex-col gap-2.5">
-          <h3 className="m-0 text-xs font-medium text-mute">Notes</h3>
+          <h3 className="m-0 text-[13px] font-medium text-mute">Notes</h3>
           {t.notes && (
-            <div className="rounded-lg border border-line bg-panel px-3.5 py-3 [&>div]:text-[13px]">
+            <div className="rounded-lg border border-line bg-panel px-3.5 py-3 [&>div]:text-[14px]">
               <Markdown text={t.notes} />
             </div>
           )}
@@ -107,7 +107,7 @@ export function TaskDetail({
               aria-label="Note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className={css.input + " resize-y text-[13px]"}
+              className={css.input + " resize-y text-[14px]"}
             />
             <div className="flex justify-end">
               <button
@@ -154,7 +154,7 @@ export function TaskDetail({
           </button>
         )}
         <span className="flex-1" />
-        <span className="flex items-center gap-1.5 text-xs text-mute">
+        <span className="flex items-center gap-1.5 text-[13px] text-mute">
           <Kbd>J</Kbd>
           <Kbd>K</Kbd>
           Navigate
