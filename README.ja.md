@@ -83,8 +83,6 @@ template: |                    # 本文なしで作ったタスクの本文
 
 編集したら `fury browser` を再起動してください。
 
-`auto_commit: true` で作るコミットは、`git commit` と同じく、Git の `commit.gpgSign` が true なら署名し、reflog に `commit:` の記録を残します。
-
 ## コントリビュート
 
 [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。脆弱性の報告は [SECURITY.md](SECURITY.md) を参照してください。

@@ -83,8 +83,6 @@ template: |                    # body for a new task created without one
 
 Restart `fury browser` after editing it.
 
-Like `git commit`, commits made with `auto_commit: true` are signed when Git's `commit.gpgSign` is true, and they leave `commit:` entries in the reflog.
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
