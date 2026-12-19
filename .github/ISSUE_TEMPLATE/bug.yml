@@ -1,0 +1,38 @@
+name: Bug report
+description: "A problem you ran into while using fury."
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do when you hit this?
+      description: "Bug reports are only for problems you ran into while using fury."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "The commands you ran or what you did in the Web UI, step by step. If it depends on your task repository, include the relevant part of fury.yaml and a task file with private details removed."
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead. Include error output; screenshots help for the Web UI.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: fury version
+      description: "Output of `fury --version`"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      description: "For example, macOS 26.2 or Ubuntu 26.04"
+    validations:
+      required: true
