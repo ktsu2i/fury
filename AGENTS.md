@@ -24,7 +24,7 @@ internal/domain     core types and rules; no I/O, imports no internal package
 internal/github     GitHub GraphQL client; a leaf, imports no internal package
 web/                React + Vite + Tailwind SPA, embedded by web/embed.go
 web/src/{app,features,ui,lib}   app shell, feature folders, shared UI, helpers
-web/mock            in-memory API for `bun run dev:mock`
+web/mock            in-memory API for `pnpm dev:mock`
 ```
 
 The dependency direction is enforced by depguard in `.golangci.yaml`:
@@ -39,13 +39,13 @@ mise run build              # web build + bin/fury
 mise run test               # go test ./...
 mise run coverage           # Go coverage report (CI requires 100%)
 mise run lint               # golangci-lint, arbitre, ghalint, zizmor
-cd web && bun run test      # vitest
-cd web && bun run coverage  # vitest with coverage (CI requires 100%)
-cd web && bun run typecheck # src (tsconfig.app.json), mock and vite.config.ts (tsconfig.node.json)
-cd web && bun run lint      # oxlint, type-aware (config: web/.oxlintrc.json)
-cd web && bun run knip      # unused files, exports and dependencies
-cd web && bun run fmt       # oxfmt; bun run fmt:check only checks
-cd web && bun run dev:mock  # Web UI against sample data, no fury needed
+cd web && pnpm test         # vitest
+cd web && pnpm coverage     # vitest with coverage (CI requires 100%)
+cd web && pnpm typecheck    # src (tsconfig.app.json), mock and vite.config.ts (tsconfig.node.json)
+cd web && pnpm lint         # oxlint, type-aware (config: web/.oxlintrc.json)
+cd web && pnpm knip         # unused files, exports and dependencies
+cd web && pnpm fmt          # oxfmt; pnpm fmt:check only checks
+cd web && pnpm dev:mock     # Web UI against sample data, no fury needed
 ```
 
 `go build` without a web build produces a binary whose `fury browser` serves

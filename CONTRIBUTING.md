@@ -8,15 +8,15 @@ Say what you were trying to do, what happened, and what you expected, with the o
 
 ## Set up a checkout
 
-You need Git, the [GitHub CLI](https://cli.github.com/) (`gh auth login`, for pull requests), and [mise](https://mise.jdx.dev/), which installs Go, Bun, and the other tools pinned in `mise.toml`.
+You need Git, the [GitHub CLI](https://cli.github.com/) (`gh auth login`, for pull requests), and [mise](https://mise.jdx.dev/), which installs Go, Node.js, pnpm, and the other tools pinned in `mise.toml`.
 
 ```sh
 git clone https://github.com/ktsu2i/fury.git
 cd fury
-mise install                 # Go, Bun, golangci-lint, hk, and workflow linters
+mise install                 # Go, Node.js, pnpm, golangci-lint, hk, and workflow linters
 hk install                   # pre-commit hook that formats and lints staged files
 mise run build               # builds the Web UI and bin/fury
-(cd web && bun run dev:mock) # Web UI against sample data, no fury needed
+(cd web && pnpm dev:mock)    # Web UI against sample data, no fury needed
 ```
 
 `go build ./cmd/fury` without the web build gives a binary whose `fury browser` serves the API only.
@@ -28,11 +28,11 @@ CI runs these, so run the ones for what you changed before opening a pull reques
 | Change | Commands |
 | --- | --- |
 | Go code | `mise run test`, `mise run coverage` (100% coverage is required), `golangci-lint run ./...` |
-| Web UI (`web/`) | `bun run typecheck`, `bun run lint`, `bun run knip`, `bun run fmt:check`, `bun run coverage` (100% coverage is required) |
+| Web UI (`web/`) | `pnpm typecheck`, `pnpm lint`, `pnpm knip`, `pnpm fmt:check`, `pnpm coverage` (100% coverage is required) |
 | Workflows in `.github/workflows` | `arbitre`, `ghalint run`, `zizmor .`; after changing a `uses:` line, `gh actions-lock --no-narrow` |
 | Everything lint and format | `hk check --all`, or `hk fix --all` to apply fixes |
 
-Run these `bun run` commands in `web/`. Go tests live in `_test` packages and use testify; see [AGENTS.md](AGENTS.md) for the details.
+Run `pnpm` commands in `web/`. Go tests live in `_test` packages and use testify; see [AGENTS.md](AGENTS.md) for the details.
 
 When user-facing behavior changes, update both `README.md` and `README.ja.md`.
 

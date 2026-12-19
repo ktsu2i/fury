@@ -1,4 +1,4 @@
-// Sample data for `bun run dev:mock`: enough tasks and PRs to see every status,
+// Sample data for `pnpm dev:mock`: enough tasks and PRs to see every status,
 // PR group, label and repository without a running fury, plus the edge cases
 // real data brings (no repository, labels or priorities fury.yaml does not
 // define, long Markdown, non-ASCII text, repositories missing from repos:).

@@ -1,3 +1,0 @@
-[run]
-# Run package bins on bun, not on a node found in PATH.
-bun = true
