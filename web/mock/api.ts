@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 import type { Task } from "../src/features/tasks/tasks";
-import { config, prs, tasks } from "./data";
+import { config, prs, tasks } from "./data.ts";
 
 type Edit = {
   ids?: string[];
