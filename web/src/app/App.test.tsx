@@ -544,9 +544,9 @@ it("sorts the rows of each group and remembers the order", async () => {
 it("switches the theme from the sidebar", async () => {
   const { user } = mount();
   try {
-    await user.click(screen.getByRole("button", { name: "Theme: System" }));
-    expect(document.documentElement.dataset.theme).toBe("light");
-    expect(screen.getByRole("button", { name: "Theme: Light" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Theme: Light" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
   } finally {
     localStorage.clear();
     delete document.documentElement.dataset.theme;

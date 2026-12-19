@@ -56,7 +56,7 @@ export function Sidebar({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [editing]);
-  const [theme, cycleTheme] = useTheme();
+  const [theme, toggleTheme] = useTheme();
   const prs = page === "Pull Requests";
   return (
     <nav
@@ -71,7 +71,7 @@ export function Sidebar({
           aria-label={"Theme: " + title(theme)}
           title={"Theme: " + title(theme)}
           className="flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-mute hover:bg-raised hover:text-ink-soft"
-          onClick={cycleTheme}
+          onClick={toggleTheme}
         >
           <Icon d={icons[theme]} />
         </button>

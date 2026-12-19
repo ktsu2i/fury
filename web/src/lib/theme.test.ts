@@ -1,32 +1,46 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { applyTheme, savedTheme, useTheme } from "./theme";
 
 afterEach(() => {
   localStorage.clear();
-  applyTheme("system");
+  applyTheme();
 });
 
-it("falls back to the system theme", () => {
-  expect(savedTheme()).toBe("system");
+function system(dark: boolean) {
+  const query = Object.assign(new EventTarget(), { matches: dark });
+  vi.stubGlobal("matchMedia", () => query);
+  return (next: boolean) => {
+    query.matches = next;
+    query.dispatchEvent(new Event("change"));
+  };
+}
+
+it("reads only a light or dark choice", () => {
+  expect(savedTheme()).toBeUndefined();
   localStorage.setItem("fury.theme", "sepia");
-  expect(savedTheme()).toBe("system");
+  expect(savedTheme()).toBeUndefined();
   localStorage.setItem("fury.theme", "light");
   expect(savedTheme()).toBe("light");
 });
 
-it("cycles the theme, keeping the choice", () => {
+it("shows the system's theme until one is chosen", () => {
+  const change = system(true);
   const { result } = renderHook(() => useTheme());
-  expect(result.current[0]).toBe("system");
-  const order = [];
-  for (let i = 0; i < 3; i++) {
-    act(() => result.current[1]());
-    order.push([result.current[0], document.documentElement.dataset.theme]);
-  }
-  expect(order).toEqual([
-    ["light", "light"],
-    ["dark", "dark"],
-    ["system", undefined],
-  ]);
-  expect(localStorage.getItem("fury.theme")).toBe("system");
+  expect(result.current[0]).toBe("dark");
+  act(() => change(false));
+  expect(result.current[0]).toBe("light");
+});
+
+it("keeps a choice that differs from the system", () => {
+  system(false);
+  const { result } = renderHook(() => useTheme());
+  act(() => result.current[1]());
+  expect(result.current[0]).toBe("dark");
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(localStorage.getItem("fury.theme")).toBe("dark");
+  act(() => result.current[1]());
+  expect(result.current[0]).toBe("light");
+  expect(document.documentElement.dataset.theme).toBeUndefined();
+  expect(localStorage.getItem("fury.theme")).toBeNull();
 });
