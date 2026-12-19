@@ -28,6 +28,12 @@ const status = (v: string) => {
   return s;
 };
 
+/** A task number as fury reads it (TASK-142, task-142, 142), or "". */
+function taskId(word: string) {
+  const m = /^(?:task-)?0*([1-9]\d*)$/i.exec(word.trim());
+  return m ? "TASK-" + m[1] : "";
+}
+
 /** fury's task query, enough of it: key:a,b terms, -negation, free words. */
 function matcher(query: string) {
   const terms = query.split(/\s+/).filter(Boolean);
@@ -60,6 +66,7 @@ function matcher(query: string) {
       rest === undefined
         ? [
             (t: Task) =>
+              t.id === taskId(key) ||
               (t.title + "\n" + t.body + "\n" + t.notes).toLowerCase().includes(key.toLowerCase()),
           ]
         : rest.split(",").map(one);
