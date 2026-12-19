@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { mockApi } from "./mock/api";
+import { mockApi } from "./mock/api.ts";
 
 // In development, API requests go to a running `fury browser --no-open`;
 // `pnpm dev:mock` answers them from sample data in memory instead.
