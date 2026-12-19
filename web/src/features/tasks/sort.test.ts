@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import { defaultSort, pick, saveSort, savedSort, type SortField, sortTasks } from "./sort";
 import type { Task } from "./tasks";
 

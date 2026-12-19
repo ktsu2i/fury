@@ -1,4 +1,4 @@
-import { it, expect } from "vitest";
+import { it, expect } from "vite-plus/test";
 import { hue } from "./color";
 import { ago, day, short, title } from "./format";
 

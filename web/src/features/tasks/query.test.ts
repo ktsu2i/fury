@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import type { Config } from "../config/config";
 import { buildTerms, joinSearch, parseTerms, splitSearch, taskQuery, words } from "./query";
 

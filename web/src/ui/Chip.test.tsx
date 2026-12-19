@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { it, expect } from "vitest";
+import { it, expect } from "vite-plus/test";
 import { Chip } from "./Chip";
 
 it("tints a chip with its tone", () => {
