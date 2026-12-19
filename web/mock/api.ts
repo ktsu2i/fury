@@ -17,6 +17,16 @@ type Edit = {
   repo?: string;
 };
 
+// Like fury, answer a mistake in the request with 422 and a change made since with 409.
+class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    error: string,
+  ) {
+    super(error);
+  }
+}
+
 const statuses = new Set(["inbox", "todo", "in_progress", "in_review", "done", "dismissed"]);
 const closed = (t: Task) => t.status === "done" || t.status === "dismissed";
 const status = (v: string) => {
@@ -139,7 +149,8 @@ export function mockApi(): Plugin {
     const after = data.map((t) => {
       if (!ids.includes(t.id)) return t;
       const want = e.revisions?.[t.id];
-      if (want && want !== t.revision) throw new Error(`${t.id} changed since you opened it`);
+      if (want && want !== t.revision)
+        throw new ApiError(409, `${t.id} changed since you opened it`);
       let body = e.body ?? t.body;
       if (e.checklist) body = setChecklist(body, e.checklist.index, e.checklist.checked);
       if (e.priority && !config.priorities.values.includes(e.priority))
@@ -159,7 +170,7 @@ export function mockApi(): Plugin {
       return u;
     });
     for (const id of ids)
-      if (!data.some((t) => t.id === id)) throw new Error(`task ${id} not found`);
+      if (!data.some((t) => t.id === id)) throw new ApiError(404, `task ${id} not found`);
     history.push(data);
     data = after;
     return result;
@@ -192,7 +203,7 @@ export function mockApi(): Plugin {
     edit,
     undo: () => {
       const last = history.pop();
-      if (!last) throw new Error("nothing to undo");
+      if (!last) throw new ApiError(409, "nothing to undo");
       data = last;
       return {};
     },
@@ -251,7 +262,7 @@ export function mockApi(): Plugin {
       const out = action(JSON.parse(raw || "{}") as never);
       send(200, out);
     } catch (err) {
-      send(409, { error: message(err) });
+      send(err instanceof ApiError ? err.status : 422, { error: message(err) });
     }
     changed();
   }

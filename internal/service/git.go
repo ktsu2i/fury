@@ -103,18 +103,18 @@ func (s *Service) prepare(head string, changes []change) (snapshot, error) {
 	}
 	for _, line := range expected {
 		if !strings.Contains("\n"+entries+"\n", "\n"+line+"\n") {
-			return base, fmt.Errorf("review and commit manual changes first: %v", base.paths)
+			return base, conflict(fmt.Errorf("review and commit manual changes first: %v", base.paths))
 		}
 	}
 	if entries != "" && strings.Count(entries, "\n")+1 != len(expected) {
-		return base, fmt.Errorf("commit staged changes first: %v", base.paths)
+		return base, conflict(fmt.Errorf("commit staged changes first: %v", base.paths))
 	}
 	args := []string{"diff", "--cached", "--quiet", "--no-ext-diff"}
 	if head != "" {
 		args = append(args, head)
 	}
 	if _, err = s.git(append(append(args, "--"), base.paths...)...); err != nil {
-		return base, fmt.Errorf("review staged changes first: %v: %w", base.paths, err)
+		return base, conflict(fmt.Errorf("review staged changes first: %v: %w", base.paths, err))
 	}
 	base.entries = entries
 	return base, nil
@@ -199,7 +199,7 @@ func (s *Service) commit(base snapshot, changes []change, message string) error 
 		return err
 	}
 	if entries != base.entries {
-		return errors.New("staging changed externally")
+		return conflict(errors.New("staging changed externally"))
 	}
 	// Prepare the replacement before moving HEAD to minimize recovery work.
 	copyPath := filepath.Join(dir, "real")

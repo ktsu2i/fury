@@ -44,7 +44,7 @@ type Edit struct {
 func (s *Service) metadata(t *Task, priority string, add, remove []string) error {
 	if priority != "" {
 		if !s.Config.HasPriority(priority) {
-			return fmt.Errorf("unknown priority %q", priority)
+			return invalid(fmt.Errorf("unknown priority %q", priority))
 		}
 		t.Priority = priority
 	}
@@ -52,7 +52,7 @@ func (s *Service) metadata(t *Task, priority string, add, remove []string) error
 	for _, label := range add {
 		group, value, _ := strings.Cut(label, ":")
 		if err := s.Config.CheckLabel(group, value); err != nil {
-			return err
+			return invalid(err)
 		}
 		g, _ := s.Config.LabelGroup(group)
 		if g.Single {
@@ -90,12 +90,12 @@ func (s *Service) begin() (string, map[string]document, error) {
 func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	var d document
 	if strings.TrimSpace(in.Title) == "" {
-		return Task{}, errors.New("title required")
+		return Task{}, invalid(errors.New("title required"))
 	}
 	if in.Repo != "" {
 		repo, err := config.ParseRepoRef(in.Repo)
 		if err != nil {
-			return Task{}, err
+			return Task{}, invalid(err)
 		}
 		d.Repository = repo.FullName()
 	}
@@ -103,7 +103,7 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	d.Body = cmp.Or(in.Body, s.Config.Template)
 	d.Status = cmp.Or(in.Status, "inbox")
 	if d.Status != "inbox" && d.Status != "todo" {
-		return Task{}, errors.New("initial status must be inbox or todo")
+		return Task{}, invalid(errors.New("initial status must be inbox or todo"))
 	}
 	if err := s.metadata(&d.Task, cmp.Or(in.Priority, s.Config.Priorities.Default), in.Labels, nil); err != nil {
 		return Task{}, err
@@ -176,7 +176,7 @@ func diff(a, b Task) fields {
 
 func (d delta) restore(t *Task) error {
 	if (d.After.Status != "" && d.After.Status != t.Status) || (d.After.Priority != "" && d.After.Priority != t.Priority) || (d.After.Labels != nil && !slices.Equal(*d.After.Labels, t.Labels)) {
-		return fmt.Errorf("%s changed since triage", t.ID)
+		return conflict(fmt.Errorf("%s changed since triage", t.ID))
 	}
 	t.Status = cmp.Or(d.Before.Status, t.Status)
 	t.Priority = cmp.Or(d.Before.Priority, t.Priority)
@@ -189,14 +189,14 @@ func (d delta) restore(t *Task) error {
 func (e Edit) apply(s *Service, d *document, actor string) error {
 	if e.Title != nil {
 		if strings.TrimSpace(*e.Title) == "" {
-			return errors.New("title required")
+			return invalid(errors.New("title required"))
 		}
 		d.Title = *e.Title
 	}
 	if e.Status != "" {
 		st, err := domain.ParseStatus(e.Status)
 		if err != nil {
-			return err
+			return invalid(err)
 		}
 		d.Status = string(st)
 	}
@@ -209,7 +209,7 @@ func (e Edit) apply(s *Service, d *document, actor string) error {
 	if e.Checklist != nil {
 		b, err := domain.SetChecklistItem(d.Body, e.Checklist.Index, e.Checklist.Checked)
 		if err != nil {
-			return err
+			return invalid(err)
 		}
 		d.Body = b
 	}
@@ -258,7 +258,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	op := "edit"
 	if undo {
 		if len(history) == 0 {
-			return nil, errors.New("nothing to undo")
+			return nil, conflict(errors.New("nothing to undo"))
 		}
 		op = "undo"
 		batch = history[len(history)-1]
@@ -267,7 +267,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 			e.IDs = append(e.IDs, d.ID)
 		}
 	} else if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
-		return nil, errors.New("multiple IDs require a status-only edit")
+		return nil, invalid(errors.New("multiple IDs require a status-only edit"))
 	}
 	head, docs, err := s.begin()
 	if err != nil {
@@ -279,16 +279,16 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	for i, key := range e.IDs {
 		n, err := domain.ParseTaskID(key)
 		if err != nil {
-			return nil, err
+			return nil, invalid(err)
 		}
 		id := domain.FormatTaskID(n)
 		original, ok := docs[id]
 		if !ok || e.Repo != "" && original.Repository != e.Repo {
-			return nil, fmt.Errorf("%s not found", id)
+			return nil, notFound(fmt.Errorf("%s not found", id))
 		}
 		delete(docs, id)
 		if rev := e.Revisions[id]; rev != "" && rev != original.Revision {
-			return nil, fmt.Errorf("%s changed externally, reload first", id)
+			return nil, conflict(fmt.Errorf("%s changed externally, reload first", id))
 		}
 		d := original
 		if undo {

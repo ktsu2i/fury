@@ -19,17 +19,21 @@ func TestInvalidTasks(t *testing.T) {
 	s := repo(t, false)
 	for _, in := range []service.CreateTaskInput{{}, {Title: "a", Status: "done"}, {Title: "b", Repo: "invalid"}, {Title: "c", Priority: "bad"}, {Title: "d", Labels: []string{"kind:x"}}} {
 		_, err := s.Create(in)
-		require.Error(t, err)
+		require.ErrorIs(t, err, service.ErrInvalid)
 	}
 	a := create(t, s, "First")
 	for _, e := range []service.Edit{
-		{IDs: []string{"1"}, Title: new("")}, {IDs: []string{"1"}, Status: "bad"}, {IDs: []string{"1"}, Priority: "none"}, {IDs: []string{"1"}, Checklist: &service.Checklist{Index: 2}}, {IDs: []string{"x"}}, {IDs: []string{"3"}},
+		{IDs: []string{"1"}, Title: new("")}, {IDs: []string{"1"}, Status: "bad"}, {IDs: []string{"1"}, Priority: "none"}, {IDs: []string{"1"}, Checklist: &service.Checklist{Index: 2}}, {IDs: []string{"x"}}, {IDs: []string{""}}, {}, {IDs: []string{"1", "2"}, Title: new("both")},
 	} {
 		_, err := s.Edit(e)
-		require.Error(t, err)
+		require.ErrorIs(t, err, service.ErrInvalid)
 	}
-	_, err := s.Undo()
-	require.Error(t, err)
+	_, err := s.Edit(service.Edit{IDs: []string{"3"}})
+	require.ErrorIs(t, err, service.ErrNotFound)
+	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Revisions: map[string]string{"TASK-1": "stale"}})
+	require.ErrorIs(t, err, service.ErrConflict)
+	_, err = s.Undo()
+	require.ErrorIs(t, err, service.ErrConflict)
 	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Status: "inbox"})
 	require.NoError(t, err)
 	dir := filepath.Join(s.Dir, "tasks")
@@ -43,6 +47,7 @@ func TestInvalidTasks(t *testing.T) {
 	require.NoError(t, os.Rename(filepath.Join(s.Dir, a.Path()), filepath.Join(dir, "wrong.md")))
 	_, err = s.List(service.Filter{})
 	require.Error(t, err)
+	assert.NotErrorIs(t, err, service.ErrConflict)
 	for _, message := range []string{"expected YAML", "invalid id", "invalid status", "RFC3339", "expected regular", "expected tasks"} {
 		assert.ErrorContains(t, err, message)
 	}
@@ -106,6 +111,7 @@ func TestMetadataUndo(t *testing.T) {
 	require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(data), "priority: high", "priority: low", 1)), 0600))
 	_, err = s.Undo()
 	require.ErrorContains(t, err, "changed since")
+	assert.ErrorIs(t, err, service.ErrConflict)
 }
 
 func TestWorktreesAndClones(t *testing.T) {
