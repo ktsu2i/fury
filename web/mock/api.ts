@@ -29,6 +29,7 @@ class ApiError extends Error {
 
 const statuses = new Set(["inbox", "todo", "in_progress", "in_review", "done", "dismissed"]);
 const closed = (t: Task) => t.status === "done" || t.status === "dismissed";
+const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 const status = (v: string) => {
   const s = v.toLowerCase().replaceAll("-", "_");
   if (!statuses.has(s)) throw new Error(`unknown status "${v}"`);
@@ -52,8 +53,11 @@ function matcher(query: string) {
           return (t) => t.status === status(v);
         case "is":
           return (t) => closed(t) === (v.toLowerCase() === "closed");
-        case "id":
-          return (t) => t.id.toLowerCase() === v.toLowerCase();
+        case "id": {
+          const id = taskId(v);
+          if (!id) throw new Error(`invalid task ID "${v}"`);
+          return (t) => t.id === id;
+        }
         case "repo":
           return (t) =>
             t.repo.toLowerCase() === v.toLowerCase() ||
@@ -76,7 +80,8 @@ function matcher(query: string) {
         : rest.split(",").map(one);
     return (t: Task) => alternatives.some((a) => a(t)) !== neg;
   });
-  const byStatus = terms.some((t) => /^-?(status|is):/.test(t));
+  // As in fury, -status: and -id: only narrow the open tasks; -is:open asks for closed ones.
+  const byStatus = terms.some((t) => /^(-?is|status|id):/.test(t));
   return (t: Task) => (byStatus || !closed(t)) && tests.every((f) => f(t));
 }
 
@@ -136,6 +141,10 @@ export function mockApi(): Plugin {
         e.checklist)
     )
       throw new Error("multiple IDs require a status-only edit");
+    // Like fury, repo narrows which tasks the IDs may name; it never moves a task.
+    for (const id of ids)
+      if (!data.some((t) => t.id === id && (!e.repo || sameRepo(t.repo, e.repo))))
+        throw new ApiError(404, `${id} not found`);
     const result: Task[] = [];
     const after = data.map((t) => {
       if (!ids.includes(t.id)) return t;
@@ -151,7 +160,6 @@ export function mockApi(): Plugin {
         ...t,
         title: e.title ?? t.title,
         body,
-        repo: e.repo ?? t.repo,
         status: e.status ? status(e.status) : t.status,
         priority: e.priority || t.priority,
         labels: label(t, e.add, e.remove),
@@ -160,8 +168,6 @@ export function mockApi(): Plugin {
       result.push(u);
       return u;
     });
-    for (const id of ids)
-      if (!data.some((t) => t.id === id)) throw new ApiError(404, `task ${id} not found`);
     history.push(data);
     data = after;
     return result;
@@ -228,7 +234,7 @@ export function mockApi(): Plugin {
           try {
             const match = matcher(url.searchParams.get("q") ?? "");
             return send(200, {
-              tasks: data.filter((t) => (!repo || t.repo === repo) && match(t)),
+              tasks: data.filter((t) => (!repo || sameRepo(t.repo, repo)) && match(t)),
               warnings: [],
             });
           } catch (err) {
