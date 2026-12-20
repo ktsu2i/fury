@@ -4,7 +4,6 @@ version: 2
 
 before:
   hooks:
-    - go mod tidy
     - sh -c "cd web && pnpm install --frozen-lockfile && pnpm build"
     - go test ./...
 

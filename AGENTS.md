@@ -40,7 +40,7 @@ mise run build              # web build + bin/fury
 mise run test               # go test ./...
 mise run coverage           # Go coverage report (CI requires 100%)
 mise run lint               # lint:go, lint:actions and lint:web, in parallel
-mise run lint:go            # golangci-lint
+mise run lint:go            # go mod tidy -diff and golangci-lint
 mise run lint:actions       # arbitre, ghalint, zizmor
 mise run lint:web           # pnpm lint, typecheck, fmt:check and knip
 mise run test:web           # pnpm test
