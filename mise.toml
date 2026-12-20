@@ -44,7 +44,7 @@ dir = "web"
 run = "pnpm coverage"
 
 [tasks."lint:go"]
-run = "golangci-lint run ./..."
+run = ["go mod tidy -diff", "golangci-lint run ./..."]
 
 [tasks."lint:actions"]
 run = ["arbitre", "ghalint run", "zizmor ."]
