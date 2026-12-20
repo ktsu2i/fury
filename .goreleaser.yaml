@@ -26,7 +26,7 @@ archives:
       - goos: windows
         formats: [zip]
     name_template: "fury_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    files: [README.md]
+    files: [LICENSE, README.md]
 
 checksum:
   name_template: checksums.txt
