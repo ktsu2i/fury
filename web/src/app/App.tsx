@@ -4,7 +4,7 @@ import { PullRequestsPage } from "../features/prs/PullRequestsPage";
 import { usePulls } from "../features/prs/pulls";
 import { TaskEditor } from "../features/tasks/TaskEditor";
 import { TasksPage } from "../features/tasks/TasksPage";
-import { type Task, useAllTasks } from "../features/tasks/tasks";
+import { type Task, useCounts } from "../features/tasks/tasks";
 import { buildTerms, parseTerms } from "../features/tasks/query";
 import { RepoFilter } from "../ui/Filter";
 import { parseRoute, routeURL } from "./route";
@@ -36,7 +36,7 @@ export function App() {
     page === "Tasks" && base
       ? (views.find((v) => viewKey(v.query) === viewKey(base))?.name ?? "")
       : "";
-  const all = useAllTasks(!prs);
+  const all = useCounts(!prs);
   const pulls = usePulls(opened, prs);
   const { write, busy, error: writeError, reset } = useWrite();
   useLiveRefresh();
@@ -69,16 +69,19 @@ export function App() {
     reset();
     setEditor(task);
   }
-  const tasks = all.data?.tasks ?? [];
-  const data = prs ? (pulls.data ?? []) : tasks;
-  const repos = [
-    ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
-  ].filter(Boolean);
+  const used = prs ? (pulls.data ?? []).map((p) => p.repo) : Object.keys(all.data ?? {});
+  const repos = [...new Set([...(cfg?.repos ?? []), ...used.toSorted(), repo])].filter(Boolean);
   // The server matches the repository case-insensitively; the PR list does not.
-  const shown = all.data?.tasks.filter((t) => !repo || t.repo.toLowerCase() === repo.toLowerCase());
+  const shown = all.data
+    ? Object.entries(all.data)
+        .filter(([r]) => !repo || r.toLowerCase() === repo.toLowerCase())
+        .flatMap(([, byStatus]) => Object.entries(byStatus))
+    : undefined;
+  const count = (match: (status: string) => boolean) =>
+    shown?.reduce((sum, [status, n]) => sum + (match(status) ? n : 0), 0);
   const counts = {
-    Inbox: shown?.filter((t) => t.status === "inbox").length,
-    Tasks: shown?.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
+    Inbox: count((s) => s === "inbox"),
+    Tasks: count((s) => !["inbox", "done", "dismissed"].includes(s)),
     "Pull Requests": pulls.data?.filter((p) => !repo || p.repo === repo).length,
   };
   const shared = {
@@ -127,7 +130,6 @@ export function App() {
       {editor && cfg && (
         <TaskEditor
           task={editor === "new" ? undefined : editor}
-          tasks={tasks}
           cfg={{ ...cfg, repos }}
           repo={repo}
           busy={busy}

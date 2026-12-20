@@ -9,7 +9,7 @@ import { LabelPicker } from "./labels";
 import { Markdown } from "./Markdown";
 import { Priority } from "./Priority";
 import { StatusMark, StatusSelect } from "./status";
-import { patch, type Task } from "./tasks";
+import { patch, type Task, useTask } from "./tasks";
 
 export function TaskDetail({
   task: t,
@@ -26,6 +26,7 @@ export function TaskDetail({
 }) {
   const change = (fields: object) => write("edit", patch([t], fields));
   const [note, setNote] = useState("");
+  const full = useTask(t.id);
   const updated = ago(t.updated_at);
   return (
     <article className={css.detail}>
@@ -77,16 +78,21 @@ export function TaskDetail({
           <span className="min-w-0 wrap-break-word">{t.repo}</span>
         </div>
         <hr className="m-0 h-px border-0 bg-line" />
+        {full.error && (
+          <p role="alert" className="m-0 text-[14px] text-bad">
+            {full.error.message}
+          </p>
+        )}
         <Markdown
-          text={t.body}
+          text={full.data?.body ?? ""}
           onToggle={(line, checked) => change({ checklist: { line, checked } })}
         />
         <hr className="m-0 h-px border-0 bg-line" />
         <section aria-label="Notes" className="flex flex-col gap-2.5">
           <h3 className="m-0 text-[13px] font-medium text-mute">Notes</h3>
-          {t.notes && (
+          {full.data?.notes && (
             <div className="rounded-lg border border-line bg-panel px-3.5 py-3 [&>div]:text-[14px]">
-              <Markdown text={t.notes} />
+              <Markdown text={full.data.notes} />
             </div>
           )}
           <form

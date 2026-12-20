@@ -83,7 +83,17 @@ func TestAPI(t *testing.T) {
 	request("edit", `{"ids":["TASK-1"],"checklist":{"line":1,"checked":true}}`, 200)
 	request("edit", `{"ids":["TASK-1"],"revisions":{"TASK-1":"stale"},"title":"no"}`, 409)
 	request("edit", `{"ids":["TASK-1"],"status":"todo"}`, 200)
-	assert.Contains(t, request("tasks", "", 200), "- [x] work")
+	list := request("tasks", "", 200)
+	assert.Contains(t, list, `"revision"`)
+	assert.NotContains(t, list, "work", "lists leave out the body")
+	assert.NotContains(t, list, "notes")
+	assert.Contains(t, request("tasks/TASK-1", "", 200), "- [x] work")
+	request("tasks/task-1", "", 404)
+	request("tasks/TASK-9", "", 404)
+	request("tasks/bad", "", 400)
+	request("create", `{"title":"Other","repo":"example/code"}`, 200)
+	request("edit", `{"ids":["TASK-2"],"status":"done"}`, 200)
+	assert.JSONEq(t, `{"":{"todo":1},"example/code":{"done":1}}`, request("counts", "", 200))
 	request("tasks?q=is:seen", "", 400)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "tasks", "broken.md"), []byte("broken"), 0600))
 	var listing struct {
@@ -91,7 +101,7 @@ func TestAPI(t *testing.T) {
 		Warnings []string
 	}
 	require.NoError(t, json.Unmarshal([]byte(request("tasks", "", 200)), &listing))
-	assert.Len(t, listing.Tasks, 1)
+	assert.Len(t, listing.Tasks, 1, "closed tasks are left out")
 	assert.Equal(t, []string{"tasks/broken.md: expected YAML between --- lines"}, listing.Warnings)
 	require.NoError(t, os.Remove(filepath.Join(dir, "tasks", "broken.md")))
 	request("create", "bad", 400)
@@ -108,6 +118,7 @@ func TestAPI(t *testing.T) {
 	request("create", `{"title":"Labeled","labels":["area:web"]}`, 200)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "fury.yaml"), []byte("repos: [\n"), 0600))
 	assert.Contains(t, request("config", "", 500), "fury.yaml")
+	request("counts", "", 500)
 	for _, host := range []string{"evil.example:4747", "localhost:4747"} {
 		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+host+"/api/refresh", http.NoBody)
 		r.Header.Set("Origin", "https://evil.example")

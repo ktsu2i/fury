@@ -5,8 +5,6 @@ import type { Task } from "./tasks";
 const task = (id: string, t: Partial<Task>): Task => ({
   id,
   title: "",
-  body: "",
-  notes: "",
   repo: "",
   status: "todo",
   priority: "",

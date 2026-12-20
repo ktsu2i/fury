@@ -68,6 +68,8 @@ function mount(tasks = [task, another]) {
     prs: [pr, queued],
     fail: false as boolean | "text" | "empty",
     gate: undefined as Promise<void> | undefined,
+    detail: undefined as Promise<void> | undefined,
+    lost: false,
   };
   const post = vi.fn();
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
@@ -79,13 +81,24 @@ function mount(tasks = [task, another]) {
         return new Response("", { status: 502, statusText: "Bad Gateway" });
       if (state.fail) return Response.json({ error: "stale edit" }, { status: 409 });
     }
-    return Response.json(
-      path === "/api/config"
-        ? config
-        : path.startsWith("/api/prs")
-          ? state.prs
-          : { tasks: state.tasks, warnings: state.warnings },
-    );
+    if (path === "/api/config") return Response.json(config);
+    if (path.startsWith("/api/prs")) return Response.json(state.prs);
+    if (path === "/api/counts") {
+      const counts: Record<string, Record<string, number>> = {};
+      for (const t of state.tasks) {
+        const byStatus = (counts[t.repo] ??= {});
+        byStatus[t.status] = (byStatus[t.status] ?? 0) + 1;
+      }
+      return Response.json(counts);
+    }
+    if (path.startsWith("/api/tasks/")) {
+      await state.detail;
+      const t = state.tasks.find((x) => "/api/tasks/" + x.id === path);
+      return t && !state.lost
+        ? Response.json(t)
+        : Response.json({ error: "gone" }, { status: 404 });
+    }
+    return Response.json({ tasks: state.tasks, warnings: state.warnings });
   });
   vi.stubGlobal("fetch", fetch);
   render(
@@ -101,6 +114,26 @@ const selectKey = () => fireEvent.keyDown(window, { key: " ", shiftKey: true });
 const undoKey = (init: object = {}, target: Element | Window = window) =>
   fireEvent.keyDown(target, { key: "z", metaKey: true, ...init });
 const toast = () => within(screen.getByRole("status"));
+it("fetches the body and notes only of the task it shows", async () => {
+  const { user, state, fetch } = mount();
+  await screen.findByText("Next");
+  expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/api/tasks/"), undefined);
+  let release = () => {};
+  state.detail = new Promise((r) => (release = r));
+  key(" ");
+  key("e");
+  expect(within(screen.getByRole("dialog")).getByText("Loading…")).toBeVisible();
+  release();
+  expect(await screen.findByLabelText("Body")).toHaveValue(task.body);
+  expect(fetch).toHaveBeenCalledWith("/api/tasks/TASK-1", undefined);
+  await user.click(button("Cancel"));
+  state.detail = undefined;
+  state.lost = true;
+  key("j");
+  expect(await screen.findByText("gone")).toBeVisible();
+  key("e");
+  expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("gone");
+});
 it("triages a selection, supports keys and refreshes external edits", async () => {
   const { user, post, state, events, fetch } = mount();
   await screen.findByText("Next");

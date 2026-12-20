@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
-import type { Task } from "../src/features/tasks/tasks";
+import type { FullTask as Task } from "../src/features/tasks/tasks";
 import { config, prs, tasks } from "./data.ts";
 
 type Edit = {
@@ -225,12 +225,26 @@ export function mockApi(): Plugin {
           try {
             const match = matcher(url.searchParams.get("q") ?? "");
             return send(200, {
-              tasks: data.filter((t) => (!repo || sameRepo(t.repo, repo)) && match(t)),
+              tasks: data
+                .filter((t) => (!repo || sameRepo(t.repo, repo)) && match(t))
+                .map((t) =>
+                  Object.fromEntries(
+                    Object.entries(t).filter(([k]) => k !== "body" && k !== "notes"),
+                  ),
+                ),
               warnings: [],
             });
           } catch (err) {
             return send(400, { error: message(err) });
           }
+        }
+        case "counts": {
+          const counts: Record<string, Record<string, number>> = {};
+          for (const t of data) {
+            const byStatus = (counts[t.repo] ??= {});
+            byStatus[t.status] = (byStatus[t.status] ?? 0) + 1;
+          }
+          return send(200, counts);
         }
         case "prs": {
           const repo = url.searchParams.get("repo");
@@ -240,6 +254,11 @@ export function mockApi(): Plugin {
           );
         }
       }
+    }
+    const one = req.method === "GET" && /^tasks\/(.+)$/.exec(route);
+    if (one) {
+      const t = data.find((x) => x.id === decodeURIComponent(one[1]!));
+      return t ? send(200, t) : send(404, { error: `${one[1]} not found` });
     }
     const action = posts[route];
     if (req.method !== "POST" || !action) return send(404, { error: "not found" });
