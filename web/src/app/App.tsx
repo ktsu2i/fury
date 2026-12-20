@@ -74,10 +74,12 @@ export function App() {
   const repos = [
     ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
   ].filter(Boolean);
+  // The server matches the repository case-insensitively; the PR list does not.
+  const shown = all.data?.tasks.filter((t) => !repo || t.repo.toLowerCase() === repo.toLowerCase());
   const counts = {
-    Inbox: all.data?.tasks.filter((t) => t.status === "inbox").length,
-    Tasks: all.data?.tasks.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
-    "Pull Requests": pulls.data?.length,
+    Inbox: shown?.filter((t) => t.status === "inbox").length,
+    Tasks: shown?.filter((t) => !["inbox", "done", "dismissed"].includes(t.status)).length,
+    "Pull Requests": pulls.data?.filter((p) => !repo || p.repo === repo).length,
   };
   const shared = {
     repo,
