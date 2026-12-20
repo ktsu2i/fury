@@ -95,7 +95,7 @@ export function PullRequestsPage({
       if (!isShortcut(e)) return;
       if (e.key === "j" || e.key === "ArrowDown") move(1);
       else if (e.key === "k" || e.key === "ArrowUp") move(-1);
-      else if (e.key === "d") setOpen((o) => !o);
+      else if (e.key === " ") setOpen((o) => !o);
       else if (e.key === "Escape") setOpen(false);
       else return;
       e.preventDefault();

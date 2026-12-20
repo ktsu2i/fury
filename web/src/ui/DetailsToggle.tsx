@@ -8,13 +8,13 @@ export function DetailsToggle({ open, onToggle }: { open: boolean; onToggle: () 
     <button
       type="button"
       aria-label={label}
-      title={label + " (D)"}
+      title={label + " (Space)"}
       aria-pressed={open}
       onClick={onToggle}
       className={css.btn + " " + css.quiet + " h-7 gap-1.5 px-2"}
     >
       <Icon d={icons.panel} />
-      <Kbd>D</Kbd>
+      <Kbd>Space</Kbd>
     </button>
   );
 }

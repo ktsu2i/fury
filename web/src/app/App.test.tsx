@@ -97,6 +97,7 @@ function mount(tasks = [task, another]) {
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const key = (k: string) => fireEvent.keyDown(window, { key: k });
+const selectKey = () => fireEvent.keyDown(window, { key: " ", shiftKey: true });
 const undoKey = (init: object = {}, target: Element | Window = window) =>
   fireEvent.keyDown(target, { key: "z", metaKey: true, ...init });
 const toast = () => within(screen.getByRole("status"));
@@ -107,14 +108,14 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   expect(screen.queryByRole("article")).toBeNull();
   key("e");
   expect(screen.queryByRole("dialog")).toBeNull();
-  key("d");
+  key(" ");
   expect(screen.getByRole("heading", { name: "Next" })).toBeVisible();
   key("k");
-  key(" ");
+  selectKey();
   expect(screen.getByLabelText("Select TASK-1")).toBeChecked();
-  key(" ");
+  selectKey();
   expect(screen.getByLabelText("Select TASK-1")).not.toBeChecked();
-  key(" ");
+  selectKey();
   key("Escape");
   expect(screen.getByLabelText("Select TASK-1")).not.toBeChecked();
   expect(screen.getByRole("article")).toBeVisible();
@@ -164,7 +165,7 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   await screen.findByText("Inbox is clear");
   key("2");
   key("k");
-  key(" ");
+  selectKey();
   key("q");
 });
 it("creates, edits and annotates tasks", async () => {
@@ -395,7 +396,7 @@ it("shows plain-text server errors as they are", async () => {
   key("a");
   expect(await screen.findByRole("alert")).toHaveTextContent("forbidden origin");
   state.fail = "empty";
-  key("d");
+  key(" ");
   await waitFor(() =>
     expect(
       within(screen.getByRole("article")).getByRole("button", { name: /Accept/ }),
@@ -556,7 +557,7 @@ it("orders PR groups and counts every open PR", async () => {
   );
   expect(screen.getByRole("heading", { level: 1 }).nextSibling).toHaveTextContent("4");
   expect(screen.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("4");
-  key("d");
+  key(" ");
   expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
   expect(button(/PR 8/)).toHaveTextContent("conflicting");
   expect(button(/PR 9/)).not.toHaveTextContent("conflicting");
@@ -653,9 +654,9 @@ it("hides the PR detail pane until asked for it", async () => {
     within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
   );
   expect(screen.queryByRole("article")).toBeNull();
-  key("d");
+  key(" ");
   expect(screen.getByRole("article")).toBeVisible();
-  key("d");
+  key(" ");
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Hotfix/));
   expect(screen.getByRole("heading", { level: 2, name: "Hotfix" })).toBeVisible();
@@ -664,10 +665,10 @@ it("hides the PR detail pane until asked for it", async () => {
   expect(screen.queryByRole("article")).toBeNull();
   key("j");
   expect(screen.queryByRole("article")).toBeNull();
-  fireEvent.keyDown(window, { key: "d", metaKey: true });
+  fireEvent.keyDown(window, { key: " ", metaKey: true });
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/New task/));
-  key("d");
+  key(" ");
   expect(screen.queryByRole("article")).toBeNull();
 });
 it("sorts the rows of each group and remembers the order", async () => {
@@ -762,7 +763,7 @@ it("undoes the last status change from the toast or with Cmd+Z", async () => {
   await waitFor(() => expect(undo()).toBeEnabled());
   let release!: () => void;
   state.gate = new Promise((r) => (release = r));
-  key("d");
+  key(" ");
   await user.selectOptions(screen.getByLabelText("Priority"), "low");
   await waitFor(() => expect(undo()).toBeDisabled());
   const calls = post.mock.calls.length;
