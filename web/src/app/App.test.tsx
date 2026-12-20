@@ -489,7 +489,7 @@ it("stacks a row's labels once there are three of them", async () => {
   const row = screen.getByText("Example").closest("button")!;
   expect(within(row).getByText("type:bug").parentElement).not.toHaveClass("flex-col");
 });
-it("filters each list by repository from above it, not the sidebar", async () => {
+it("filters each list and its sidebar count by repository from above it", async () => {
   const { user, state, events, fetch } = mount();
   await screen.findByText("Next");
   state.tasks = [
@@ -510,11 +510,15 @@ it("filters each list by repository from above it, not the sidebar", async () =>
     expect(fetch).toHaveBeenCalledWith("/api/tasks?q=status%3Ainbox&repo=org%2Fweb", undefined),
   );
   expect(choices()).toEqual(["All repositories", "org/app", "org/api", "org/web"]);
-  expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("2");
+  expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("1");
   await user.selectOptions(filter(), "");
+  expect(nav.getByRole("button", { name: /^Inbox/ })).toHaveTextContent("2");
   await user.click(button(/Pull Requests/));
   await screen.findByRole("button", { name: /Release/ });
   expect(choices()).toEqual(["All repositories", "org/app", "org/cli"]);
+  expect(nav.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("1");
+  await user.selectOptions(filter(), "org/app");
+  expect(nav.getByRole("button", { name: /^Pull Requests/ })).toHaveTextContent("0");
 });
 it("orders PR groups and counts every open PR", async () => {
   const { user, state } = mount();
