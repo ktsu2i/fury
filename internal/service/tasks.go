@@ -35,6 +35,7 @@ type Edit struct {
 	IDs                    []string
 	Title, Body            *string
 	Status, Priority, Note string
+	Author                 string
 	Add, Remove            []string
 	Checklist              *Checklist
 	Revisions              map[string]string
@@ -190,7 +191,7 @@ func (d delta) restore(t *Task) error {
 	return nil
 }
 
-func (e Edit) apply(cfg *config.Config, d *document, actor string) error {
+func (e Edit) apply(cfg *config.Config, d *document) error {
 	if e.Title != nil {
 		if strings.TrimSpace(*e.Title) == "" {
 			return invalid(errors.New("title required"))
@@ -227,7 +228,11 @@ func (e Edit) apply(cfg *config.Config, d *document, actor string) error {
 		if d.Notes != "" && !strings.HasSuffix(d.Notes, "\n") {
 			d.Notes += "\n"
 		}
-		d.Notes += fmt.Sprintf("### %s · %s\n%s\n", time.Now().Format("2006-01-02 15:04"), actor, e.Note)
+		heading := time.Now().Format("2006-01-02 15:04")
+		if author := strings.Join(strings.Fields(e.Author), " "); author != "" {
+			heading += " · " + author
+		}
+		d.Notes += fmt.Sprintf("### %s\n%s\n", heading, e.Note)
 	}
 	if d.marker != "" && d.Body != "" && !strings.HasSuffix(d.Body, "\n") {
 		d.Body += "\n"
@@ -305,7 +310,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 		if undo {
 			err = batch[i].restore(&d.Task)
 		} else {
-			err = e.apply(cfg, &d, actor)
+			err = e.apply(cfg, &d)
 		}
 		if err != nil {
 			return nil, err

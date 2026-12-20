@@ -125,7 +125,7 @@ export const tasks = (): Task[] => [
     status: "in_progress",
     priority: "high",
     labels: ["type:feature", "area:cli"],
-    notes: "### 2026-12-18 10:02 · mock\nStarted with exponential backoff capped at 30s.\n",
+    notes: "### 2026-12-18 10:02\nStarted with exponential backoff capped at 30s.\n",
   }),
   task(8, 300, {
     title: "Cache the dashboard queries",
@@ -264,11 +264,11 @@ export const tasks = (): Task[] => [
       "",
     ].join("\n"),
     notes: [
-      "### 2026-12-15 09:12 · mock",
+      "### 2026-12-15 09:12",
       "Quota approved for 40 runners.",
-      "### 2026-12-16 14:40 · mock",
+      "### 2026-12-16 14:40",
       "Build job ported; it is 2x faster.",
-      "### 2026-12-18 17:05 · mock",
+      "### 2026-12-18 17:05",
       "Deploy job blocked on a secret that only exists on the old runners.",
       "",
     ].join("\n"),
@@ -349,7 +349,7 @@ export const tasks = (): Task[] => [
     repo: "acme/web",
     status: "dismissed",
     labels: ["type:refactor"],
-    notes: "### 2026-12-19 08:00 · mock\nNot worth it; the current one is fine.\n",
+    notes: "### 2026-12-19 08:00\nNot worth it; the current one is fine.\n",
   }),
   task(30, 60 * 24 * 12, {
     title: "Duplicate of TASK-1",

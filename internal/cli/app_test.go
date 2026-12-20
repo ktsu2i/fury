@@ -50,6 +50,7 @@ func TestCLI(t *testing.T) {
 	run(1, "task", "edit", "1", "2", "--title", "no")
 	run(0, "task", "edit", "1", "--title", "New", "--body-file", "new.md", "--priority", "high", "--remove-label", "type:bug", "--add-label", "type:docs")
 	run(0, "task", "append", "1", "See file.go")
+	assert.Contains(t, run(0, "task", "append", "1", "Checked", "--author", "Ada", "--json"), " · Ada\\nChecked")
 	run(0, "task", "edit", "1", "--status", "in_progress")
 	for _, flag := range []string{"--md", "--compact"} {
 		assert.Contains(t, run(0, "task", "list", flag), "in-progress")

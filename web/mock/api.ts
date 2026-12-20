@@ -163,7 +163,7 @@ export function mockApi(): Plugin {
         status: e.status ? status(e.status) : t.status,
         priority: e.priority || t.priority,
         labels: label(t, e.add, e.remove),
-        notes: e.note ? t.notes + `### ${stamp} · mock\n${e.note}\n` : t.notes,
+        notes: e.note ? t.notes + `### ${stamp}\n${e.note}\n` : t.notes,
       });
       result.push(u);
       return u;

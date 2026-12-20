@@ -192,6 +192,7 @@ func newEdit(a *app, note bool) *cobra.Command {
 		c.Use = "append ID [note]"
 		c.Short = "Append a Markdown note"
 		c.Args = cobra.RangeArgs(1, 2)
+		f.StringVar(&e.Author, "author", "", "name to show in the note heading")
 	} else {
 		f.StringVar(&title, "title", "", "new title")
 		f.StringVarP(&body, "body", "b", "", "new Markdown body")
