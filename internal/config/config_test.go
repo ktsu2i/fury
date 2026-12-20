@@ -99,6 +99,14 @@ func TestValidateEmptyPriorities(t *testing.T) {
 	assert.Contains(t, err.Error(), "duplicate group", "got %v", err)
 }
 
+func TestValidateReservedGroup(t *testing.T) {
+	for _, name := range []string{"status", "priority", "repo", "is", "id", "sort", "created", "updated"} {
+		_, err := config.Parse([]byte("labels:\n  " + name + ":\n    values: [x]\n"))
+		require.Error(t, err, name)
+		assert.Contains(t, err.Error(), "reserved as a query key", "%s: got %v", name, err)
+	}
+}
+
 func TestPriorityDefaultsToMiddle(t *testing.T) {
 	c, err := config.Parse([]byte("priorities:\n  values: [p0, p1, p2]\n"))
 	require.NoError(t, err, "got %+v", c)

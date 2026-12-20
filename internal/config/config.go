@@ -159,6 +159,9 @@ func (c *Config) Validate() error {
 		if !namePattern.MatchString(g.Name) {
 			add("labels: group %q must be lower case letters, digits, '-', '_' or '.'", g.Name)
 		}
+		if query.IsFieldKey(g.Name) {
+			add("labels: group %q is reserved as a query key", g.Name)
+		}
 		if groups[g.Name] {
 			add("labels: duplicate group %q", g.Name)
 		}
