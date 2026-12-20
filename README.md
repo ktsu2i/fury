@@ -34,7 +34,7 @@ Tasks are Markdown files in one Git repository. Your pull requests are fetched f
 brew install ktsu2i/tap/fury
 ```
 
-Pull requests are fetched with the token from `gh auth token`; run `gh auth login` first.
+Pull requests are fetched with the token in `GH_TOKEN` or `GITHUB_TOKEN`, or, when neither is set, the token from `gh auth token`; run `gh auth login` first. A stale token left in either variable takes precedence over `gh`.
 
 ## Usage
 

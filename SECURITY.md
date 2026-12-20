@@ -8,7 +8,7 @@ Report it privately through [GitHub's private reporting form](https://github.com
 
 ## What is in scope
 
-fury reads Markdown task files and `fury.yaml` from a Git repository, which may come from other people, and uses your GitHub token from `gh auth token`. Reports like these are in scope:
+fury reads Markdown task files and `fury.yaml` from a Git repository, which may come from other people, and uses your GitHub token from `GH_TOKEN`, `GITHUB_TOKEN` or `gh auth token`. Reports like these are in scope:
 
 - A web page other than the fury Web UI can read or change your tasks through `fury browser`, or reach it from another machine. The server is meant to listen on 127.0.0.1 only and to refuse other hosts and origins.
 - Content in a task file, `fury.yaml`, or a pull request runs scripts in the Web UI.

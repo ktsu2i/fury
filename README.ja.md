@@ -34,7 +34,7 @@
 brew install ktsu2i/tap/fury
 ```
 
-プルリクエストは `gh auth token` のトークンで取得します。先に `gh auth login` を実行してください。
+プルリクエストは環境変数 `GH_TOKEN` か `GITHUB_TOKEN` のトークンで取得し、どちらも設定されていなければ `gh auth token` のトークンを使います。先に `gh auth login` を実行してください。環境変数に古いトークンが残っていると、`gh` のトークンより優先されます。
 
 ## 使い方
 
