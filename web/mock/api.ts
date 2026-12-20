@@ -113,7 +113,6 @@ function label(t: Task, add: string[] = [], remove: string[] = []) {
 
 export function mockApi(): Plugin {
   let data = tasks();
-  const history: Task[][] = [];
   let next = data.length + 1;
   const listeners = new Set<ServerResponse>();
   const changed = () => {
@@ -168,7 +167,6 @@ export function mockApi(): Plugin {
       result.push(u);
       return u;
     });
-    history.push(data);
     data = after;
     return result;
   }
@@ -190,7 +188,6 @@ export function mockApi(): Plugin {
       updated_at: "",
     });
     t.labels = label(t, c.labels ?? []);
-    history.push(data);
     data = [...data, t];
     return t;
   }
@@ -198,12 +195,6 @@ export function mockApi(): Plugin {
   const posts: Record<string, (body: never) => unknown> = {
     create,
     edit,
-    undo: () => {
-      const last = history.pop();
-      if (!last) throw new ApiError(409, "nothing to undo");
-      data = last;
-      return {};
-    },
     refresh: () => ({}),
   };
 

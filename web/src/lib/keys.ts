@@ -1,12 +1,15 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
+const typing = (e: KeyboardEvent) =>
+  e.target instanceof HTMLElement && e.target.matches("input,select,textarea");
+
 export function isShortcut(e: KeyboardEvent) {
-  return !(
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey ||
-    (e.target instanceof HTMLElement && e.target.matches("input,select,textarea"))
-  );
+  return !(e.altKey || e.ctrlKey || e.metaKey || typing(e));
+}
+
+// Inside a text field the browser's own undo applies.
+export function isUndo(e: KeyboardEvent) {
+  return e.key === "z" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && !typing(e);
 }
 
 // Clicking the submit button, rather than calling requestSubmit, keeps a

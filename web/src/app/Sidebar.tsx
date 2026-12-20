@@ -21,7 +21,7 @@ const shortcuts = [
   ["X", "Dismiss"],
   ["Space", "Select"],
   ["1–6", "Set status"],
-  ["U", "Undo"],
+  ["⌘Z", "Undo"],
 ];
 
 export function Sidebar({

@@ -75,7 +75,7 @@ func TestLifecycle(t *testing.T) {
 			noted, err = s.Edit(service.Edit{IDs: ids[:1], Note: "second", Author: " Ada\n Lovelace "})
 			require.NoError(t, err)
 			assert.Regexp(t, `\n### [\d: -]+ · Ada Lovelace\nsecond\n$`, noted[0].Notes)
-			items, err := s.Undo()
+			items, err := s.Edit(service.Edit{IDs: ids, Status: "in-review"})
 			require.NoError(t, err)
 			require.Len(t, items, 2)
 			assert.Equal(t, "in_review", items[0].Status)
@@ -87,7 +87,7 @@ func TestLifecycle(t *testing.T) {
 			assert.Equal(t, "other", git(t, s.Dir, "diff", "--cached", "--name-only"))
 			if auto {
 				assert.Empty(t, git(t, s.Dir, "diff", "--name-only"))
-				assert.Contains(t, git(t, s.Dir, "log", "-1", "--format=%B"), "Fury-Operation: undo")
+				assert.Contains(t, git(t, s.Dir, "log", "-1", "--format=%B"), "Fury-Operation: triage")
 				assert.NotContains(t, git(t, s.Dir, "ls-tree", "--name-only", "HEAD"), "other")
 			}
 		})

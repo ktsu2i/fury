@@ -92,7 +92,6 @@ func (s *Server) apiRoutes() {
 	})
 	post(s, "create", func(_ *http.Request, in service.CreateTaskInput) (any, error) { return s.svc.Create(in) })
 	post(s, "edit", func(_ *http.Request, in service.Edit) (any, error) { return s.svc.Edit(in) })
-	post(s, "undo", func(_ *http.Request, _ struct{}) (any, error) { return s.svc.Undo() })
 	// Clients refetch PRs on the change event that every post sends.
 	post(s, "refresh", func(_ *http.Request, _ struct{}) (any, error) {
 		s.prs.Forget()

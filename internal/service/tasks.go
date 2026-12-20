@@ -2,13 +2,10 @@ package service
 
 import (
 	"cmp"
-	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -151,46 +148,6 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	}
 }
 
-type fields struct {
-	Status   string    `json:",omitempty"`
-	Priority string    `json:",omitempty"`
-	Labels   *[]string `json:",omitempty"`
-}
-
-type delta struct {
-	ID            string
-	Before, After fields
-}
-
-func diff(a, b Task) fields {
-	var f fields
-	if a.Status != b.Status {
-		f.Status = a.Status
-	}
-	if a.Priority != b.Priority {
-		f.Priority = a.Priority
-	}
-	if !slices.Equal(a.Labels, b.Labels) {
-		if a.Labels == nil {
-			a.Labels = []string{}
-		}
-		f.Labels = &a.Labels
-	}
-	return f
-}
-
-func (d delta) restore(t *Task) error {
-	if (d.After.Status != "" && d.After.Status != t.Status) || (d.After.Priority != "" && d.After.Priority != t.Priority) || (d.After.Labels != nil && !slices.Equal(*d.After.Labels, t.Labels)) {
-		return conflict(fmt.Errorf("%s changed since triage", t.ID))
-	}
-	t.Status = cmp.Or(d.Before.Status, t.Status)
-	t.Priority = cmp.Or(d.Before.Priority, t.Priority)
-	if d.Before.Labels != nil {
-		t.Labels = *d.Before.Labels
-	}
-	return nil
-}
-
 func (e Edit) apply(cfg *config.Config, d *document) error {
 	if e.Title != nil {
 		if strings.TrimSpace(*e.Title) == "" {
@@ -240,47 +197,16 @@ func (e Edit) apply(cfg *config.Config, d *document) error {
 	return nil
 }
 
-// Var so tests can lower it without making hundreds of commits.
-var undoLimit = 100
-
-func (s *Service) Edit(e Edit) ([]Task, error) { return s.update(e, false) }
-func (s *Service) Undo() ([]Task, error)       { return s.update(Edit{}, true) }
-
-// Undo is local to this worktree and actor. Save only changed triage fields
-// so subsequent edits to other fields survive the inverse operation.
-func (s *Service) update(e Edit, undo bool) ([]Task, error) {
+func (s *Service) Edit(e Edit) ([]Task, error) {
+	if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
+		return nil, invalid(errors.New("multiple IDs require a status-only edit"))
+	}
 	unlock, err := s.lock()
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
-	actor := s.actor()
-	journal := filepath.Join(s.gitdir, fmt.Sprintf("fury-undo-%x.json", sha256.Sum256([]byte(actor))))
-	raw, err := os.ReadFile(journal)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	var history [][]delta
-	if raw != nil {
-		if err = json.Unmarshal(raw, &history); err != nil {
-			return nil, err
-		}
-	}
-	var batch []delta
 	op := "edit"
-	if undo {
-		if len(history) == 0 {
-			return nil, conflict(errors.New("nothing to undo"))
-		}
-		op = "undo"
-		batch = history[len(history)-1]
-		history = history[:len(history)-1]
-		for _, d := range batch {
-			e.IDs = append(e.IDs, d.ID)
-		}
-	} else if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
-		return nil, invalid(errors.New("multiple IDs require a status-only edit"))
-	}
 	cfg, err := s.Config()
 	if err != nil {
 		return nil, err
@@ -292,7 +218,7 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	var changes []change
 	var ids []string
 	var result []Task
-	for i, key := range e.IDs {
+	for _, key := range e.IDs {
 		n, err := domain.ParseTaskID(key)
 		if err != nil {
 			return nil, invalid(err)
@@ -307,20 +233,11 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 			return nil, conflict(fmt.Errorf("%s changed externally, reload first", id))
 		}
 		d := original
-		if undo {
-			err = batch[i].restore(&d.Task)
-		} else {
-			err = e.apply(cfg, &d)
-		}
-		if err != nil {
+		if err = e.apply(cfg, &d); err != nil {
 			return nil, err
 		}
-		before := diff(original.Task, d.Task)
-		if before != (fields{}) {
-			if !undo {
-				batch = append(batch, delta{id, before, diff(d.Task, original.Task)})
-				op = "triage"
-			}
+		if original.Status != d.Status || original.Priority != d.Priority || !slices.Equal(original.Labels, d.Labels) {
+			op = "triage"
 		} else if original.Title == d.Title && original.Body == d.Body && original.Notes == d.Notes {
 			result = append(result, original.Task)
 			continue
@@ -341,18 +258,8 @@ func (s *Service) update(e Edit, undo bool) ([]Task, error) {
 	if len(changes) == 0 {
 		return result, nil
 	}
-	if err = s.persist(cfg, head, changes, trailer(actor, op, ids)); err != nil {
+	if err = s.persist(cfg, head, changes, trailer(s.actor(), op, ids)); err != nil {
 		return nil, err
-	}
-	if len(batch) > 0 {
-		if !undo {
-			history = append(history, batch)
-			history = history[max(0, len(history)-undoLimit):]
-		}
-		data, _ := json.Marshal(history) // deltas contain only strings and slices
-		if err = save(journal, raw, data); err != nil {
-			return nil, fmt.Errorf("saved %v, undo history failed: %w", ids, err)
-		}
 	}
 	return result, nil
 }

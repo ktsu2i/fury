@@ -53,6 +53,13 @@
   --color-alert-bg: light-dark(#fdf0f0, #1a0f10);
   --color-alert-line: light-dark(#f2c5c7, #4d1f21);
   --color-alert-ink: light-dark(#8e1d22, #f0c4c6);
+
+  --animate-countdown: countdown 6s linear forwards;
+  @keyframes countdown {
+    to {
+      transform: scaleX(0);
+    }
+  }
 }
 
 html,
