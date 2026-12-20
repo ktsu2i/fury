@@ -311,6 +311,8 @@ it("shows PRs with an empty task tree and refreshes on request", async () => {
   await user.click(button(/Refresh from GitHub/));
   await screen.findByText("No open pull requests assigned to you");
   expect(post).toHaveBeenCalledWith("/api/refresh", {});
+  key("j");
+  expect(screen.queryByRole("article")).toBeNull();
 });
 it("asks for the PRs of the repository the page was opened on", async () => {
   history.replaceState(null, "", "/?q=repo:org/elsewhere");
@@ -558,6 +560,22 @@ it("orders PR groups and counts every open PR", async () => {
   expect(screen.getByRole("heading", { level: 2, name: "PR 8" })).toBeVisible();
   expect(button(/PR 8/)).toHaveTextContent("conflicting");
   expect(button(/PR 9/)).not.toHaveTextContent("conflicting");
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const shown = () =>
+    within(screen.getByRole("article")).getByRole("heading", { level: 2 }).textContent;
+  key("j");
+  expect(shown()).toBe("PR 9");
+  expect(button(/PR 9/)).toHaveAttribute("aria-current", "true");
+  expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+  key("ArrowDown");
+  key("j");
+  key("j");
+  expect(shown()).toBe("PR 6");
+  key("k");
+  expect(shown()).toBe("PR 5");
+  key("ArrowUp");
+  expect(shown()).toBe("PR 9");
   await user.click(button(/PR 5/));
   expect(screen.getByRole("heading", { level: 2, name: "PR 5" })).toBeVisible();
   expect(screen.getByText("In Merge Queue", { selector: "span" })).toBeVisible();

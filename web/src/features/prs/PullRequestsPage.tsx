@@ -72,18 +72,6 @@ export function PullRequestsPage({
   const pulls = usePulls(opened);
   const [url, setUrl] = useState("");
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (editing) return;
-    function key(e: KeyboardEvent) {
-      if (!isShortcut(e)) return;
-      if (e.key === "d") setOpen((o) => !o);
-      else if (e.key === "Escape") setOpen(false);
-      else return;
-      e.preventDefault();
-    }
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [editing]);
   const words = search.toLowerCase().split(/\s+/);
   const items = (pulls.data ?? []).filter(
     (p) => (!repo || p.repo === repo) && words.every((w) => p.title.toLowerCase().includes(w)),
@@ -95,6 +83,26 @@ export function PullRequestsPage({
   const shown = buckets.flatMap(([, rows]) => rows!);
   const pr = items.find((p) => p.url === url) ?? shown[0];
   const pane = open && pr;
+  useEffect(() => {
+    if (editing) return;
+    function move(step: 1 | -1) {
+      const next = shown[(pr ? shown.indexOf(pr) : 0) + step];
+      if (!next) return;
+      setUrl(next.url);
+      document.getElementById(next.url)?.scrollIntoView({ block: "nearest" });
+    }
+    function key(e: KeyboardEvent) {
+      if (!isShortcut(e)) return;
+      if (e.key === "j" || e.key === "ArrowDown") move(1);
+      else if (e.key === "k" || e.key === "ArrowUp") move(-1);
+      else if (e.key === "d") setOpen((o) => !o);
+      else if (e.key === "Escape") setOpen(false);
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   return (
     <>
       <Alert error={error ?? pulls.error} hidden={editing} />
@@ -133,6 +141,7 @@ export function PullRequestsPage({
               {rows!.map((p) => (
                 <button
                   key={p.url}
+                  id={p.url}
                   type="button"
                   className={css.row}
                   aria-current={p === pr}
