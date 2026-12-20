@@ -38,7 +38,7 @@ func newBrowserCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "browser",
 		Short: "Start the Web UI on localhost and open it",
-		Long: `Starts the Web UI server on localhost and opens it in the default browser. Stop it with Ctrl+C.
+		Long: `Starts the Web UI server on 127.0.0.1 and opens http://localhost:PORT in the default browser. Stop it with Ctrl+C.
 
 Inside a repository it opens that repository; elsewhere it opens all repositories.
 If fury already serves the port, it just opens that URL; if another program holds it, it fails.
@@ -60,12 +60,13 @@ Pull requests refresh on demand.`,
 				page = "/?q=" + url.QueryEscape("repo:"+r.FullName)
 			}
 			p := newPalette(a.stdout)
-			addr := net.JoinHostPort("localhost", strconv.Itoa(port))
-			base := "http://" + addr
+			// Resolving localhost would bind only one of its addresses, chosen by the resolver.
+			addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+			base := "http://" + net.JoinHostPort("localhost", strconv.Itoa(port))
 
 			ln, err := listen("tcp", addr)
 			if err != nil {
-				if isFury(ctx, base) {
+				if isFury(ctx, "http://"+addr) {
 					fmt.Fprintf(a.stdout, "⚡ fury is already running at %s\n", p.cyan(base+page))
 					if !noOpen {
 						return openBrowser(ctx, base+page)
