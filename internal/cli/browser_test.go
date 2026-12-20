@@ -92,8 +92,8 @@ func TestBrowserServes(t *testing.T) {
 	_ = ln.Close() // free it for the command
 	out, stop := runBrowser(e, e.repo, "--port", strconv.Itoa(port))
 	u := <-opened
-	assert.Contains(t, u, "/?q=repo%3Aktsu2i%2Fblog", "opened")
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/", port), http.NoBody)
+	assert.Equal(t, fmt.Sprintf("http://localhost:%d/?q=repo%%3Aktsu2i%%2Fblog", port), u, "opened")
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://localhost:%d/", port), http.NoBody)
 	require.NoError(t, err)
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
@@ -101,7 +101,7 @@ func TestBrowserServes(t *testing.T) {
 	_ = res.Body.Close()
 	assert.Equal(t, "app", string(b), "served %q", b)
 	// An open event stream must not hold shutdown until its timeout.
-	req, err = http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/api/events", port), http.NoBody)
+	req, err = http.NewRequestWithContext(t.Context(), http.MethodGet, fmt.Sprintf("http://localhost:%d/api/events", port), http.NoBody)
 	require.NoError(t, err)
 	res, err = http.DefaultClient.Do(req)
 	require.NoError(t, err)
