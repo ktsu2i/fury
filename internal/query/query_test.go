@@ -39,3 +39,8 @@ func TestQueryHelpers(t *testing.T) {
 	require.True(t, q.HasKey("type"), "type:bug: no status filter, no sort, only the type key")
 	assert.False(t, q.HasKey("repo"), "type:bug: no status filter, no sort, only the type key")
 }
+
+func TestIsFieldKey(t *testing.T) {
+	assert.True(t, query.IsFieldKey("status"))
+	assert.False(t, query.IsFieldKey("type"))
+}

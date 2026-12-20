@@ -3,6 +3,7 @@ package query
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -16,6 +17,14 @@ type Term struct {
 
 type Query struct {
 	Terms []Term
+}
+
+var fieldKeys = []string{"status", "priority", "repo", "is", "id", "sort", "created", "updated"}
+
+// A label group with one of these names could never be searched, since the
+// field takes the key.
+func IsFieldKey(name string) bool {
+	return slices.Contains(fieldKeys, name)
 }
 
 var isValues = map[string]bool{
