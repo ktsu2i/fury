@@ -1,5 +1,38 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ktsu2i/fury/compare/v0.4.1...v0.5.0) - 2026-12-20
+
+- refactor: move the version into internal/version by @ktsu2i in https://github.com/ktsu2i/fury/pull/83
+- fix(github): cache the GitHub token only on success by @ktsu2i in https://github.com/ktsu2i/fury/pull/85
+- fix(server): return 422 for invalid input and keep 409 for conflicts by @ktsu2i in https://github.com/ktsu2i/fury/pull/86
+- fix(service): list readable tasks when some files are broken by @ktsu2i in https://github.com/ktsu2i/fury/pull/87
+- ci: drop the web/package.json existence check by @ktsu2i in https://github.com/ktsu2i/fury/pull/88
+- chore(lint): drop SQLite-era leftovers from golangci config by @ktsu2i in https://github.com/ktsu2i/fury/pull/89
+- chore(mise): lint the Web UI in mise run lint and add a check task by @ktsu2i in https://github.com/ktsu2i/fury/pull/90
+- refactor(server): drop the unreachable [::1] host comparison by @ktsu2i in https://github.com/ktsu2i/fury/pull/91
+- fix(web): toggle checklist items by source line by @ktsu2i in https://github.com/ktsu2i/fury/pull/92
+- fix(cli): normalize --repo in task view and edit by @ktsu2i in https://github.com/ktsu2i/fury/pull/93
+- fix(cli): show statuses as in-progress by @ktsu2i in https://github.com/ktsu2i/fury/pull/94
+- refactor: remove code only tests used by @ktsu2i in https://github.com/ktsu2i/fury/pull/95
+- fix(service): reload fury.yaml without restarting the server by @ktsu2i in https://github.com/ktsu2i/fury/pull/96
+- fix(service): cap undo history at 100 entries by @ktsu2i in https://github.com/ktsu2i/fury/pull/97
+- ci: check go mod tidy in CI instead of running it at release by @ktsu2i in https://github.com/ktsu2i/fury/pull/101
+- fix(release): include LICENSE in release archives by @ktsu2i in https://github.com/ktsu2i/fury/pull/100
+- fix(web): save task edits over external changes by @ktsu2i in https://github.com/ktsu2i/fury/pull/102
+- fix(query): keep the open-only filter for negated status terms by @ktsu2i in https://github.com/ktsu2i/fury/pull/99
+- fix(config): reject label groups named after query keys by @ktsu2i in https://github.com/ktsu2i/fury/pull/98
+- docs: document GH_TOKEN/GITHUB_TOKEN precedence and drop "synced" wording by @ktsu2i in https://github.com/ktsu2i/fury/pull/103
+- fix(server): limit images to GitHub hosts with a Content-Security-Policy by @ktsu2i in https://github.com/ktsu2i/fury/pull/104
+- fix(web): count sidebar tasks and PRs in the filtered repository by @ktsu2i in https://github.com/ktsu2i/fury/pull/105
+- feat(cli): serve fury browser on localhost by @ktsu2i in https://github.com/ktsu2i/fury/pull/106
+- fix(web): match the mock API to fury's filters by @ktsu2i in https://github.com/ktsu2i/fury/pull/107
+- feat(service): leave the git email out of note headings by @ktsu2i in https://github.com/ktsu2i/fury/pull/108
+- feat(web): undo status changes from a toast instead of a stored history by @ktsu2i in https://github.com/ktsu2i/fury/pull/109
+- feat(web): move through pull requests with j/k and the arrow keys by @ktsu2i in https://github.com/ktsu2i/fury/pull/110
+- feat(web): toggle details with Space and select with Shift+Space by @ktsu2i in https://github.com/ktsu2i/fury/pull/111
+- fix(cli): listen on 127.0.0.1 and open localhost in fury browser by @ktsu2i in https://github.com/ktsu2i/fury/pull/112
+- perf(server): leave bodies and notes out of task lists by @ktsu2i in https://github.com/ktsu2i/fury/pull/113
+
 ## [v0.4.1](https://github.com/ktsu2i/fury/compare/v0.4.0...v0.4.1) - 2026-12-19
 
 - feat(web): show a task's whole repository name, wrapping when long by @ktsu2i in https://github.com/ktsu2i/fury/pull/75
