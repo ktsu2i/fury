@@ -69,7 +69,8 @@ export function App() {
     reset();
     setEditor(task);
   }
-  const data = prs ? (pulls.data ?? []) : (all.data?.tasks ?? []);
+  const tasks = all.data?.tasks ?? [];
+  const data = prs ? (pulls.data ?? []) : tasks;
   const repos = [
     ...new Set([...(cfg?.repos ?? []), ...data.map((t) => t.repo).toSorted(), repo]),
   ].filter(Boolean);
@@ -124,6 +125,7 @@ export function App() {
       {editor && cfg && (
         <TaskEditor
           task={editor === "new" ? undefined : editor}
+          tasks={tasks}
           cfg={{ ...cfg, repos }}
           repo={repo}
           busy={busy}

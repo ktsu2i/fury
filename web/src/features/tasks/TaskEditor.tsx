@@ -12,6 +12,7 @@ const label = "grid flex-auto gap-1.5 text-[14px] text-ink-soft";
 
 export function TaskEditor({
   task,
+  tasks,
   cfg,
   repo,
   write,
@@ -20,6 +21,7 @@ export function TaskEditor({
   busy,
 }: {
   task?: Task;
+  tasks: Task[];
   cfg: Config;
   repo: string;
   write: Write;
@@ -28,6 +30,10 @@ export function TaskEditor({
   busy: boolean;
 }) {
   const [labels, setLabels] = useState<string[]>([]);
+  // The revision whose changes to the title or body the user agreed to
+  // overwrite; other changes, such as an appended note, need no consent.
+  const [overwrite, setOverwrite] = useState<string>();
+  const conflict = !!overwrite;
   return (
     <Dialog.Root open onOpenChange={close}>
       <Dialog.Portal>
@@ -45,8 +51,12 @@ export function TaskEditor({
             onSubmit={(e) => {
               e.preventDefault();
               const fields = Object.fromEntries(new FormData(e.currentTarget));
-              if (task) write("edit", patch([task], fields), close);
-              else write("create", { ...fields, labels }, close);
+              if (task) {
+                const latest = tasks.find((t) => t.id === task.id) ?? task;
+                const changed = latest.title !== task.title || latest.body !== task.body;
+                if (changed && overwrite !== latest.revision) setOverwrite(latest.revision);
+                else write("edit", patch([latest], fields), close);
+              } else write("create", { ...fields, labels }, close);
             }}
           >
             <label className={label}>
@@ -113,6 +123,11 @@ export function TaskEditor({
                 />
               </>
             )}
+            {conflict && (
+              <p role="alert" className="m-0 text-[14px] text-warn">
+                The title or body changed while you were editing. Save again to overwrite it.
+              </p>
+            )}
             {error && (
               <p role="alert" className="m-0 text-[14px] text-bad">
                 {error}
@@ -130,7 +145,8 @@ export function TaskEditor({
                 className={css.btn + " " + css.primary}
                 disabled={busy}
               >
-                {task ? "Save changes" : "Create task"} <Kbd dark>⌘↵</Kbd>
+                {task ? (conflict ? "Overwrite" : "Save changes") : "Create task"}{" "}
+                <Kbd dark>⌘↵</Kbd>
               </button>
             </footer>
           </form>
