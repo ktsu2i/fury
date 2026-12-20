@@ -245,6 +245,55 @@ it("creates, edits and annotates tasks", async () => {
   await ready();
   expect(post).toHaveBeenLastCalledWith("/api/edit", expect.objectContaining({ note: "note" }));
 });
+it("saves edits over external changes, asking before overwriting the title or body", async () => {
+  const { user, post, state, events } = mount();
+  await user.click(await screen.findByRole("button", { name: /Example/ }));
+  const refresh = async (tasks: typeof state.tasks, text: string) => {
+    state.tasks = tasks;
+    events.dispatchEvent(new Event("change"));
+    expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
+  };
+  await user.click(button("Edit"));
+  await user.type(screen.getByLabelText("Title"), "!");
+  await refresh([{ ...task, revision: "def", notes: "appended" }, another], "appended");
+  await user.click(button(/Save changes/));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith("/api/edit", {
+      ids: ["TASK-1"],
+      revisions: { "TASK-1": "def" },
+      title: "Example!",
+      body: task.body,
+    }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const renamed = { ...task, title: "Renamed", revision: "ghi", notes: "appended" };
+  await refresh([renamed, another], "Renamed");
+  await user.click(button("Edit"));
+  await refresh([{ ...renamed, body: "changed", revision: "jkl" }, another], "changed");
+  post.mockClear();
+  await user.click(button(/Save changes/));
+  expect(await screen.findByRole("alert")).toHaveTextContent("changed while you were editing");
+  await refresh([{ ...renamed, body: "again", revision: "mno" }, another], "again");
+  await user.click(button(/Overwrite/));
+  expect(post).not.toHaveBeenCalled();
+  await user.click(button(/Overwrite/));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      "/api/edit",
+      expect.objectContaining({ revisions: { "TASK-1": "mno" }, body: task.body }),
+    ),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await user.click(button("Edit"));
+  await refresh([another], "Next");
+  await user.click(button(/Save changes/));
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      "/api/edit",
+      expect.objectContaining({ revisions: { "TASK-1": "mno" } }),
+    ),
+  );
+});
 it("shows PRs with an empty task tree and refreshes on request", async () => {
   const { state, user, post, fetch } = mount();
   state.tasks = [];
