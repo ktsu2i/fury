@@ -2,8 +2,8 @@ package config
 
 const InitTemplate = `# fury configuration, shared by every repository
 # repos: repositories to manage, as owner/name (github.com) or a git remote.
-# Listed repositories can be named with --repo and get their pull requests
-# synced without a local checkout.
+# Listed repositories can be named with --repo and have their pull requests
+# shown without a local checkout.
 git:
   auto_commit: false
 repos: []
