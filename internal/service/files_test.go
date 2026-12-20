@@ -32,8 +32,6 @@ func TestInvalidTasks(t *testing.T) {
 	require.ErrorIs(t, err, service.ErrNotFound)
 	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Revisions: map[string]string{"TASK-1": "stale"}})
 	require.ErrorIs(t, err, service.ErrConflict)
-	_, err = s.Undo()
-	require.ErrorIs(t, err, service.ErrConflict)
 	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Status: "inbox"})
 	require.NoError(t, err)
 	dir := filepath.Join(s.Dir, "tasks")
@@ -60,7 +58,7 @@ func TestInvalidTasks(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestMetadataUndo(t *testing.T) {
+func TestMetadata(t *testing.T) {
 	s := repo(t, false)
 	writeConfig(t, s, config.InitTemplate)
 	a := create(t, s, "First")
@@ -83,57 +81,17 @@ func TestMetadataUndo(t *testing.T) {
 		_, err = s.Edit(service.Edit{IDs: []string{id}, Note: "new"})
 		require.NoError(t, err)
 	}
-	// A hand-written task may omit labels entirely. Undo must still
-	// distinguish restoring an empty list from leaving the field unchanged.
 	raw, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(raw), "labels: []\n", "", 1)), 0600))
-	edit := service.Edit{IDs: []string{"1"}, Priority: "high", Add: []string{"type:feature"}}
-	_, err = s.Edit(edit)
+	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Priority: "high", Add: []string{"type:feature"}})
 	require.NoError(t, err)
 	changed, err := s.Edit(service.Edit{IDs: []string{"1"}, Add: []string{"type:bug"}})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"type:bug"}, changed[0].Labels)
-	restored, err := s.Undo()
-	require.NoError(t, err)
-	assert.Equal(t, []string{"type:feature"}, restored[0].Labels)
 	rows, _, err := s.List(service.Filter{Sort: "priority"})
 	require.NoError(t, err)
 	assert.Equal(t, "high", rows[0].Priority)
-	git(t, s.Dir, "config", "user.email", "someone@example.com")
-	_, err = s.Undo()
-	require.Error(t, err)
-	git(t, s.Dir, "config", "user.email", "test@example.com")
-	rows, err = s.Undo()
-	require.NoError(t, err)
-	assert.Empty(t, rows[0].Labels)
-	_, err = s.Edit(edit)
-	require.NoError(t, err)
-	data, err := os.ReadFile(path)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(data), "priority: high", "priority: low", 1)), 0600))
-	_, err = s.Undo()
-	require.ErrorContains(t, err, "changed since")
-	assert.ErrorIs(t, err, service.ErrConflict)
-}
-
-func TestUndoLimit(t *testing.T) {
-	s := repo(t, false)
-	create(t, s, "First")
-	limit := *service.UndoLimit
-	*service.UndoLimit = 2
-	t.Cleanup(func() { *service.UndoLimit = limit })
-	for _, p := range []string{"low", "medium", "high"} {
-		_, err := s.Edit(service.Edit{IDs: []string{"1"}, Priority: p})
-		require.NoError(t, err)
-	}
-	for _, want := range []string{"medium", "low"} {
-		rows, err := s.Undo()
-		require.NoError(t, err)
-		assert.Equal(t, want, rows[0].Priority)
-	}
-	_, err := s.Undo()
-	require.ErrorIs(t, err, service.ErrConflict)
 }
 
 func TestWorktreesAndClones(t *testing.T) {
@@ -198,7 +156,7 @@ func TestFileFailures(t *testing.T) {
 	require.Error(t, err)
 	_, _, err = s.List(service.Filter{})
 	require.Error(t, err)
-	_, err = s.Undo()
+	_, err = s.Edit(service.Edit{IDs: []string{"1"}, Status: "todo"})
 	require.Error(t, err)
 }
 
@@ -240,23 +198,6 @@ func TestSaveFailures(t *testing.T) {
 		})
 		assert.Equal(t, "TASK-3", create(t, s, "Third").ID)
 	})
-	t.Run("journal failure", func(t *testing.T) {
-		replace(t, service.PublishNew, func(string, string) error { return os.ErrPermission })
-		_, err := s.Edit(e)
-		require.ErrorContains(t, err, "undo history failed")
-	})
-	_, err := s.Edit(service.Edit{IDs: []string{"1"}, Priority: "low"})
-	require.NoError(t, err)
-	files, err := filepath.Glob(filepath.Join(s.Dir, ".git", "fury-undo-*"))
-	require.NoError(t, err)
-	require.Len(t, files, 1)
-	require.NoError(t, os.WriteFile(files[0], []byte("!"), 0600))
-	_, err = s.Undo()
-	require.Error(t, err)
-	require.NoError(t, os.Remove(files[0]))
-	require.NoError(t, os.Mkdir(files[0], 0700))
-	_, err = s.Undo()
-	require.Error(t, err)
 }
 
 func TestRepoIgnoresCase(t *testing.T) {

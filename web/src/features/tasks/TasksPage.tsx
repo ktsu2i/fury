@@ -4,7 +4,6 @@ import { day, repoWidth, title } from "../../lib/format";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
-import { Kbd } from "../../ui/Kbd";
 import type { Config } from "../config/config";
 import { taskQuery } from "./query";
 import { DetailsToggle } from "../../ui/DetailsToggle";
@@ -16,6 +15,7 @@ import { TaskRow } from "./TaskRow";
 import { saveSort, savedSort, sortTasks } from "./sort";
 import { TaskSort } from "./TaskSort";
 import { patch, statuses, type Task, useTasks } from "./tasks";
+import { type Change, UndoToast } from "./UndoToast";
 import { useTaskKeys } from "./useTaskKeys";
 
 const days = ["Today", "Yesterday", "This week", "Earlier"];
@@ -57,6 +57,7 @@ export function TasksPage({
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
+  const [change, setChange] = useState<Change>({ seq: 0, status: "", before: {} });
   const scope = repo + "\n" + search;
   const [seen, setSeen] = useState(scope);
   if (seen !== scope) {
@@ -89,11 +90,30 @@ export function TasksPage({
   const pane = open && current && cfg;
   const batch = rows.filter((t) => selected.includes(t.id));
 
-  const run: Write = (path, data, done) =>
+  const run: Write = (path, data, done) => {
+    const { ids = [], status } = data as { ids?: string[]; status?: string };
+    const before = Object.fromEntries(
+      sorted
+        .filter((t) => status && ids.includes(t.id) && t.status !== status)
+        .map((t) => [t.id, t.status]),
+    );
     write(path, data, () => {
       setSelected([]);
+      if (status && Object.keys(before).length)
+        setChange((c) => ({ seq: c.seq + 1, status, before }));
       done?.();
     });
+  };
+  function undo() {
+    if (busy) return;
+    const byStatus = Object.entries(Object.groupBy(Object.entries(change.before), ([, s]) => s));
+    setChange({ ...change, before: {} });
+    const next = (i: number) => {
+      const [status, entries] = byStatus[i] ?? [];
+      if (status) write("edit", { ids: entries!.map(([id]) => id), status }, () => next(i + 1));
+    };
+    next(0);
+  }
   function toggle(id: string) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
@@ -116,7 +136,6 @@ export function TasksPage({
       if (selected.length) setSelected([]);
       else setOpen(false);
     },
-    undo: () => run("undo", {}),
     status: changeStatus,
     details: () => setOpen(!open),
     edit() {
@@ -141,14 +160,6 @@ export function TasksPage({
               {batch.length ? "Clear selection" : "Select all"}
             </button>
           )}
-          <button
-            type="button"
-            className={css.btn + " " + css.quiet}
-            disabled={busy}
-            onClick={() => run("undo", {})}
-          >
-            Undo <Kbd>U</Kbd>
-          </button>
           {!pane && <DetailsToggle open={false} onToggle={() => setOpen(true)} />}
         </header>
         <TaskFilters
@@ -236,6 +247,15 @@ export function TasksPage({
             </section>
           ))}
         </div>
+        {!editing && !(inbox && batch.length) && Object.keys(change.before).length > 0 && (
+          <UndoToast
+            key={change.seq}
+            change={change}
+            busy={busy}
+            onUndo={undo}
+            onExpire={() => setChange({ ...change, before: {} })}
+          />
+        )}
         {inbox && batch.length > 0 && (
           <SelectionBar
             count={batch.length}

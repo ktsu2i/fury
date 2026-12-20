@@ -52,7 +52,7 @@ const queued = {
   review: "approved",
 };
 
-function mount() {
+function mount(tasks = [task, another]) {
   const events = new EventTarget();
   vi.stubGlobal(
     "EventSource",
@@ -63,15 +63,17 @@ function mount() {
   );
   Element.prototype.scrollIntoView = vi.fn();
   const state = {
-    tasks: [task, another],
+    tasks,
     warnings: [] as string[],
     prs: [pr, queued],
     fail: false as boolean | "text" | "empty",
+    gate: undefined as Promise<void> | undefined,
   };
   const post = vi.fn();
   const fetch = vi.fn(async (path: string, opts?: RequestInit) => {
     if (opts) {
       post(path, await new Response(opts.body).json());
+      await state.gate;
       if (state.fail === "text") return new Response("forbidden origin\n", { status: 403 });
       if (state.fail === "empty")
         return new Response("", { status: 502, statusText: "Bad Gateway" });
@@ -95,6 +97,9 @@ function mount() {
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const key = (k: string) => fireEvent.keyDown(window, { key: k });
+const undoKey = (init: object = {}, target: Element | Window = window) =>
+  fireEvent.keyDown(target, { key: "z", metaKey: true, ...init });
+const toast = () => within(screen.getByRole("status"));
 it("triages a selection, supports keys and refreshes external edits", async () => {
   const { user, post, state, events, fetch } = mount();
   await screen.findByText("Next");
@@ -134,10 +139,7 @@ it("triages a selection, supports keys and refreshes external edits", async () =
       expect.objectContaining({ status: "in_review" }),
     ),
   );
-  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
-  key("u");
-  await waitFor(() => expect(post).toHaveBeenLastCalledWith("/api/undo", {}));
-  await user.click(button(/Undo/));
+  await waitFor(() => expect(toast().getByRole("button", { name: /Undo/ })).toBeEnabled());
   await user.click(button(/Next/));
   await user.click(button("Bugs"));
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Bugs");
@@ -164,10 +166,6 @@ it("triages a selection, supports keys and refreshes external edits", async () =
   key("k");
   key(" ");
   key("q");
-  state.fail = true;
-  key("u");
-  key("u");
-  await screen.findByRole("alert");
 });
 it("creates, edits and annotates tasks", async () => {
   const { user, post, state } = mount();
@@ -206,7 +204,12 @@ it("creates, edits and annotates tasks", async () => {
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   key("e");
   await user.click(button("Cancel"));
-  const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  const ready = async () =>
+    waitFor(() =>
+      expect(
+        within(screen.getByRole("article")).getByRole("button", { name: /Accept/ }),
+      ).toBeEnabled(),
+    );
   await user.click(within(screen.getByRole("article")).getByRole("checkbox"));
   await ready();
   expect(post).toHaveBeenLastCalledWith(
@@ -350,7 +353,8 @@ it("keeps the page, its filters and the search in the URL", async () => {
 it("accepts and dismisses from the selection bar, the detail pane and keys", async () => {
   const { user, post } = mount();
   await screen.findByText("Next");
-  const ready = async () => waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  const ready = async () =>
+    waitFor(() => expect(toast().getByRole("button", { name: /Undo/ })).toBeEnabled());
   const last = (ids: string[], status: string) =>
     waitFor(() =>
       expect(post).toHaveBeenLastCalledWith("/api/edit", expect.objectContaining({ ids, status })),
@@ -389,7 +393,12 @@ it("shows plain-text server errors as they are", async () => {
   key("a");
   expect(await screen.findByRole("alert")).toHaveTextContent("forbidden origin");
   state.fail = "empty";
-  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  key("d");
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("article")).getByRole("button", { name: /Accept/ }),
+    ).toBeEnabled(),
+  );
   key("a");
   await screen.findByText("Bad Gateway");
 });
@@ -417,7 +426,10 @@ it("folds done and dismissed tasks and restores them", async () => {
       expect.objectContaining({ ids: ["TASK-2"], status: "inbox" }),
     ),
   );
-  await waitFor(() => expect(button(/Undo/)).toBeEnabled());
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("TASK-2 moved to Inbox"),
+  );
+  await waitFor(() => expect(toast().getByRole("button", { name: /Undo/ })).toBeEnabled());
   await user.click(band(/Dismissed/));
   expect(screen.queryByText("Next")).toBeNull();
   await user.click(band(/Done/));
@@ -698,4 +710,53 @@ it("lists the tasks it can read and names the files it skipped", async () => {
   state.warnings.push("tasks/other.md: invalid id");
   events.dispatchEvent(new Event("change"));
   await screen.findByText(/Skipped 2 files/);
+});
+it("undoes the last status change from the toast or with Cmd+Z", async () => {
+  const { user, post, state } = mount([task, { ...another, status: "todo" }]);
+  await screen.findByText("Next");
+  undoKey();
+  expect(post).not.toHaveBeenCalled();
+  await user.click(button("Select all"));
+  key("x");
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("2 tasks moved to Dismissed"),
+  );
+  const undo = () => toast().getByRole("button", { name: /Undo/ });
+  await waitFor(() => expect(undo()).toBeEnabled());
+  undoKey({}, screen.getByRole("searchbox"));
+  undoKey({ shiftKey: true });
+  undoKey({ altKey: true });
+  undoKey({ metaKey: false });
+  expect(post).toHaveBeenCalledTimes(1);
+  undoKey({ metaKey: false, ctrlKey: true });
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith("/api/edit", { ids: ["TASK-2"], status: "todo" }),
+  );
+  expect(post).toHaveBeenCalledWith("/api/edit", { ids: ["TASK-1"], status: "inbox" });
+  expect(screen.queryByRole("status")).toBeNull();
+  key("x");
+  await waitFor(() => expect(undo()).toBeEnabled());
+  await user.click(undo());
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith("/api/edit", { ids: ["TASK-1"], status: "inbox" }),
+  );
+  key("x");
+  await waitFor(() => expect(undo()).toBeEnabled());
+  let release!: () => void;
+  state.gate = new Promise((r) => (release = r));
+  key("d");
+  await user.selectOptions(screen.getByLabelText("Priority"), "low");
+  await waitFor(() => expect(undo()).toBeDisabled());
+  const calls = post.mock.calls.length;
+  undoKey();
+  key("a");
+  expect(post).toHaveBeenCalledTimes(calls);
+  state.gate = undefined;
+  release();
+  await waitFor(() => expect(undo()).toBeEnabled());
+  // jsdom has no AnimationEvent, so React listens for the prefixed name.
+  fireEvent(screen.getByTestId("countdown"), new Event("webkitAnimationEnd", { bubbles: true }));
+  expect(screen.queryByRole("status")).toBeNull();
+  undoKey();
+  expect(post).toHaveBeenCalledTimes(calls);
 });

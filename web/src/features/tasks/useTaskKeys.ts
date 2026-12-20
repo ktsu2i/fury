@@ -8,7 +8,6 @@ export function useTaskKeys(
     move: (step: 1 | -1) => void;
     select: () => void;
     clear: () => void;
-    undo: () => void;
     status: (status: string) => void;
     details: () => void;
     edit: () => void;
@@ -32,9 +31,6 @@ export function useTaskKeys(
           break;
         case "Escape":
           on.clear();
-          break;
-        case "u":
-          on.undo();
           break;
         case "a":
           on.status("todo");

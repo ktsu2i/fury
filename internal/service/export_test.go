@@ -8,7 +8,6 @@ var (
 	WriteTemp     = &writeTemp
 	PublishNew    = &publishNew
 	Save          = save
-	UndoLimit     = &undoLimit
 )
 
 func Scan(s *Service) error {
