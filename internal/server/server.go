@@ -68,8 +68,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
 	s.mux.ServeHTTP(w, r)
 }
+
+// A pull request body is a stranger's Markdown: an image on any other host
+// would tell its owner when the page was viewed. data: serves the stylesheet's
+// inline icons; github.com redirects attachments to githubusercontent.com.
+const contentSecurityPolicy = "img-src 'self' data: https://github.com https://*.githubusercontent.com"
 
 func (s *Server) allowedHost(host string) bool {
 	h, p, err := net.SplitHostPort(host)

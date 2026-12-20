@@ -43,6 +43,12 @@ func TestHostCheck(t *testing.T) {
 	assert.Equal(t, 403, rec.Code, "cross-origin POST")
 }
 
+func TestContentSecurityPolicy(t *testing.T) {
+	s := server.New(nil, server.Options{Port: 4747})
+	csp := do(t, s, "GET", "/", "127.0.0.1:4747", nil, nil).Header().Get("Content-Security-Policy")
+	assert.Equal(t, "img-src 'self' data: https://github.com https://*.githubusercontent.com", csp)
+}
+
 func TestSPA(t *testing.T) {
 	s := server.New(nil, server.Options{Port: 4747, Static: fstest.MapFS{
 		"index.html":      {Data: []byte("<html>app</html>")},
