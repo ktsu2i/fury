@@ -4,7 +4,7 @@
 // define, long Markdown, non-ASCII text, repositories missing from repos:).
 import type { Config } from "../src/features/config/config";
 import type { PR } from "../src/features/prs/pulls";
-import type { Task } from "../src/features/tasks/tasks";
+import type { FullTask as Task } from "../src/features/tasks/tasks";
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 

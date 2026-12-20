@@ -15,6 +15,24 @@ type HealthResponse struct {
 	Revision string `json:"revision"`
 }
 
+// Lists leave out the body and notes, which can grow without bound; the
+// detail pane fetches them one task at a time.
+type taskSummary struct {
+	ID        string   `json:"id"`
+	Title     string   `json:"title"`
+	Repo      string   `json:"repo"`
+	Status    string   `json:"status"`
+	Priority  string   `json:"priority"`
+	Labels    []string `json:"labels"`
+	CreatedAt string   `json:"created_at"`
+	UpdatedAt string   `json:"updated_at"`
+	Revision  string   `json:"revision"`
+}
+
+func summarize(t service.Task) taskSummary {
+	return taskSummary{t.ID, t.Title, t.Repository, t.Status, t.Priority, t.Labels, t.CreatedAt, t.UpdatedAt, t.Revision}
+}
+
 type ErrorResponse struct {
 	Error string `json:"error"`
 }
@@ -75,7 +93,42 @@ func (s *Server) apiRoutes() {
 			writeError(w, http.StatusBadRequest, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"tasks": items, "warnings": warnings})
+		summaries := make([]taskSummary, len(items))
+		for i, t := range items {
+			summaries[i] = summarize(t)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"tasks": summaries, "warnings": warnings})
+	})
+	s.mux.HandleFunc("GET /api/tasks/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		items, _, err := s.svc.List(service.Filter{Query: "id:" + id})
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err)
+			return
+		}
+		// The query also matches spellings of the ID other than the one fury writes.
+		for _, t := range items {
+			if t.ID == id {
+				writeJSON(w, http.StatusOK, t)
+				return
+			}
+		}
+		writeError(w, http.StatusNotFound, errors.New(id+" not found"))
+	})
+	s.mux.HandleFunc("GET /api/counts", func(w http.ResponseWriter, _ *http.Request) {
+		items, _, err := s.svc.List(service.Filter{Query: "is:open,closed"})
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err)
+			return
+		}
+		counts := map[string]map[string]int{}
+		for _, t := range items {
+			if counts[t.Repository] == nil {
+				counts[t.Repository] = map[string]int{}
+			}
+			counts[t.Repository][t.Status]++
+		}
+		writeJSON(w, http.StatusOK, counts)
 	})
 	s.mux.HandleFunc("GET /api/prs", func(w http.ResponseWriter, r *http.Request) {
 		repos, err := s.svc.PRRepos(r.URL.Query().Get("repo"))
