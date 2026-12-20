@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -37,7 +38,7 @@ func newBrowserCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "browser",
 		Short: "Start the Web UI on localhost and open it",
-		Long: `Starts the Web UI server on 127.0.0.1 and opens http://localhost:PORT in the default browser. Stop it with Ctrl+C.
+		Long: `Starts the Web UI server on localhost and opens it in the default browser. Stop it with Ctrl+C.
 
 Inside a repository it opens that repository; elsewhere it opens all repositories.
 If fury already serves the port, it just opens that URL; if another program holds it, it fails.
@@ -59,8 +60,8 @@ Pull requests refresh on demand.`,
 				page = "/?q=" + url.QueryEscape("repo:"+r.FullName)
 			}
 			p := newPalette(a.stdout)
-			addr := fmt.Sprintf("127.0.0.1:%d", port)
-			base := fmt.Sprintf("http://localhost:%d", port)
+			addr := net.JoinHostPort("localhost", strconv.Itoa(port))
+			base := "http://" + addr
 
 			ln, err := listen("tcp", addr)
 			if err != nil {
