@@ -115,15 +115,10 @@ func (q *Query) HasKey(key string) bool {
 
 func (q *Query) FiltersStatus() bool {
 	for _, t := range q.Terms {
-		if t.Key == "status" || t.Key == "id" {
+		// -status:inbox narrows the open tasks; it does not ask for closed ones.
+		// -is:open does, so is: counts either way.
+		if t.Key == "is" || !t.Neg && (t.Key == "status" || t.Key == "id") {
 			return true
-		}
-		if t.Key == "is" {
-			for _, v := range t.Values {
-				if isValues[strings.ToLower(v)] {
-					return true
-				}
-			}
 		}
 	}
 	return false
