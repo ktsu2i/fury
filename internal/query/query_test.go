@@ -33,6 +33,14 @@ func TestQueryHelpers(t *testing.T) {
 	q, _ := query.Parse(`a+b:c is:closed`)
 	require.Equal(t, "a+b:c", q.Terms[0].Text, "terms: %+v", q.Terms)
 	assert.True(t, q.FiltersStatus(), "terms: %+v", q.Terms)
+	for _, s := range []string{`-status:inbox`, `-id:3`, `type:bug -status:todo,done`} {
+		q, _ = query.Parse(s)
+		assert.False(t, q.FiltersStatus(), s)
+	}
+	for _, s := range []string{`-is:open`, `-status:inbox status:done`, `-id:3 id:4`} {
+		q, _ = query.Parse(s)
+		assert.True(t, q.FiltersStatus(), s)
+	}
 	q, _ = query.Parse(`type:bug`)
 	require.False(t, q.FiltersStatus(), "type:bug: no status filter, no sort, only the type key")
 	require.Empty(t, q.Sort(), "type:bug: no status filter, no sort, only the type key")

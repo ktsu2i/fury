@@ -34,6 +34,9 @@ func TestPredicates(t *testing.T) {
 		{"missing 認証 -refresh", true, false},
 		{"missing 認証 status:todo", true, false},
 		{"is:closed", false, false},
+		{"-is:open", false, false},
+		{"-status:todo", false, true},
+		{"-id:4", false, true},
 		{"TASK-3", false, true},
 		{"task-3 3", false, true},
 		{"TASK-33", false, false},
@@ -45,6 +48,14 @@ func TestPredicates(t *testing.T) {
 		p, err := q.Compile(now, tc.anyWord)
 		require.NoError(t, err)
 		assert.Equal(t, tc.match, p(task), tc.q)
+	}
+	done := domain.Task{ID: "TASK-1", Status: "done"}
+	for q, match := range map[string]bool{"-status:inbox": false, "-id:3": false, "-is:open": true, "status:done": true} {
+		parsed, err := query.Parse(q)
+		require.NoError(t, err)
+		p, err := parsed.Compile(now, false)
+		require.NoError(t, err)
+		assert.Equal(t, match, p(done), q)
 	}
 	for _, bad := range []string{"status:unknown", "id:x", "created:bad", "updated:bad..today", "created:=>today"} {
 		q, err := query.Parse(bad)
