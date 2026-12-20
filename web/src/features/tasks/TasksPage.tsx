@@ -6,7 +6,6 @@ import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
 import type { Config } from "../config/config";
 import { taskQuery } from "./query";
-import { DetailsToggle } from "../../ui/DetailsToggle";
 import { SelectionBar } from "./SelectionBar";
 import { StatusMark, statusColor } from "./status";
 import { TaskDetail } from "./TaskDetail";
@@ -160,7 +159,6 @@ export function TasksPage({
               {batch.length ? "Clear selection" : "Select all"}
             </button>
           )}
-          {!pane && <DetailsToggle open={false} onToggle={() => setOpen(true)} />}
         </header>
         <TaskFilters
           inbox={inbox}
@@ -273,7 +271,6 @@ export function TasksPage({
           busy={busy}
           write={run}
           edit={() => onEdit(current)}
-          onHide={() => setOpen(false)}
         />
       )}
     </>

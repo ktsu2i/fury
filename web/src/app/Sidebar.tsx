@@ -19,7 +19,8 @@ const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[12.5px] font-medium text-mute
 const shortcuts = [
   ["A", "Accept"],
   ["X", "Dismiss"],
-  ["Space", "Select"],
+  ["Space", "Details"],
+  ["⇧Space", "Select"],
   ["1–6", "Set status"],
   ["⌘Z", "Undo"],
 ];

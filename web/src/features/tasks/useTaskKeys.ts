@@ -27,7 +27,8 @@ export function useTaskKeys(
           on.move(-1);
           break;
         case " ":
-          on.select();
+          if (e.shiftKey) on.select();
+          else on.details();
           break;
         case "Escape":
           on.clear();
@@ -37,9 +38,6 @@ export function useTaskKeys(
           break;
         case "x":
           on.status("dismissed");
-          break;
-        case "d":
-          on.details();
           break;
         case "e":
           on.edit();
