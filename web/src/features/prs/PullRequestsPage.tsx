@@ -6,7 +6,6 @@ import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { Chip, Dot } from "../../ui/Chip";
 import { css } from "../../ui/css";
-import { DetailsToggle } from "../../ui/DetailsToggle";
 import { Icon, icons } from "../../ui/Icon";
 import { Markdown } from "../tasks/Markdown";
 import { usePulls } from "./pulls";
@@ -119,7 +118,6 @@ export function PullRequestsPage({
           >
             Refresh from GitHub
           </button>
-          {!pane && <DetailsToggle open={false} onToggle={() => setOpen(true)} />}
         </header>
         <div className={css.filters}>{repoFilter}</div>
         <div className="flex-1 overflow-auto">
@@ -177,8 +175,6 @@ export function PullRequestsPage({
             <span className="font-mono">#{pr.number}</span>
             <span>·</span>
             <span className="min-w-0 leading-5 wrap-break-word">{pr.repo}</span>
-            <span className="flex-1" />
-            <DetailsToggle open onToggle={() => setOpen(false)} />
           </div>
           <div className={css.body}>
             <div className="flex flex-col items-start gap-2.5">

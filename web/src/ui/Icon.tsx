@@ -28,7 +28,6 @@ export const icons = {
   fail: "M4 4l8 8M12 4l-8 8",
   running: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 5v3l2 1.5",
   none: "M4 8h8",
-  panel: "M3.5 2.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM10 2.5v11",
   asc: "M8 13V3M4.5 6.5L8 3l3.5 3.5",
   desc: "M8 3v10M4.5 9.5L8 13l3.5-3.5",
   light:

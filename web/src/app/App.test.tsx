@@ -628,11 +628,9 @@ it("opens the detail pane from a row and closes it", async () => {
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Next/));
   expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
-  await user.click(
-    within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
-  );
+  key(" ");
   expect(screen.queryByRole("article")).toBeNull();
-  await user.click(button(/Show details/));
+  key(" ");
   expect(screen.getByRole("heading", { level: 2, name: "Next" })).toBeVisible();
   await user.selectOptions(screen.getByLabelText("Filter by type"), "bug");
   expect(screen.queryByRole("article")).toBeNull();
@@ -645,17 +643,10 @@ it("hides the PR detail pane until asked for it", async () => {
   await user.click(button(/Pull Requests/));
   await screen.findByRole("button", { name: /Release/ });
   expect(screen.queryByRole("article")).toBeNull();
-  await user.click(button(/Show details/));
+  key(" ");
   expect(screen.getByRole("heading", { level: 2, name: "Release" })).toBeVisible();
   expect(screen.getByText("v2", { selector: "strong" })).toBeVisible();
   expect(screen.getByRole("article")).not.toHaveTextContent("template");
-  expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
-  await user.click(
-    within(screen.getByRole("article")).getByRole("button", { name: "Hide details" }),
-  );
-  expect(screen.queryByRole("article")).toBeNull();
-  key(" ");
-  expect(screen.getByRole("article")).toBeVisible();
   key(" ");
   expect(screen.queryByRole("article")).toBeNull();
   await user.click(button(/Hotfix/));
