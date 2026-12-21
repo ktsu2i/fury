@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.6.0](https://github.com/ktsu2i/fury/compare/v0.5.0...v0.6.0) - 2026-12-21
+
+- feat(web): sort the pull request list by @ktsu2i in https://github.com/ktsu2i/fury/pull/114
+- perf(web): stop repeating reads on every status change by @ktsu2i in https://github.com/ktsu2i/fury/pull/116
+- perf(service): reuse parsed task files across scans by @ktsu2i in https://github.com/ktsu2i/fury/pull/117
+
 ## [v0.5.0](https://github.com/ktsu2i/fury/compare/v0.4.1...v0.5.0) - 2026-12-20
 
 - refactor: move the version into internal/version by @ktsu2i in https://github.com/ktsu2i/fury/pull/83
