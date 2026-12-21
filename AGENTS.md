@@ -83,8 +83,6 @@ the API only.
 
 - One branch and one pull request per task. Never push to `main` and never
   merge a pull request; the maintainer merges.
-- Other agent sessions may share this checkout. Do branch work in a
-  `git worktree`, not `git checkout -b` in the main checkout.
 - Commit messages follow Conventional Commits with a scope, in English,
   e.g. `feat(web): ...`, `fix(cli): ...`, `refactor(service): ...`.
 - Pull request titles and descriptions are written in English.
