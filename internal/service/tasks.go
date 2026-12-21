@@ -110,7 +110,7 @@ func (s *Service) Create(in CreateTaskInput) (Task, error) {
 	if err := metadata(cfg, &d.Task, cmp.Or(in.Priority, cfg.Priorities.Default), in.Labels, nil); err != nil {
 		return Task{}, err
 	}
-	unlock, err := s.lock()
+	unlock, err := s.lock(false)
 	if err != nil {
 		return Task{}, err
 	}
@@ -201,7 +201,7 @@ func (s *Service) Edit(e Edit) ([]Task, error) {
 	if len(e.IDs) == 0 || len(e.IDs) > 1 && (e.Status == "" || e.Title != nil || e.Body != nil || e.Priority != "" || e.Note != "" || len(e.Add)+len(e.Remove) > 0 || e.Checklist != nil) {
 		return nil, invalid(errors.New("multiple IDs require a status-only edit"))
 	}
-	unlock, err := s.lock()
+	unlock, err := s.lock(false)
 	if err != nil {
 		return nil, err
 	}

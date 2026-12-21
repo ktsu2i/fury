@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/goccy/go-yaml"
+	"github.com/gofrs/flock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -235,4 +237,77 @@ func TestConfigReload(t *testing.T) {
 	require.Error(t, err)
 	_, err = s.PRRepos("")
 	require.Error(t, err)
+}
+
+func TestGet(t *testing.T) {
+	s := repo(t, false)
+	first := create(t, s, "First")
+	second := create(t, s, "Second")
+	_, err := s.Edit(service.Edit{IDs: []string{second.ID}, Status: "done"})
+	require.NoError(t, err)
+	got, err := s.Get("TASK-2")
+	require.NoError(t, err)
+	assert.Equal(t, "done", got.Status)
+	assert.Contains(t, got.Body, "keep")
+	_, err = s.Get("bad")
+	require.ErrorIs(t, err, service.ErrInvalid)
+	for _, id := range []string{"task-1", "TASK-9"} {
+		_, err = s.Get(id)
+		require.ErrorIs(t, err, service.ErrNotFound)
+	}
+
+	// A file whose name disagrees with its ID is found by the scan.
+	data, err := os.ReadFile(filepath.Join(s.Dir, first.Path()))
+	require.NoError(t, err)
+	require.NoError(t, os.Rename(filepath.Join(s.Dir, first.Path()), filepath.Join(s.Dir, "tasks", "TASK-3.md")))
+	got, err = s.Get("TASK-1")
+	require.NoError(t, err)
+	assert.Equal(t, "First", got.Title)
+	_, err = s.Get("TASK-3")
+	require.ErrorIs(t, err, service.ErrNotFound)
+
+	link := filepath.Join(s.Dir, "tasks", "TASK-4.md")
+	require.NoError(t, os.WriteFile(filepath.Join(s.Dir, "target"), []byte(strings.ReplaceAll(string(data), "TASK-1", "TASK-4")), 0600))
+	require.NoError(t, os.Symlink(filepath.Join(s.Dir, "target"), link))
+	_, err = s.Get("TASK-4")
+	require.ErrorIs(t, err, service.ErrNotFound, "scan skips links")
+
+	path := filepath.Join(s.Dir, "tasks", "TASK-3.md")
+	require.NoError(t, os.Chmod(path, 0))
+	_, err = s.Get("TASK-3")
+	require.ErrorIs(t, err, os.ErrPermission)
+	require.NoError(t, os.Chmod(path, 0600))
+
+	require.NoError(t, os.RemoveAll(filepath.Join(s.Dir, "dismissed")))
+	require.NoError(t, os.WriteFile(filepath.Join(s.Dir, "dismissed"), nil, 0600))
+	_, err = s.Get("TASK-9")
+	require.ErrorContains(t, err, "expected directory")
+
+	lock := filepath.Join(s.Dir, ".git", "fury.lock")
+	require.NoError(t, os.Remove(lock))
+	require.NoError(t, os.Symlink(filepath.Join(s.Dir, "missing", "lock"), lock))
+	_, err = s.Get("TASK-2")
+	require.Error(t, err)
+}
+
+func TestReadsShareLock(t *testing.T) {
+	s := repo(t, false)
+	create(t, s, "First")
+	held := flock.New(filepath.Join(s.Dir, ".git", "fury.lock"))
+	require.NoError(t, held.RLock())
+	defer held.Unlock()
+	done := make(chan error)
+	go func() {
+		_, _, err := s.List(service.Filter{})
+		if err == nil {
+			_, err = s.Get("TASK-1")
+		}
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "a read waited for another read")
+	}
 }

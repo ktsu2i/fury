@@ -754,6 +754,26 @@ it("lists the tasks it can read and names the files it skipped", async () => {
   events.dispatchEvent(new Event("change"));
   await screen.findByText(/Skipped 2 files/);
 });
+it("refetches once for a write, ignoring the change events it causes", async () => {
+  const { user, events, state, fetch } = mount();
+  await screen.findByText("Next");
+  const lists = () =>
+    fetch.mock.calls.filter(([path, opts]) => !opts && path.startsWith("/api/tasks?")).length;
+  const before = lists();
+  let release!: () => void;
+  state.gate = new Promise((r) => (release = r));
+  await user.click(button("Select all"));
+  key("a");
+  await waitFor(() => expect(button(/Accept/)).toBeDisabled());
+  events.dispatchEvent(new Event("change"));
+  events.dispatchEvent(new Event("change"));
+  state.gate = undefined;
+  release();
+  await waitFor(() => expect(button("Select all")).toBeEnabled());
+  expect(lists()).toBe(before + 1);
+  events.dispatchEvent(new Event("change"));
+  await waitFor(() => expect(lists()).toBe(before + 2));
+});
 it("undoes the last status change from the toast or with Cmd+Z", async () => {
   const { user, post, state } = mount([task, { ...another, status: "todo" }]);
   await screen.findByText("Next");
