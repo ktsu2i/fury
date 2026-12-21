@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -310,4 +311,44 @@ func TestReadsShareLock(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		require.FailNow(t, "a read waited for another read")
 	}
+}
+
+func TestScanReusesParsedFiles(t *testing.T) {
+	s := repo(t, false)
+	first := create(t, s, "First")
+	create(t, s, "Second")
+	title := func(id string) string {
+		got, err := s.Get(id)
+		require.NoError(t, err)
+		return got.Title
+	}
+	list := func() []string {
+		items, _, err := s.List(service.Filter{Sort: "created"})
+		require.NoError(t, err)
+		var titles []string
+		for _, t := range items {
+			titles = append(titles, t.Title)
+		}
+		return titles
+	}
+	assert.Equal(t, []string{"Second", "First"}, list())
+	service.Retitle(s, first.Path(), "Cached")
+	assert.Equal(t, []string{"Second", "Cached"}, list(), "unchanged bytes are not parsed again")
+	_, err := s.Edit(service.Edit{IDs: []string{first.ID}, Title: new("Renamed")})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"Second", "Renamed"}, list())
+	assert.Equal(t, "Renamed", title(first.ID))
+	require.NoError(t, os.Remove(filepath.Join(s.Dir, first.Path())))
+	list()
+	assert.Equal(t, []string{"tasks/TASK-2.md"}, service.Parsed(s))
+	// Server requests scan at the same time under the shared lock.
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			items, _, err := s.List(service.Filter{})
+			assert.NoError(t, err)
+			assert.Len(t, items, 1)
+		})
+	}
+	wg.Wait()
 }
