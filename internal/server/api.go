@@ -100,20 +100,15 @@ func (s *Server) apiRoutes() {
 		writeJSON(w, http.StatusOK, map[string]any{"tasks": summaries, "warnings": warnings})
 	})
 	s.mux.HandleFunc("GET /api/tasks/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-		items, _, err := s.svc.List(service.Filter{Query: "id:" + id})
-		if err != nil {
+		t, err := s.svc.Get(r.PathValue("id"))
+		switch {
+		case errors.Is(err, service.ErrNotFound):
+			writeError(w, http.StatusNotFound, err)
+		case err != nil:
 			writeError(w, http.StatusBadRequest, err)
-			return
+		default:
+			writeJSON(w, http.StatusOK, t)
 		}
-		// The query also matches spellings of the ID other than the one fury writes.
-		for _, t := range items {
-			if t.ID == id {
-				writeJSON(w, http.StatusOK, t)
-				return
-			}
-		}
-		writeError(w, http.StatusNotFound, errors.New(id+" not found"))
 	})
 	s.mux.HandleFunc("GET /api/counts", func(w http.ResponseWriter, _ *http.Request) {
 		items, _, err := s.svc.List(service.Filter{Query: "is:open,closed"})

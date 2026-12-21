@@ -65,9 +65,15 @@ func Open(dir string) (*Service, error) {
 // and pulls without a restart.
 func (s *Service) Config() (*config.Config, error) { return config.Load(s.Dir) }
 
-func (s *Service) lock() (func(), error) {
+// Reads share the lock so that the Web UI's parallel requests do not queue
+// behind one another; writes still exclude everything else.
+func (s *Service) lock(shared bool) (func(), error) {
 	l := flock.New(filepath.Join(s.common, "fury.lock"))
-	if err := l.Lock(); err != nil {
+	take := l.Lock
+	if shared {
+		take = l.RLock
+	}
+	if err := take(); err != nil {
 		return nil, err
 	}
 	return func() { _ = l.Unlock() }, nil
@@ -209,7 +215,7 @@ func (s *Service) List(f Filter) ([]Task, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	unlock, err := s.lock()
+	unlock, err := s.lock(true)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -248,6 +254,45 @@ func (s *Service) List(f Filter) ([]Task, []string, error) {
 		result = result[:f.Limit]
 	}
 	return result, warnings, nil
+}
+
+// Get reads the files named for id before falling back to a full scan, so
+// that showing one task does not parse every other. It looks in the folders
+// from last to first because scan keeps the last of duplicate IDs.
+func (s *Service) Get(id string) (Task, error) {
+	n, err := domain.ParseTaskID(id)
+	if err != nil {
+		return Task{}, invalid(err)
+	}
+	if domain.FormatTaskID(n) != id {
+		return Task{}, notFound(fmt.Errorf("%s not found", id))
+	}
+	unlock, err := s.lock(true)
+	if err != nil {
+		return Task{}, err
+	}
+	defer unlock()
+	for _, dir := range slices.Backward(Folders) {
+		path := filepath.Join(s.Dir, dir, id+".md")
+		if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return Task{}, err
+		}
+		if d, err := parse(data); err == nil && d.ID == id {
+			return d.Task, nil
+		}
+	}
+	docs, _, err := s.scan()
+	if err != nil {
+		return Task{}, err
+	}
+	if d, ok := docs[id]; ok {
+		return d.Task, nil
+	}
+	return Task{}, notFound(fmt.Errorf("%s not found", id))
 }
 
 // For new files link publishes a fully written inode without replacing a
