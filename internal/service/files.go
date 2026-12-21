@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/goccy/go-yaml"
@@ -33,6 +34,12 @@ type Task = domain.Task
 type Service struct {
 	Dir            string
 	common, gitdir string
+
+	// parsed keeps the last scan's documents by file name, so that a running
+	// server parses again only the files whose bytes changed. A scan replaces
+	// the whole map and never modifies one it has published.
+	mu     sync.Mutex
+	parsed map[string]document
 }
 
 var Folders = []string{"tasks", "done", "dismissed"}
@@ -142,7 +149,10 @@ func (d document) render() ([]byte, error) {
 }
 
 func (s *Service) scan() (map[string]document, []error, error) {
-	docs := map[string]document{}
+	docs, parsed := map[string]document{}, map[string]document{}
+	s.mu.Lock()
+	previous := s.parsed
+	s.mu.Unlock()
 	var problems []error
 	for _, dir := range Folders {
 		path := filepath.Join(s.Dir, dir)
@@ -173,11 +183,14 @@ func (s *Service) scan() (map[string]document, []error, error) {
 			if err != nil {
 				return nil, nil, err
 			}
-			d, err := parse(data)
-			if err != nil {
-				problems = append(problems, fmt.Errorf("%s: %w", name, err))
-				continue
+			d, ok := previous[name]
+			if !ok || !bytes.Equal(d.raw, data) {
+				if d, err = parse(data); err != nil {
+					problems = append(problems, fmt.Errorf("%s: %w", name, err))
+					continue
+				}
 			}
+			parsed[name] = d
 			if _, ok := docs[d.ID]; ok {
 				problems = append(problems, fmt.Errorf("%s: duplicate %s", name, d.ID))
 			}
@@ -187,6 +200,9 @@ func (s *Service) scan() (map[string]document, []error, error) {
 			docs[d.ID] = d
 		}
 	}
+	s.mu.Lock()
+	s.parsed = parsed
+	s.mu.Unlock()
 	return docs, problems, nil
 }
 
