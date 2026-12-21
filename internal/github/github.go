@@ -25,6 +25,8 @@ type PR struct {
 	CIState        string // pending / success / failure / none
 	ReviewDecision string // approved / changes_requested / review_required / ""
 	Mergeable      string // mergeable / conflicting / unknown
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type Client struct {
@@ -91,7 +93,7 @@ const prQuery = `query($q: String!, $cursor: String) {
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        number title body url
+        number title body url createdAt updatedAt
         repository { nameWithOwner }
         isDraft isInMergeQueue reviewDecision mergeable
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -123,6 +125,8 @@ type gqlPR struct {
 	IsInMergeQueue bool
 	ReviewDecision *string
 	Mergeable      string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 	Commits        struct {
 		Nodes []struct {
 			Commit struct {
@@ -166,6 +170,7 @@ func convert(n gqlPR) PR {
 	p := PR{
 		Repo: n.Repository.NameWithOwner, Number: n.Number, Title: n.Title, Body: n.Body, URL: n.URL,
 		IsDraft: n.IsDraft, InMergeQueue: n.IsInMergeQueue, Mergeable: strings.ToLower(n.Mergeable), CIState: "none",
+		CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt,
 	}
 	if n.ReviewDecision != nil {
 		p.ReviewDecision = strings.ToLower(*n.ReviewDecision)

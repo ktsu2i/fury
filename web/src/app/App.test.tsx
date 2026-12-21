@@ -40,6 +40,8 @@ const pr = {
   mergeable: "mergeable",
   group: "awaiting_review",
   review: "",
+  created_at: "",
+  updated_at: "",
 };
 const queued = {
   ...pr,
@@ -670,6 +672,32 @@ it("opens the detail pane from a row and closes it", async () => {
   await user.click(button(/Next/));
   await user.type(screen.getByRole("searchbox"), "x");
   expect(screen.queryByRole("article")).toBeNull();
+});
+it("sorts the pull requests of each group and remembers the order", async () => {
+  const { user, state } = mount();
+  state.prs = [
+    { ...pr, number: 10, title: "Beta", url: pr.url + "0", updated_at: "2026-01-02T00:00:00Z" },
+    { ...pr, number: 3, title: "Alpha", url: pr.url + "3", updated_at: "2026-01-03T00:00:00Z" },
+    { ...pr, number: 7, title: "Gamma", url: pr.url + "7", updated_at: "2026-01-01T00:00:00Z" },
+  ];
+  const order = () =>
+    within(screen.getByRole("main"))
+      .getAllByText(/^#\d+$/)
+      .map((e) => e.textContent);
+  try {
+    await user.click(button(/Pull Requests/));
+    await screen.findByText("Gamma");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("updated");
+    expect(order()).toEqual(["#3", "#10", "#7"]);
+    await user.selectOptions(screen.getByLabelText("Sort by"), "number");
+    expect(order()).toEqual(["#3", "#7", "#10"]);
+    await user.click(button("Ascending"));
+    expect(order()).toEqual(["#10", "#7", "#3"]);
+    expect(localStorage.getItem("fury.prSort")).toBe("number:desc");
+    expect(localStorage.getItem("fury.sort")).toBeNull();
+  } finally {
+    localStorage.clear();
+  }
 });
 it("hides the PR detail pane until asked for it", async () => {
   const { user } = mount();

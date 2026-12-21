@@ -27,6 +27,8 @@ type PR struct {
 	Review    string         `json:"review"`
 	Mergeable string         `json:"mergeable"`
 	Group     domain.PRGroup `json:"group"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
 }
 
 func (s *Service) PRRepos(extra string) ([]config.Repo, error) {
@@ -78,7 +80,7 @@ func (p *PRSource) List(ctx context.Context, repos []config.Repo) ([]PR, error) 
 				continue
 			}
 			group := domain.GroupOf(domain.PRFacts{Queued: g.InMergeQueue, Draft: g.IsDraft, CI: g.CIState, Review: g.ReviewDecision, Mergeable: g.Mergeable})
-			rows = append(rows, PR{name, g.Number, g.Title, g.Body, g.URL, g.CIState, g.ReviewDecision, g.Mergeable, group})
+			rows = append(rows, PR{name, g.Number, g.Title, g.Body, g.URL, g.CIState, g.ReviewDecision, g.Mergeable, group, g.CreatedAt, g.UpdatedAt})
 		}
 	}
 	return rows, nil

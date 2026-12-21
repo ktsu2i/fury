@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/ktsu2i/fury/internal/github"
 
@@ -17,6 +18,7 @@ import (
 const page1 = `{"data":{"search":{
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"},
  "nodes":[{"number":31,"title":"Fix token","body":"Fixes **it**","url":"https://github.com/k/b/pull/31","repository":{"nameWithOwner":"k/b"},
+  "createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-18T01:00:00Z",
   "isDraft":false,"isInMergeQueue":true,"reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE",
   "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]}}]}}}`
 
@@ -59,6 +61,8 @@ func TestFetchPRs(t *testing.T) {
 	require.True(t, p.InMergeQueue, "converted: %+v", p)
 	require.Equal(t, "mergeable", p.Mergeable, "converted: %+v", p)
 	require.Equal(t, "Fixes **it**", p.Body, "converted: %+v", p)
+	require.Equal(t, time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), p.CreatedAt.UTC(), "converted: %+v", p)
+	require.Equal(t, time.Date(2026, 12, 18, 1, 0, 0, 0, time.UTC), p.UpdatedAt.UTC(), "converted: %+v", p)
 	require.Equal(t, "k/c", prs[1].Repo, "second: %+v", prs[1])
 	require.True(t, prs[1].IsDraft, "second: %+v", prs[1])
 	require.False(t, prs[1].InMergeQueue, "second: %+v", prs[1])
