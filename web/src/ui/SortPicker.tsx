@@ -1,18 +1,26 @@
-import { css } from "../../ui/css";
-import { Icon, icons } from "../../ui/Icon";
-import { pick, type Sort, sortFields } from "./sort";
+import type { Sort, Sorting } from "../lib/sort";
+import { css } from "./css";
+import { Icon, icons } from "./Icon";
 
-export function TaskSort({ sort, onChange }: { sort: Sort; onChange: (sort: Sort) => void }) {
+export function SortPicker<F extends string>({
+  sorting,
+  sort,
+  onChange,
+}: {
+  sorting: Sorting<F>;
+  sort: Sort<F>;
+  onChange: (sort: Sort<F>) => void;
+}) {
   const label = sort.desc ? "Descending" : "Ascending";
   return (
     <span className="ml-auto flex items-center gap-1.5">
       <select
         aria-label="Sort by"
         value={sort.field}
-        onChange={(e) => onChange(pick(e.target.value))}
+        onChange={(e) => onChange(sorting.pick(e.target.value))}
         className={css.field + " cursor-pointer pr-7 text-ink-soft"}
       >
-        {sortFields.map(([f, text]) => (
+        {sorting.fields.map(([f, text]) => (
           <option key={f} value={f}>
             {text}
           </option>

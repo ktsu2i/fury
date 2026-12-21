@@ -1,9 +1,11 @@
 import { type ReactNode, useState } from "react";
 import type { Write } from "../../lib/api";
 import { day, repoWidth, title } from "../../lib/format";
+import { useSort } from "../../lib/sort";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { css } from "../../ui/css";
+import { SortPicker } from "../../ui/SortPicker";
 import type { Config } from "../config/config";
 import { taskQuery } from "./query";
 import { SelectionBar } from "./SelectionBar";
@@ -11,8 +13,7 @@ import { StatusMark, statusColor } from "./status";
 import { TaskDetail } from "./TaskDetail";
 import { TaskFilters } from "./TaskFilters";
 import { TaskRow } from "./TaskRow";
-import { saveSort, savedSort, sortTasks } from "./sort";
-import { TaskSort } from "./TaskSort";
+import { sortTasks, taskSorting } from "./sort";
 import { patch, statuses, type Task, useTasks } from "./tasks";
 import { type Change, UndoToast } from "./UndoToast";
 import { useTaskKeys } from "./useTaskKeys";
@@ -52,7 +53,7 @@ export function TasksPage({
   onEdit: (task: Task) => void;
 }) {
   const [folds, setFolds] = useState<Record<string, boolean>>({});
-  const [sort, setSort] = useState(savedSort);
+  const [sort, setSort] = useSort(taskSorting);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
@@ -171,15 +172,7 @@ export function TasksPage({
             setActive("");
             setOpen(false);
           }}
-          sort={
-            <TaskSort
-              sort={sort}
-              onChange={(s) => {
-                saveSort(s);
-                setSort(s);
-              }}
-            />
-          }
+          sort={<SortPicker sorting={taskSorting} sort={sort} onChange={setSort} />}
         />
         {warnings.length > 0 && (
           <div

@@ -1,5 +1,5 @@
-import { afterEach, expect, it } from "vite-plus/test";
-import { defaultSort, pick, saveSort, savedSort, type SortField, sortTasks } from "./sort";
+import { expect, it } from "vite-plus/test";
+import { type SortField, sortTasks, taskSorting } from "./sort";
 import type { Task } from "./tasks";
 
 const task = (id: string, t: Partial<Task>): Task => ({
@@ -29,8 +29,6 @@ const c = task("TASK-9", { title: "gamma", repo: "org/app", priority: "none" });
 const ids = (field: SortField, desc = false) =>
   sortTasks([a, b, c], { field, desc }, ["high", "low"]).map((t) => t.id);
 
-afterEach(() => localStorage.clear());
-
 it("orders by each field, numbers by value and ties as they came", () => {
   expect(ids("id")).toEqual(["TASK-2", "TASK-9", "TASK-10"]);
   expect(ids("id", true)).toEqual(["TASK-10", "TASK-9", "TASK-2"]);
@@ -42,15 +40,6 @@ it("orders by each field, numbers by value and ties as they came", () => {
 });
 
 it("starts Updated newest first and the rest ascending", () => {
-  expect(pick("updated")).toEqual({ field: "updated", desc: true });
-  expect(pick("id")).toEqual({ field: "id", desc: false });
-  expect(pick("nothing")).toEqual(defaultSort);
-});
-
-it("keeps the order for the next visit", () => {
-  expect(savedSort()).toEqual(defaultSort);
-  saveSort({ field: "priority", desc: false });
-  expect(savedSort()).toEqual({ field: "priority", desc: false });
-  localStorage.setItem("fury.sort", "nothing:asc");
-  expect(savedSort()).toEqual(defaultSort);
+  expect(taskSorting.defaultSort).toEqual({ field: "updated", desc: true });
+  expect(taskSorting.pick("id")).toEqual({ field: "id", desc: false });
 });

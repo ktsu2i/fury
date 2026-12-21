@@ -2,13 +2,16 @@ import { type ReactNode, useEffect, useState } from "react";
 import { hue } from "../../lib/color";
 import { readable, repoWidth, short, title } from "../../lib/format";
 import { isShortcut } from "../../lib/keys";
+import { useSort } from "../../lib/sort";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
 import { Chip, Dot } from "../../ui/Chip";
 import { css } from "../../ui/css";
 import { Icon, icons } from "../../ui/Icon";
+import { SortPicker } from "../../ui/SortPicker";
 import { Markdown } from "../tasks/Markdown";
 import { usePulls } from "./pulls";
+import { prSorting, sortPulls } from "./sort";
 
 // Ordered by a PR's lifecycle, as task statuses are.
 const groups: Record<string, [string, string]> = {
@@ -71,11 +74,12 @@ export function PullRequestsPage({
   const pulls = usePulls(opened);
   const [url, setUrl] = useState("");
   const [open, setOpen] = useState(false);
+  const [sort, setSort] = useSort(prSorting);
   const words = search.toLowerCase().split(/\s+/);
   const items = (pulls.data ?? []).filter(
     (p) => (!repo || p.repo === repo) && words.every((w) => p.title.toLowerCase().includes(w)),
   );
-  const buckets = Object.entries(Object.groupBy(items, (p) => p.group)).toSorted(
+  const buckets = Object.entries(Object.groupBy(sortPulls(items, sort), (p) => p.group)).toSorted(
     ([a], [b]) => rank(a) - rank(b),
   );
   const width = repoWidth(items.map((p) => p.repo));
@@ -119,7 +123,10 @@ export function PullRequestsPage({
             Refresh from GitHub
           </button>
         </header>
-        <div className={css.filters}>{repoFilter}</div>
+        <div className={css.filters}>
+          {repoFilter}
+          <SortPicker sorting={prSorting} sort={sort} onChange={setSort} />
+        </div>
         <div className="flex-1 overflow-auto">
           {!items.length && (
             <p className={css.empty}>

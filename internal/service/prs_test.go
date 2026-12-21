@@ -34,7 +34,7 @@ func (g *stubGitHub) FetchPRs(context.Context) ([]github.PR, error) {
 		return nil, nil
 	}
 	return []github.PR{
-		{Repo: "C/D", Number: 3, Title: "c/d queued", Body: "Ships c/d", InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
+		{Repo: "C/D", Number: 3, Title: "c/d queued", Body: "Ships c/d", UpdatedAt: time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC), InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
 		{Repo: "a/b", Number: 2, Title: "a/b queued", InMergeQueue: true, CIState: "pending", ReviewDecision: "approved"},
 		{Repo: "x/y", Number: 9, Title: "x/y elsewhere"},
 		{Repo: "a/b", Number: 1, Title: "a/b draft", IsDraft: true, CIState: "none"},
@@ -83,6 +83,7 @@ func TestPRSource(t *testing.T) {
 	assert.Equal(t, []string{"a/b queued", "a/b draft", "c/d queued"}, []string{rows[0].Title, rows[1].Title, rows[2].Title}, "repositories in order")
 	assert.Equal(t, "c/d", rows[2].Repo, "named as in fury.yaml")
 	assert.Equal(t, "Ships c/d", rows[2].Body)
+	assert.Equal(t, time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC), rows[2].UpdatedAt)
 	assert.Equal(t, domain.GroupInMergeQueue, rows[0].Group)
 	assert.Equal(t, domain.GroupDraft, rows[1].Group)
 

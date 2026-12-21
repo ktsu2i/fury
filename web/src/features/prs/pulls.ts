@@ -10,6 +10,8 @@ export type PR = {
   ci: string;
   review: string;
   mergeable: string;
+  created_at: string;
+  updated_at: string;
 };
 
 const interval = 3 * 60_000;

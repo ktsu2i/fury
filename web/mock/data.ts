@@ -376,6 +376,9 @@ const pr = (
   ci: "success",
   review: "",
   mergeable: "mergeable",
+  // Scattered so that each sort gives a different order.
+  created_at: ago((((number * 7919) % 900) + 60) * 60),
+  updated_at: ago(((number * 131) % 2000) + 3),
   ...more,
 });
 
