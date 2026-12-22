@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.6.1](https://github.com/ktsu2i/fury/compare/v0.6.0...v0.6.1) - 2026-12-22
+
+- docs(agents): drop the git worktree rule by @ktsu2i in https://github.com/ktsu2i/fury/pull/118
+- perf: speed up accepting tasks in large repositories by @ktsu2i in https://github.com/ktsu2i/fury/pull/120
+- feat(web): open the current pull request on GitHub with o by @ktsu2i in https://github.com/ktsu2i/fury/pull/121
+
 ## [v0.6.0](https://github.com/ktsu2i/fury/compare/v0.5.0...v0.6.0) - 2026-12-21
 
 - feat(web): sort the pull request list by @ktsu2i in https://github.com/ktsu2i/fury/pull/114
