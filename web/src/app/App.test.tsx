@@ -699,6 +699,27 @@ it("sorts the pull requests of each group and remembers the order", async () => 
     localStorage.clear();
   }
 });
+it("opens the current pull request on GitHub with o", async () => {
+  const { user, state } = mount();
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  try {
+    const next = { ...pr, number: 3, title: "Second", url: pr.url + "3" };
+    state.prs = [pr, next];
+    await user.click(button(/Pull Requests/));
+    await screen.findByRole("button", { name: /Second/ });
+    await user.click(button(/Second/));
+    key("o");
+    expect(open).toHaveBeenCalledExactlyOnceWith(next.url, "_blank", "noreferrer");
+    fireEvent.keyDown(window, { key: "o", repeat: true });
+    fireEvent.keyDown(window, { key: "o", metaKey: true });
+    await user.type(screen.getByRole("searchbox"), "nomatch");
+    await screen.findByText("No pull requests match the search");
+    key("o");
+    expect(open).toHaveBeenCalledOnce();
+  } finally {
+    open.mockRestore();
+  }
+});
 it("hides the PR detail pane until asked for it", async () => {
   const { user } = mount();
   await user.click(button(/Pull Requests/));

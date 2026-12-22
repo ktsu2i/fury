@@ -16,13 +16,17 @@ export type Page = (typeof pages)[number][0];
 const nav =
   "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent px-2.5 text-left text-[14px] text-ink-soft hover:bg-raised aria-[current=true]:bg-active aria-[current=true]:text-ink-strong max-lg:w-auto max-lg:whitespace-nowrap";
 const heading = "m-0 px-2.5 pt-[18px] pb-1.5 text-[12.5px] font-medium text-mute max-lg:hidden";
-const shortcuts = [
+const taskShortcuts = [
   ["A", "Accept"],
   ["X", "Dismiss"],
   ["Space", "Details"],
   ["⇧Space", "Select"],
   ["1–6", "Set status"],
   ["⌘Z", "Undo"],
+];
+const prShortcuts = [
+  ["Space", "Details"],
+  ["O", "Open on GitHub"],
 ];
 
 export function Sidebar({
@@ -58,7 +62,7 @@ export function Sidebar({
     return () => window.removeEventListener("keydown", key);
   }, [editing]);
   const [theme, toggleTheme] = useTheme();
-  const prs = page === "Pull Requests";
+  const shortcuts = page === "Pull Requests" ? prShortcuts : taskShortcuts;
   return (
     <nav
       aria-label="fury"
@@ -128,18 +132,16 @@ export function Sidebar({
         </button>
       ))}
       <div className="mt-auto flex flex-col gap-1 border-t border-line px-2.5 pt-3 pb-0.5 text-[13px] leading-relaxed text-mute max-lg:hidden">
-        {!prs && (
-          <dl className="m-0 mb-1 grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1">
-            {shortcuts.map(([k, label]) => (
-              <div key={k} className="contents">
-                <dt>
-                  <Kbd>{k}</Kbd>
-                </dt>
-                <dd className="m-0">{label}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <dl className="m-0 mb-1 grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1">
+          {shortcuts.map(([k, label]) => (
+            <div key={k} className="contents">
+              <dt>
+                <Kbd>{k}</Kbd>
+              </dt>
+              <dd className="m-0">{label}</dd>
+            </div>
+          ))}
+        </dl>
         <span className="font-mono">{location.host}</span>
       </div>
     </nav>

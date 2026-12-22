@@ -8,6 +8,7 @@ import { Band } from "../../ui/Band";
 import { Chip, Dot } from "../../ui/Chip";
 import { css } from "../../ui/css";
 import { Icon, icons } from "../../ui/Icon";
+import { Kbd } from "../../ui/Kbd";
 import { SortPicker } from "../../ui/SortPicker";
 import { Markdown } from "../tasks/Markdown";
 import { usePulls } from "./pulls";
@@ -100,7 +101,10 @@ export function PullRequestsPage({
       else if (e.key === "k" || e.key === "ArrowUp") move(-1);
       else if (e.key === " ") setOpen((o) => !o);
       else if (e.key === "Escape") setOpen(false);
-      else return;
+      else if (e.key === "o" && pr) {
+        // Holding the key down would open a tab per repeat.
+        if (!e.repeat) window.open(pr.url, "_blank", "noreferrer");
+      } else return;
       e.preventDefault();
     }
     window.addEventListener("keydown", key);
@@ -212,10 +216,12 @@ export function PullRequestsPage({
               href={pr.url}
               target="_blank"
               rel="noreferrer"
+              aria-keyshortcuts="o"
               className={css.btn + " " + css.primary + " no-underline"}
             >
               Open on GitHub
               <Icon d="M6 4h6v6M12 4l-7 7" />
+              <Kbd dark>O</Kbd>
             </a>
           </footer>
         </article>
