@@ -12,6 +12,7 @@ var (
 	MarshalHeader = &marshalHeader
 	WriteTemp     = &writeTemp
 	PublishNew    = &publishNew
+	SettleTime    = &settleTime
 	Save          = save
 )
 

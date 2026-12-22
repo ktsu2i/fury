@@ -34,7 +34,7 @@ func TestGitFailures(t *testing.T) {
 		name string
 		n    int
 	}{
-		{"hash-object", 1}, {"hash-object", 2}, {"ls-files", 1}, {"ls-files", 2}, {"read-tree", 1}, {"write-tree", 1}, {"update-index", 1}, {"update-index", 2}, {"rev-parse", 2}, {"commit-tree", 1}, {"update-ref", 1},
+		{"fast-import", 1}, {"ls-files", 1}, {"ls-files", 2}, {"read-tree", 1}, {"write-tree", 1}, {"update-index", 1}, {"update-index", 2}, {"rev-parse", 2}, {"commit-tree", 1}, {"update-ref", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := repo(t, true)
@@ -238,4 +238,40 @@ func TestPostCommitHook(t *testing.T) {
 		create(t, s, "One")
 		assert.NoFileExists(t, filepath.Join(s.Dir, ".git", "ran"))
 	})
+}
+
+func TestCommitMany(t *testing.T) {
+	for _, format := range []string{"sha1", "sha256"} {
+		t.Run(format, func(t *testing.T) {
+			dir := t.TempDir()
+			git(t, dir, "init", "-q", "--object-format="+format)
+			git(t, dir, "config", "user.email", "test@example.com")
+			git(t, dir, "config", "user.name", "Test")
+			s, err := service.Open(dir)
+			require.NoError(t, err)
+			writeConfig(t, s, "git:\n  auto_commit: true\n")
+			var ids []string
+			for _, title := range []string{"One", "Two", "Three"} {
+				ids = append(ids, create(t, s, title).ID)
+			}
+			calls := 0
+			replace(t, service.GitOutput, func(cmd *exec.Cmd) ([]byte, error) {
+				calls++
+				return cmd.Output()
+			})
+			_, err = s.Edit(service.Edit{IDs: ids[:1], Status: "todo"})
+			require.NoError(t, err)
+			single := calls
+			calls = 0
+			_, err = s.Edit(service.Edit{IDs: ids, Status: "done"})
+			require.NoError(t, err)
+			assert.Equal(t, single, calls, "git runs do not grow with the number of tasks")
+			for _, id := range ids {
+				data, err := os.ReadFile(filepath.Join(dir, "done", id+".md"))
+				require.NoError(t, err)
+				assert.Equal(t, strings.TrimSpace(string(data)), git(t, dir, "show", "HEAD:done/"+id+".md"))
+			}
+			assert.Equal(t, "?? fury.yaml", git(t, dir, "status", "--porcelain"))
+		})
+	}
 }

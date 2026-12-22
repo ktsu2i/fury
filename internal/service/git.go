@@ -3,6 +3,8 @@ package service
 import (
 	"bytes"
 	"context"
+	"crypto/sha1" //nolint:gosec // G505: Git names objects with SHA-1
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -80,19 +82,33 @@ func (s *Service) entries(paths []string) (string, error) {
 	return s.git(append([]string{"ls-files", "--stage", "--"}, paths...)...)
 }
 
+// isBlob hashes in process because starting git once per task dominates large
+// edits. A repository uses either SHA-1 or SHA-256 object IDs.
+func isBlob(entry string, data []byte) bool {
+	blob := append(fmt.Appendf(nil, "blob %d\x00", len(data)), data...)
+	return entry == fmt.Sprintf("100644 %x 0", sha1.Sum(blob)) || //nolint:gosec // G401: Git names objects with SHA-1
+		entry == fmt.Sprintf("100644 %x 0", sha256.Sum256(blob))
+}
+
+// writeBlobs uses fast-import because it stores every document with a single
+// git process, and packs a large edit rather than writing a file per object.
+func (s *Service) writeBlobs(changes []change) ([]string, error) {
+	var input bytes.Buffer
+	for _, c := range changes {
+		fmt.Fprintf(&input, "blob\nmark :1\ndata %d\n%s\nget-mark :1\n", len(c.after.raw), c.after.raw)
+	}
+	out, err := s.runGit("", input.Bytes(), "fast-import", "--quiet")
+	return strings.Fields(out), err
+}
+
 func (s *Service) prepare(head string, changes []change) (snapshot, error) {
 	base := snapshot{head: head}
-	var expected []string
+	var existing []document
 	for _, c := range changes {
 		path := c.after.Path()
 		if c.before.ID != "" {
-			old := c.before.Path()
-			oid, err := s.runGit("", c.before.raw, "hash-object", "--stdin")
-			if err != nil {
-				return base, err
-			}
-			expected = append(expected, "100644 "+oid+" 0\t"+old)
-			if old != path {
+			existing = append(existing, c.before)
+			if old := c.before.Path(); old != path {
 				base.paths = append(base.paths, old)
 			}
 		}
@@ -103,12 +119,17 @@ func (s *Service) prepare(head string, changes []change) (snapshot, error) {
 	if err != nil {
 		return base, err
 	}
-	for _, line := range expected {
-		if !strings.Contains("\n"+entries+"\n", "\n"+line+"\n") {
+	staged := map[string]string{}
+	for line := range strings.Lines(entries) {
+		entry, path, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		staged[path] = entry
+	}
+	for _, d := range existing {
+		if !isBlob(staged[d.Path()], d.raw) {
 			return base, conflict(fmt.Errorf("review and commit manual changes first: %v", base.paths))
 		}
 	}
-	if entries != "" && strings.Count(entries, "\n")+1 != len(expected) {
+	if entries != "" && strings.Count(entries, "\n")+1 != len(existing) {
 		return base, conflict(fmt.Errorf("commit staged changes first: %v", base.paths))
 	}
 	args := []string{"diff", "--cached", "--quiet", "--no-ext-diff"}
@@ -138,12 +159,13 @@ func (s *Service) commit(base snapshot, changes []change, message string) error 
 	if _, err = s.runGit(index, nil, "read-tree", tree); err != nil {
 		return err
 	}
+	hashes, err := s.writeBlobs(changes)
+	if err != nil {
+		return err
+	}
 	var records bytes.Buffer
-	for _, c := range changes {
-		hash, e := s.runGit("", c.after.raw, "hash-object", "-w", "--stdin")
-		if e != nil {
-			return e
-		}
+	for i, c := range changes {
+		hash := hashes[i]
 		if c.before.ID != "" && c.before.Path() != c.after.Path() {
 			fmt.Fprintf(&records, "0 %s\t%s\n", strings.Repeat("0", len(hash)), c.before.Path())
 		}
