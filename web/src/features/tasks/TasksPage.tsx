@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import type { Write } from "../../lib/api";
-import { day, repoWidth, title } from "../../lib/format";
+import { ago, day, repoWidth, title } from "../../lib/format";
 import { useSort } from "../../lib/sort";
 import { Alert } from "../../ui/Alert";
 import { Band } from "../../ui/Band";
@@ -88,13 +88,15 @@ export function TasksPage({
   const width = repoWidth(groups.flatMap(([, g]) => g!.map((t) => t.repo)));
   const current = rows.find((t) => t.id === active) ?? rows[0];
   const pane = open && current && cfg;
-  const batch = rows.filter((t) => selected.includes(t.id));
+  const chosen = new Set(selected);
+  const batch = rows.filter((t) => chosen.has(t.id));
 
   const run: Write = (path, data, done) => {
     const { ids = [], status } = data as { ids?: string[]; status?: string };
+    const changing = new Set(ids);
     const before = Object.fromEntries(
       sorted
-        .filter((t) => status && ids.includes(t.id) && t.status !== status)
+        .filter((t) => status && changing.has(t.id) && t.status !== status)
         .map((t) => [t.id, t.status]),
     );
     write(path, data, () => {
@@ -114,9 +116,13 @@ export function TasksPage({
     };
     next(0);
   }
-  function toggle(id: string) {
+  const toggle = useCallback((id: string) => {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  }
+  }, []);
+  const openTask = useCallback((id: string) => {
+    setActive(id);
+    setOpen(true);
+  }, []);
   function changeStatus(status: string) {
     const targets = batch.length ? batch : current ? [current] : [];
     if (targets.length) run("edit", patch(targets, { status }));
@@ -218,21 +224,10 @@ export function TasksPage({
                     task={t}
                     current={current === t}
                     repoWidth={width}
-                    onOpen={() => {
-                      setActive(t.id);
-                      setOpen(true);
-                    }}
-                    checkbox={
-                      inbox && (
-                        <input
-                          type="checkbox"
-                          aria-label={"Select " + t.id}
-                          checked={selected.includes(t.id)}
-                          onChange={() => toggle(t.id)}
-                          className="size-[14px] flex-none cursor-pointer accent-accent"
-                        />
-                      )
-                    }
+                    age={ago(t.updated_at)}
+                    selected={inbox ? chosen.has(t.id) : undefined}
+                    onToggle={toggle}
+                    onOpen={openTask}
                   />
                 ))}
             </section>

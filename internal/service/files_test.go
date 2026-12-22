@@ -352,3 +352,38 @@ func TestScanReusesParsedFiles(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestScanOpensOnlyChangedFiles(t *testing.T) {
+	s := repo(t, false)
+	item := create(t, s, "First")
+	path := filepath.Join(s.Dir, item.Path())
+	replace(t, service.SettleTime, -time.Hour)
+	require.NoError(t, service.Scan(s))
+	require.NoError(t, os.Chmod(path, 0))
+	require.NoError(t, service.Scan(s), "an unchanged file is not opened")
+	require.NoError(t, os.Chtimes(path, time.Time{}, time.Now().Add(time.Minute)))
+	require.ErrorIs(t, service.Scan(s), os.ErrPermission, "a new modification time reopens the file")
+
+	dir := filepath.Dir(path)
+	require.NoError(t, os.Chmod(dir, 0400))
+	defer os.Chmod(dir, 0755)
+	require.ErrorIs(t, service.Scan(s), os.ErrPermission)
+}
+
+func TestScanRereadsRecentFiles(t *testing.T) {
+	s := repo(t, false)
+	item := create(t, s, "First")
+	path := filepath.Join(s.Dir, item.Path())
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	require.NoError(t, service.Scan(s))
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	// The same size, inode and modification time, as a coarse clock leaves them.
+	require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(data), "First", "Other", 1)), 0600))
+	require.NoError(t, os.Chtimes(path, info.ModTime(), info.ModTime()))
+	items, _, err := s.List(service.Filter{})
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	assert.Equal(t, "Other", items[0].Title)
+}

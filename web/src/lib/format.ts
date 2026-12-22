@@ -11,15 +11,14 @@ const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["hour", 3600],
   ["minute", 60],
 ];
+// Building a formatter is slow enough to notice when every row of a long list
+// does it.
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });
 export function ago(time: string | undefined, now = Date.now()) {
   const seconds = (new Date(time ?? "").getTime() - now) / 1000;
   if (Number.isNaN(seconds)) return "";
-  const format = new Intl.RelativeTimeFormat("en", {
-    numeric: "auto",
-    style: "short",
-  });
   for (const [unit, size] of units)
-    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
   return "just now";
 }
 export function day(time: string | undefined, now = new Date()) {

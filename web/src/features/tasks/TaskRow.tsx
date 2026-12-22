@@ -1,23 +1,22 @@
-import type { ReactNode } from "react";
-import { ago, short, title } from "../../lib/format";
+import { memo } from "react";
+import { short, title } from "../../lib/format";
 import { LabelChip } from "./labels";
 import { Priority } from "./Priority";
 import { StatusMark } from "./status";
 import type { Task } from "./tasks";
 
-export function TaskRow({
-  task: t,
-  current,
-  repoWidth,
-  checkbox,
-  onOpen,
-}: {
+type Props = {
   task: Task;
+  age: string;
   current: boolean;
   repoWidth: string;
-  checkbox?: ReactNode;
-  onOpen: () => void;
-}) {
+  selected?: boolean;
+  onToggle: (id: string) => void;
+  onOpen: (id: string) => void;
+};
+
+function Row({ task: t, age, current, repoWidth, selected, onToggle, onOpen }: Props) {
+  const selectable = selected !== undefined;
   return (
     <div
       id={t.id}
@@ -27,13 +26,21 @@ export function TaskRow({
       }
       aria-current={current}
     >
-      {checkbox}
+      {selectable && (
+        <input
+          type="checkbox"
+          aria-label={"Select " + t.id}
+          checked={selected}
+          onChange={() => onToggle(t.id)}
+          className="size-[14px] flex-none cursor-pointer accent-accent"
+        />
+      )}
       <button
         type="button"
-        onClick={onOpen}
+        onClick={() => onOpen(t.id)}
         className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent py-2.5 pr-5 pl-3 text-left text-[14.5px] text-ink shadow-none outline-none focus-visible:bg-active"
       >
-        {!checkbox && (
+        {!selectable && (
           <span role="img" aria-label={title(t.status)} className="flex">
             <StatusMark status={t.status} size={14} />
           </span>
@@ -61,9 +68,24 @@ export function TaskRow({
           ))}
         </span>
         <span className="w-24 flex-none text-right text-[13px] whitespace-nowrap text-mute max-sm:hidden">
-          {ago(t.updated_at)}
+          {age}
         </span>
       </button>
     </div>
   );
 }
+
+// Refetching a list that lost a task gives every later task a new object, so
+// compare revisions, which change with the task's file.
+export const TaskRow = memo(
+  Row,
+  (a, b) =>
+    a.task.id === b.task.id &&
+    a.task.revision === b.task.revision &&
+    a.age === b.age &&
+    a.current === b.current &&
+    a.repoWidth === b.repoWidth &&
+    a.selected === b.selected &&
+    a.onToggle === b.onToggle &&
+    a.onOpen === b.onOpen,
+);

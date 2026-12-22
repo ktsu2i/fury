@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/goccy/go-yaml"
@@ -35,11 +36,11 @@ type Service struct {
 	Dir            string
 	common, gitdir string
 
-	// parsed keeps the last scan's documents by file name, so that a running
-	// server parses again only the files whose bytes changed. A scan replaces
-	// the whole map and never modifies one it has published.
+	// parsed keeps the last scan's files by name, so that a running server opens
+	// again only the files that changed. A scan replaces the whole map and never
+	// modifies one it has published.
 	mu     sync.Mutex
-	parsed map[string]document
+	parsed map[string]parsedFile
 }
 
 var Folders = []string{"tasks", "done", "dismissed"}
@@ -148,8 +149,64 @@ func (d document) render() ([]byte, error) {
 	return []byte("---\n" + string(front) + "---\n" + d.Body + d.marker + d.Notes), nil
 }
 
+type parsedFile struct {
+	document
+	info    os.FileInfo
+	settled bool
+}
+
+// settleTime exceeds the coarsest modification time a file system keeps. A
+// file read sooner than that after a change can change again unnoticed.
+var settleTime = 3 * time.Second
+
+type loaded struct {
+	parsedFile
+	readErr, parseErr error
+}
+
+func (s *Service) loadFile(name string, entry os.DirEntry, previous map[string]parsedFile) (f loaded) {
+	old, ok := previous[name]
+	if f.info, f.readErr = entry.Info(); f.readErr != nil {
+		return f
+	}
+	if ok && old.settled && old.info.Size() == f.info.Size() && old.info.ModTime().Equal(f.info.ModTime()) && os.SameFile(old.info, f.info) {
+		f.parsedFile = old
+		return f
+	}
+	f.settled = time.Since(f.info.ModTime()) > settleTime
+	data, err := os.ReadFile(filepath.Join(s.Dir, name))
+	if err != nil {
+		f.readErr = err
+		return f
+	}
+	if ok && bytes.Equal(old.raw, data) {
+		f.document = old.document
+		return f
+	}
+	f.document, f.parseErr = parse(data)
+	return f
+}
+
+// More workers only contend for the kernel's file locks.
+const loadWorkers = 4
+
+func (s *Service) load(dir string, entries []os.DirEntry, previous map[string]parsedFile) []loaded {
+	files := make([]loaded, len(entries))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range loadWorkers {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(entries); i = int(next.Add(1)) - 1 {
+				files[i] = s.loadFile(dir+"/"+entries[i].Name(), entries[i], previous)
+			}
+		})
+	}
+	wg.Wait()
+	return files
+}
+
 func (s *Service) scan() (map[string]document, []error, error) {
-	docs, parsed := map[string]document{}, map[string]document{}
+	docs, parsed := map[string]document{}, map[string]parsedFile{}
 	s.mu.Lock()
 	previous := s.parsed
 	s.mu.Unlock()
@@ -170,6 +227,7 @@ func (s *Service) scan() (map[string]document, []error, error) {
 		if err != nil {
 			return nil, nil, err
 		}
+		var regular []os.DirEntry
 		for _, entry := range entries {
 			if !strings.HasSuffix(entry.Name(), ".md") {
 				continue
@@ -179,18 +237,18 @@ func (s *Service) scan() (map[string]document, []error, error) {
 				problems = append(problems, fmt.Errorf("%s: expected regular file", name))
 				continue
 			}
-			data, err := os.ReadFile(filepath.Join(path, entry.Name()))
-			if err != nil {
-				return nil, nil, err
+			regular = append(regular, entry)
+		}
+		for i, f := range s.load(dir, regular, previous) {
+			name, d := dir+"/"+regular[i].Name(), f.document
+			if f.readErr != nil {
+				return nil, nil, f.readErr
 			}
-			d, ok := previous[name]
-			if !ok || !bytes.Equal(d.raw, data) {
-				if d, err = parse(data); err != nil {
-					problems = append(problems, fmt.Errorf("%s: %w", name, err))
-					continue
-				}
+			if f.parseErr != nil {
+				problems = append(problems, fmt.Errorf("%s: %w", name, f.parseErr))
+				continue
 			}
-			parsed[name] = d
+			parsed[name] = f.parsedFile
 			if _, ok := docs[d.ID]; ok {
 				problems = append(problems, fmt.Errorf("%s: duplicate %s", name, d.ID))
 			}
