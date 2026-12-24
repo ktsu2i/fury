@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.6.2](https://github.com/ktsu2i/fury/compare/v0.6.1...v0.6.2) - 2026-12-24
+
+- perf: show status changes at once and speed up bulk edits by @ktsu2i in https://github.com/ktsu2i/fury/pull/122
+
 ## [v0.6.1](https://github.com/ktsu2i/fury/compare/v0.6.0...v0.6.1) - 2026-12-22
 
 - docs(agents): drop the git worktree rule by @ktsu2i in https://github.com/ktsu2i/fury/pull/118
