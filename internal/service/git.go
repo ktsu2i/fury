@@ -78,8 +78,27 @@ func (s *Service) head() (string, error) {
 	return "", err
 }
 
+// only filters here because Git compares every path with every pathspec, which
+// takes seconds for thousands of tasks. An index can also hold files under a
+// folder named like a task, so it compares the folder and file name alone.
+func only(lines string, paths []string) string {
+	wanted := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		wanted[path] = true
+	}
+	var kept []string
+	for line := range strings.SplitSeq(lines, "\n") {
+		path := strings.SplitN(line[strings.LastIndex(line, "\t")+1:], "/", 3)
+		if wanted[strings.Join(path[:min(len(path), 2)], "/")] {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
 func (s *Service) entries(paths []string) (string, error) {
-	return s.git(append([]string{"ls-files", "--stage", "--"}, paths...)...)
+	out, err := s.git("ls-files", "--stage")
+	return only(out, paths), err
 }
 
 // isBlob hashes in process because starting git once per task dominates large
@@ -132,12 +151,16 @@ func (s *Service) prepare(head string, changes []change) (snapshot, error) {
 	if entries != "" && strings.Count(entries, "\n")+1 != len(existing) {
 		return base, conflict(fmt.Errorf("commit staged changes first: %v", base.paths))
 	}
-	args := []string{"diff", "--cached", "--quiet", "--no-ext-diff"}
+	args := []string{"diff", "--cached", "--name-only", "--no-renames", "--no-ext-diff"}
 	if head != "" {
 		args = append(args, head)
 	}
-	if _, err = s.git(append(append(args, "--"), base.paths...)...); err != nil {
-		return base, conflict(fmt.Errorf("review staged changes first: %v: %w", base.paths, err))
+	changed, err := s.git(append(args, "--")...)
+	if err != nil {
+		return base, err
+	}
+	if only(changed, base.paths) != "" {
+		return base, conflict(fmt.Errorf("review staged changes first: %v", base.paths))
 	}
 	base.entries = entries
 	return base, nil
