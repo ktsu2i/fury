@@ -102,3 +102,14 @@ export function taskQuery({
     .filter(Boolean)
     .join(" ");
 }
+
+/** Whether q's status: and is: terms, in the server's filter syntax, match a status. */
+export function allowsStatus(q: string, status: string) {
+  const group = ["done", "dismissed"].includes(status) ? "closed" : "open";
+  return (q.match(term) ?? []).every((t) => {
+    const [, not, key, value] = /^(-?)(status|is):(.+)$/i.exec(t) ?? [];
+    if (!key || !value) return true;
+    const values = value.toLowerCase().replaceAll('"', "").replaceAll("-", "_").split(",");
+    return values.includes(key.toLowerCase() === "is" ? group : status) === !not;
+  });
+}

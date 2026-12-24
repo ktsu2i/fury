@@ -82,6 +82,7 @@ function mount(tasks = [task, another]) {
       if (state.fail === "empty")
         return new Response("", { status: 502, statusText: "Bad Gateway" });
       if (state.fail) return Response.json({ error: "stale edit" }, { status: 409 });
+      if (path === "/api/edit") return Response.json(state.tasks);
     }
     if (path === "/api/config") return Response.json(config);
     if (path.startsWith("/api/prs")) return Response.json(state.prs);
@@ -813,15 +814,85 @@ it("refetches once for a write, ignoring the change events it causes", async () 
   state.gate = new Promise((r) => (release = r));
   await user.click(button("Select all"));
   key("a");
-  await waitFor(() => expect(button(/Accept/)).toBeDisabled());
+  await screen.findByText("Inbox is clear");
   events.dispatchEvent(new Event("change"));
   events.dispatchEvent(new Event("change"));
   state.gate = undefined;
   release();
-  await waitFor(() => expect(button("Select all")).toBeEnabled());
+  await screen.findByText("Next");
   expect(lists()).toBe(before + 1);
   events.dispatchEvent(new Event("change"));
   await waitFor(() => expect(lists()).toBe(before + 2));
+});
+it("shows status changes at once and saves them in order", async () => {
+  const { post, state, fetch } = mount();
+  await screen.findByText("Next");
+  const lists = () =>
+    fetch.mock.calls.filter(([path, opts]) => !opts && path.startsWith("/api/tasks?")).length;
+  const before = lists();
+  const leaving = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  expect(leaving()).toBe(false);
+  let release!: () => void;
+  state.gate = new Promise((r) => (release = r));
+  key("a");
+  await waitFor(() => expect(screen.queryByText("Example")).toBeNull());
+  expect(button(/^Inbox/)).toHaveTextContent("1");
+  expect(button(/^Tasks/)).toHaveTextContent("1");
+  key("x");
+  await screen.findByText("Inbox is clear");
+  expect(leaving()).toBe(true);
+  expect(post).toHaveBeenCalledTimes(1);
+  state.tasks = [];
+  release();
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+  expect(post).toHaveBeenNthCalledWith(
+    1,
+    "/api/edit",
+    expect.objectContaining({ ids: ["TASK-1"], status: "todo" }),
+  );
+  expect(post).toHaveBeenNthCalledWith(
+    2,
+    "/api/edit",
+    expect.objectContaining({ ids: ["TASK-2"], status: "dismissed" }),
+  );
+  await waitFor(() => expect(leaving()).toBe(false));
+  expect(lists()).toBe(before + 1);
+});
+it("saves a queued edit on top of the revision the one before it made", async () => {
+  const { user, post, state } = mount();
+  await screen.findByText("Next");
+  await user.click(button(/Example/));
+  let release!: () => void;
+  state.gate = new Promise((r) => (release = r));
+  const priority = screen.getByLabelText("Priority");
+  await user.selectOptions(priority, "low");
+  await user.selectOptions(priority, "low");
+  key("a");
+  await waitFor(() => expect(screen.queryByLabelText("Select TASK-1")).toBeNull());
+  expect(post).toHaveBeenCalledTimes(1);
+  state.tasks = [{ ...task, revision: "def" }, another];
+  release();
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith("/api/edit", {
+      ids: ["TASK-1"],
+      revisions: { "TASK-1": "def" },
+      status: "todo",
+    }),
+  );
+});
+it("brings a task back when its status change is not saved", async () => {
+  const { state } = mount();
+  await screen.findByText("Next");
+  let release!: () => void;
+  state.gate = new Promise((r) => (release = r));
+  state.fail = true;
+  selectKey();
+  key("a");
+  await waitFor(() => expect(screen.queryByText("Example")).toBeNull());
+  release();
+  expect(await screen.findByLabelText("Select TASK-1")).toBeChecked();
+  expect(screen.getByRole("alert")).toHaveTextContent("stale edit");
+  expect(screen.queryByRole("status")).toBeNull();
 });
 it("undoes the last status change from the toast or with Cmd+Z", async () => {
   const { user, post, state } = mount([task, { ...another, status: "todo" }]);
@@ -861,7 +932,6 @@ it("undoes the last status change from the toast or with Cmd+Z", async () => {
   await waitFor(() => expect(undo()).toBeDisabled());
   const calls = post.mock.calls.length;
   undoKey();
-  key("a");
   expect(post).toHaveBeenCalledTimes(calls);
   state.gate = undefined;
   release();
