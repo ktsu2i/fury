@@ -942,3 +942,40 @@ it("undoes the last status change from the toast or with Cmd+Z", async () => {
   undoKey();
   expect(post).toHaveBeenCalledTimes(calls);
 });
+it("moves on to the task below one that leaves the list, and back on undo", async () => {
+  const tasks = [
+    { ...task, title: "Task 1" },
+    { ...task, id: "TASK-2", title: "Task 2" },
+    { ...task, id: "TASK-3", title: "Task 3" },
+    { ...task, id: "TASK-4", title: "Task 4" },
+  ];
+  const { user, state } = mount(tasks);
+  const current = (id: string) =>
+    waitFor(() =>
+      expect(document.querySelector("main [id][aria-current=true]")).toHaveAttribute("id", id),
+    );
+  await screen.findByText("Task 4");
+
+  key("j");
+  key(" ");
+  state.tasks = tasks.filter((t) => t.id !== "TASK-2");
+  await user.click(button(/^Accept/));
+  await current("TASK-3");
+  expect(screen.getByRole("heading", { name: "Task 3" })).toBeVisible();
+
+  await screen.findByText(/moved to/);
+  state.tasks = tasks;
+  undoKey();
+  await current("TASK-2");
+
+  // The rows right below are leaving too, so the one above takes over.
+  await user.click(screen.getByLabelText("Select TASK-2"));
+  await user.click(screen.getByLabelText("Select TASK-3"));
+  await user.click(screen.getByLabelText("Select TASK-4"));
+  state.tasks = tasks.slice(0, 1);
+  key("x");
+  await current("TASK-1");
+  key("a");
+  state.tasks = [];
+  expect(await screen.findByText("Inbox is clear")).toBeVisible();
+});

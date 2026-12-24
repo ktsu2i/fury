@@ -58,6 +58,7 @@ export function TasksPage({
   const [sort, setSort] = useSort(taskSorting);
   const [selected, setSelected] = useState<string[]>([]);
   const [active, setActive] = useState("");
+  const [fallback, setFallback] = useState<string>();
   const [open, setOpen] = useState(false);
   const [change, setChange] = useState<Change>({ seq: 0, status: "", before: {} });
   const scope = repo + "\n" + search;
@@ -88,7 +89,8 @@ export function TasksPage({
   const folded = (name: string) => folding && (folds[name] ?? ["done", "dismissed"].includes(name));
   const rows = groups.flatMap(([name, g]) => (folded(name) ? [] : g!));
   const width = repoWidth(groups.flatMap(([, g]) => g!.map((t) => t.repo)));
-  const current = rows.find((t) => t.id === active) ?? rows[0];
+  const current =
+    rows.find((t) => t.id === active) ?? rows.find((t) => t.id === fallback) ?? rows[0];
   const pane = open && current && cfg;
   const chosen = new Set(selected);
   const batch = rows.filter((t) => chosen.has(t.id));
@@ -96,6 +98,14 @@ export function TasksPage({
   const run: Write = (path, data, done) => {
     const { ids = [], status } = data as { ids?: string[]; status?: string };
     const changing = new Set(ids);
+    if (current && changing.has(current.id)) {
+      const at = rows.indexOf(current);
+      const stays = (t: Task) => !changing.has(t.id);
+      // Keep the task itself active, so that undoing the change or failing to
+      // save it selects the task again.
+      setActive(current.id);
+      setFallback((rows.slice(at + 1).find(stays) ?? rows.slice(0, at).findLast(stays))?.id);
+    }
     const before = Object.fromEntries(
       sorted
         .filter((t) => status && changing.has(t.id) && t.status !== status)
