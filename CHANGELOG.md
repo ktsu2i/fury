@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.6.3](https://github.com/ktsu2i/fury/compare/v0.6.2...v0.6.3) - 2026-12-24
+
+- feat(web): select the next task when one leaves the list by @ktsu2i in https://github.com/ktsu2i/fury/pull/124
+- chore(mise): drop ghalint in favor of arbitre by @ktsu2i in https://github.com/ktsu2i/fury/pull/126
+
 ## [v0.6.2](https://github.com/ktsu2i/fury/compare/v0.6.1...v0.6.2) - 2026-12-24
 
 - perf: show status changes at once and speed up bulk edits by @ktsu2i in https://github.com/ktsu2i/fury/pull/122

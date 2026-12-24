@@ -3,7 +3,7 @@ package version
 const (
 	Name = "fury"
 	// Bumped by tagpr in release pull requests.
-	Version = "0.6.2"
+	Version = "0.6.3"
 )
 
 // GoReleaser sets it with -ldflags.
