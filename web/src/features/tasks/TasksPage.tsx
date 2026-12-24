@@ -33,6 +33,7 @@ export function TasksPage({
   repoFilter,
   write,
   busy,
+  saving,
   editing,
   error,
   onEdit,
@@ -48,6 +49,7 @@ export function TasksPage({
   repoFilter: ReactNode;
   write: Write;
   busy: boolean;
+  saving: boolean;
   editing: boolean;
   error?: Error | null;
   onEdit: (task: Task) => void;
@@ -100,14 +102,15 @@ export function TasksPage({
         .map((t) => [t.id, t.status]),
     );
     write(path, data, () => {
-      setSelected([]);
+      // Others may have been selected while this was being saved.
+      setSelected((s) => s.filter((id) => !changing.has(id)));
       if (status && Object.keys(before).length)
         setChange((c) => ({ seq: c.seq + 1, status, before }));
       done?.();
     });
   };
   function undo() {
-    if (busy) return;
+    if (saving) return;
     const byStatus = Object.entries(Object.groupBy(Object.entries(change.before), ([, s]) => s));
     setChange({ ...change, before: {} });
     const next = (i: number) => {
@@ -237,7 +240,7 @@ export function TasksPage({
           <UndoToast
             key={change.seq}
             change={change}
-            busy={busy}
+            busy={saving}
             onUndo={undo}
             onExpire={() => setChange({ ...change, before: {} })}
           />

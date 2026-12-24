@@ -38,7 +38,7 @@ export function App() {
       : "";
   const all = useCounts(!prs);
   const pulls = usePulls(opened, prs);
-  const { write, busy, error: writeError, reset } = useWrite();
+  const { write, busy, saving, error: writeError, reset } = useWrite();
   useLiveRefresh();
 
   useEffect(() => {
@@ -124,6 +124,7 @@ export function App() {
           onFilters={(filters) => setBase(buildTerms({ ...terms, filters }))}
           cfg={cfg}
           write={write}
+          saving={saving}
           onEdit={edit}
         />
       )}

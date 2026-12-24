@@ -34,7 +34,7 @@ func TestGitFailures(t *testing.T) {
 		name string
 		n    int
 	}{
-		{"fast-import", 1}, {"ls-files", 1}, {"ls-files", 2}, {"read-tree", 1}, {"write-tree", 1}, {"update-index", 1}, {"update-index", 2}, {"rev-parse", 2}, {"commit-tree", 1}, {"update-ref", 1},
+		{"fast-import", 1}, {"ls-files", 1}, {"ls-files", 2}, {"diff", 1}, {"read-tree", 1}, {"write-tree", 1}, {"update-index", 1}, {"update-index", 2}, {"rev-parse", 2}, {"commit-tree", 1}, {"update-ref", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := repo(t, true)
@@ -78,6 +78,15 @@ func TestIndexConflicts(t *testing.T) {
 		require.NoError(t, os.WriteFile(name, []byte("staged"), 0600))
 		git(t, s.Dir, "add", item.Path())
 		require.NoError(t, os.Remove(name))
+		_, err := s.Create(input)
+		require.ErrorContains(t, err, "staged")
+		assert.ErrorIs(t, err, service.ErrConflict)
+	})
+	t.Run("staged folder named like a task", func(t *testing.T) {
+		s := repo(t, true)
+		create(t, s, "First")
+		blob := git(t, s.Dir, "rev-parse", "HEAD:tasks/TASK-1.md")
+		git(t, s.Dir, "update-index", "--add", "--cacheinfo", "100644,"+blob+",tasks/TASK-2.md/note")
 		_, err := s.Create(input)
 		require.ErrorContains(t, err, "staged")
 		assert.ErrorIs(t, err, service.ErrConflict)

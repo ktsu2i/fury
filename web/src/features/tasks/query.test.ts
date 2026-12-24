@@ -1,6 +1,14 @@
 import { expect, it } from "vite-plus/test";
 import type { Config } from "../config/config";
-import { buildTerms, joinSearch, parseTerms, splitSearch, taskQuery, words } from "./query";
+import {
+  allowsStatus,
+  buildTerms,
+  joinSearch,
+  parseTerms,
+  splitSearch,
+  taskQuery,
+  words,
+} from "./query";
 
 const cfg: Config = {
   repos: ["org/app"],
@@ -70,4 +78,15 @@ it("asks the Inbox for inbox tasks and Tasks for the rest", () => {
   expect(taskQuery({ ...base, inbox: false, filters: { status: "done", type: "" } })).toBe(
     "status:done",
   );
+});
+
+it("tells which statuses a query matches", () => {
+  expect(allowsStatus("status:inbox", "inbox")).toBe(true);
+  expect(allowsStatus("status:inbox", "todo")).toBe(false);
+  expect(allowsStatus("Status:todo,in-progress", "in_progress")).toBe(true);
+  expect(allowsStatus("is:open,closed -status:inbox", "done")).toBe(true);
+  expect(allowsStatus("is:open,closed -status:inbox", "inbox")).toBe(false);
+  expect(allowsStatus("is:open", "dismissed")).toBe(false);
+  expect(allowsStatus('type:bug "status:inbox"', "todo")).toBe(true);
+  expect(allowsStatus("", "todo")).toBe(true);
 });
