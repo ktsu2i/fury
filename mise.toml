@@ -12,7 +12,6 @@ pnpm = "12.26.0"
 "aqua:goreleaser/goreleaser" = "2.20.6"
 "github:jdx/arbitre" = "3.0.0"
 "aqua:koalaman/shellcheck" = "0.11.0"
-"aqua:suzuki-shunsuke/ghalint" = "1.6.0"
 "aqua:zizmorcore/zizmor" = "1.33.1"
 "aqua:k1LoW/octocov" = "0.83.5"
 
@@ -47,7 +46,7 @@ run = "pnpm coverage"
 run = ["go mod tidy -diff", "golangci-lint run ./..."]
 
 [tasks."lint:actions"]
-run = ["arbitre", "ghalint run", "zizmor ."]
+run = ["arbitre", "zizmor ."]
 
 [tasks."lint:web"]
 dir = "web"

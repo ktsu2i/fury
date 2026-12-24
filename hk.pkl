@@ -40,7 +40,6 @@ local linters = new Mapping<String, Step> {
     check_diff = "hk util sarif-diff -- arbitre --format sarif {{files}}"
     fix = "arbitre --fix {{files}}"
   }
-  ["ghalint"] = Builtins.ghalint_workflow
   ["zizmor"] = (Builtins.zizmor) {
     // Fix findings by hand rather than letting the hook rewrite workflows.
     fix = null

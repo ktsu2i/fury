@@ -29,7 +29,7 @@ CI runs these, so run the ones for what you changed before opening a pull reques
 | --- | --- |
 | Go code | `mise run test`, `mise run coverage` (100% coverage is required), `golangci-lint run ./...` |
 | Web UI (`web/`) | `pnpm typecheck`, `pnpm lint`, `pnpm knip`, `pnpm fmt:check`, `pnpm coverage` (100% coverage is required) |
-| Workflows in `.github/workflows` | `arbitre`, `ghalint run`, `zizmor .`; after changing a `uses:` line, `gh actions-lock --no-narrow` |
+| Workflows in `.github/workflows` | `arbitre`, `zizmor .`; after changing a `uses:` line, `gh actions-lock --no-narrow` |
 | Everything lint and format | `hk check --all`, or `hk fix --all` to apply fixes |
 
 Run `pnpm` commands in `web/`. Go tests live in `_test` packages and use testify; see [AGENTS.md](AGENTS.md) for the details.
