@@ -6,3 +6,6 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"
+strictDepBuilds: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
