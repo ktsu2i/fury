@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.6.4](https://github.com/ktsu2i/fury/compare/v0.6.3...v0.6.4) - 2027-01-01
+
+- chore(web): harden pnpm against supply-chain attacks by @ktsu2i in https://github.com/ktsu2i/fury/pull/127
+- chore(deps): update Go and web dependencies by @ktsu2i in https://github.com/ktsu2i/fury/pull/129
+
 ## [v0.6.3](https://github.com/ktsu2i/fury/compare/v0.6.2...v0.6.3) - 2026-12-24
 
 - feat(web): select the next task when one leaves the list by @ktsu2i in https://github.com/ktsu2i/fury/pull/124
